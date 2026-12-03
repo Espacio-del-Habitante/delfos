@@ -270,7 +270,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       return;
     }
     if (parsed.intent === 'sync') {
-      showToast('Para mandar a Delfos: Historial o Ajustes');
+      showToast('Sync con Delfos llega en una próxima versión');
       return;
     }
 

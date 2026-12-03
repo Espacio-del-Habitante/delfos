@@ -26,6 +26,7 @@ import {
 import { pendingSyncTrips, syncAllPendingToDelfos } from '../../../services/syncDelfos';
 import { contentBottomPad } from '../../../shared/BottomNav';
 import { friendlyError } from '../../../shared/appError';
+import { featureEnabled } from '../../../shared/featureFlags';
 
 type Props = { onNewTrip?: () => void };
 
@@ -120,7 +121,7 @@ export function HistoryScreen({ onNewTrip }: Props) {
               >
                 <Text style={styles.ctaTxt}>Abrir mercado nuevo</Text>
               </Pressable>
-              {pendingCount > 0 && (
+              {featureEnabled('delfosSync') && pendingCount > 0 ? (
                 <Pressable
                   disabled={syncing}
                   onPress={() => void onSyncPending()}
@@ -136,8 +137,10 @@ export function HistoryScreen({ onNewTrip }: Props) {
                     </Text>
                   )}
                 </Pressable>
-              )}
-              {syncMsg ? <Text style={styles.syncMsg}>{syncMsg}</Text> : null}
+              ) : null}
+              {featureEnabled('delfosSync') && syncMsg ? (
+                <Text style={styles.syncMsg}>{syncMsg}</Text>
+              ) : null}
             </View>
           }
           ListEmptyComponent={
@@ -186,7 +189,13 @@ function TripCard({ trip: t, onPress }: { trip: Trip; onPress: () => void }) {
       <Text style={styles.amount}>{formatCop(total)}</Text>
       <Text style={styles.meta}>
         {t.items.length} ítems · {t.status}
-        {t.sync?.ok ? ' · sync ✓' : t.sync && !t.sync.ok ? ' · sync falló' : ''}
+        {featureEnabled('delfosSync')
+          ? t.sync?.ok
+            ? ' · sync ✓'
+            : t.sync && !t.sync.ok
+              ? ' · sync falló'
+              : ''
+          : ''}
       </Text>
       {cats.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pills}>
@@ -251,7 +260,13 @@ function TripDetail({
         )}
         <Text style={styles.muted}>
           {t.items.length} ítems · {t.status}
-          {t.sync?.ok ? ' · sync ✓' : t.sync && !t.sync.ok ? ' · sync falló' : ''}
+          {featureEnabled('delfosSync')
+          ? t.sync?.ok
+            ? ' · sync ✓'
+            : t.sync && !t.sync.ok
+              ? ' · sync falló'
+              : ''
+          : ''}
         </Text>
       </View>
 

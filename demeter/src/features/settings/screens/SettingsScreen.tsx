@@ -38,6 +38,7 @@ import {
   updateSettings,
 } from '../../../services/store';
 import { pendingSyncTrips, syncAllPendingToDelfos } from '../../../services/syncDelfos';
+import { featureEnabled } from '../../../shared/featureFlags';
 import {
   pickBackupFileWeb,
   restoreBackupFromText,
@@ -214,7 +215,7 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
         <Text style={styles.section}>Tour</Text>
         <View style={styles.card}>
           <Text style={styles.hint}>
-            Un paseo corto por MercApp: carrito, recetas, historial, gadgets y sync.
+            Un paseo corto por MercApp: carrito, recetas, historial y gadgets.
           </Text>
           <Pressable
             onPress={() => onReplayTour?.()}
@@ -236,38 +237,44 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
             placeholder="200000"
             placeholderTextColor={colors.muted}
           />
-          <Text style={[styles.label, { marginTop: 14 }]}>URL de Delfos (sync)</Text>
-          <TextInput
-            style={styles.input}
-            value={delfosUrl}
-            onChangeText={setDelfosUrl}
-            autoCapitalize="none"
-            autoCorrect={false}
-            placeholder="https://tu-delfos:5000"
-            placeholderTextColor={colors.muted}
-          />
           <Text style={styles.hintSmall}>
-            Los mercados viven en tu teléfono. Puedes acumular meses y mandar el lote a Delfos
-            cuando quieras. El OCR de factura es opcional y aparte.
+            Los mercados viven en tu teléfono. El OCR de factura es opcional y aparte.
           </Text>
-          <Pressable
-            disabled={syncing}
-            onPress={() => void syncPending()}
-            style={({ pressed }) => [styles.syncBtn, pressed && { opacity: 0.9 }]}
-            accessibilityRole="button"
-            accessibilityLabel="Enviar mercados pendientes a Delfos"
-          >
-            {syncing ? (
-              <ActivityIndicator color={colors.primary} />
-            ) : (
-              <Text style={styles.syncBtnTxt}>
-                {pendingCount > 0
-                  ? `Enviar a Delfos · ${pendingCount}`
-                  : 'Enviar a Delfos'}
+          {featureEnabled('delfosSync') ? (
+            <>
+              <Text style={[styles.label, { marginTop: 14 }]}>URL de Delfos (sync)</Text>
+              <TextInput
+                style={styles.input}
+                value={delfosUrl}
+                onChangeText={setDelfosUrl}
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder="https://tu-delfos:5000"
+                placeholderTextColor={colors.muted}
+              />
+              <Text style={styles.hintSmall}>
+                Puedes acumular meses y mandar el lote a Delfos cuando quieras.
               </Text>
-            )}
-          </Pressable>
-          {syncMsg ? <Text style={styles.hintSmall}>{syncMsg}</Text> : null}
+              <Pressable
+                disabled={syncing}
+                onPress={() => void syncPending()}
+                style={({ pressed }) => [styles.syncBtn, pressed && { opacity: 0.9 }]}
+                accessibilityRole="button"
+                accessibilityLabel="Enviar mercados pendientes a Delfos"
+              >
+                {syncing ? (
+                  <ActivityIndicator color={colors.primary} />
+                ) : (
+                  <Text style={styles.syncBtnTxt}>
+                    {pendingCount > 0
+                      ? `Enviar a Delfos · ${pendingCount}`
+                      : 'Enviar a Delfos'}
+                  </Text>
+                )}
+              </Pressable>
+              {syncMsg ? <Text style={styles.hintSmall}>{syncMsg}</Text> : null}
+            </>
+          ) : null}
         </View>
 
         <Text style={styles.section}>Perfil de mercado</Text>

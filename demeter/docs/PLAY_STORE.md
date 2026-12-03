@@ -1,49 +1,66 @@
-# MercApp — Checklist Play Store
+# MercApp v1.0.0 — Qué debes hacer para subir a tienda
 
-Evaluación práctica (nov 2026). No es asesoría legal; valida en Play Console antes de publicar.
+Feature flag `delfosSync = false` en esta versión: no hay UI ni llamadas de sync a Delfos.
 
-## Estado técnico actual
+## Ya hecho en el código
 
-| Requisito | Estado | Nota |
-|-----------|--------|------|
-| Package id | ✅ | `app.delfos.demeter` |
-| Icono adaptativo | ✅ | `app.json` android.adaptiveIcon |
-| Firma AAB (upload key) | ⬜ | Crear keystore + `eas build -p android --profile production` |
-| targetSdk | ⚠ | Subir a **API 35+** (desde ago 2026, nuevos/updates hacia API 36) |
-| Privacy policy URL pública | ⬜ | Obligatoria en Play Console + link en la app |
-| Data safety form | ⬜ | Declarar mic, fotos, keys BYOK, sync Delfos opcional |
-| Contenido / screenshots | ⬜ | Teléfono + tablet si aplica; feature graphic |
-| Cuenta Play Console ($25) | ⬜ | Pago único desarrollador |
-| Políticas de permisos | ⚠ | Mic + (si hay) cámara: justificación en ficha y runtime |
-| Sin keys embebidas en el APK | ✅* | BYOK del usuario; SecureStore. *Nunca pegues una key tuya en el binario* |
-| Build de producción (no Expo Go) | ⬜ | Dev client / EAS; speech nativo no va en Expo Go |
-| Clasificación de contenido | ⬜ | Cuestionario IARC en Console |
-| Prueba cerrada previa | ⬜ | Recomendado: internal/closed testing track |
+- [x] Versión `1.0.0` / `versionCode` 1 / iOS `buildNumber` 1
+- [x] Package `app.delfos.demeter` + icono adaptativo
+- [x] Sync Delfos apagado (flag + UI oculta + guard en servicio)
+- [x] API keys en SecureStore (no en backup JSON)
+- [x] `eas.json` con perfiles development / preview / production (AAB)
 
-## Datos a declarar (Data safety) — borrador
+## Tu listado (orden sugerido)
 
-MercApp es **local-first**. El usuario pega su propia API key.
+### 1. Cuenta y legal
+1. Crear / usar cuenta de [Google Play Console](https://play.google.com/console) (pago único ~USD 25).
+2. Publicar una **privacy policy** en una URL HTTPS pública (GitHub Pages, Notion público, etc.).
+3. En la policy declara: datos locales, micrófono, fotos opcionales, API key BYOK al proveedor que elija el usuario, **sin sync a Delfos en v1**.
 
-| Dato | ¿Se recoge? | ¿Se comparte? | Notas |
-|------|-------------|---------------|-------|
-| API key del usuario | Se guarda **solo en el dispositivo** (Keystore) | No a tus servidores | Se envía al proveedor que el usuario eligió (Gemini / OpenRouter…) |
-| Lista de mercado / montos | Local (AsyncStorage) | Solo si el usuario sync a **su** Delfos | No analytics de terceros hoy |
-| Fotos de producto / factura | Local | No (salvo que el usuario use visión → proveedor IA) | Comprimidas; no suben a un backend MercApp |
-| Audio / mic | En dispositivo → speech OS | No a MercApp | Permiso RECORD_AUDIO |
-| Identificadores de publicidad | No | — | No hay AdMob hoy |
+### 2. Proyecto Expo / EAS
+4. Instalar EAS CLI: `npm i -g eas-cli` y `eas login`.
+5. En `demeter/`: `eas init` (vincular proyecto Expo) si aún no existe.
+6. Configurar credenciales Android: `eas credentials` (keystore de upload; EAS puede crearlo).
+7. Build de prueba interna:  
+   `cd demeter && eas build -p android --profile preview`  
+   Instalar el APK en un teléfono real y validar: carrito, mic, cierre, backup, IA BYOK.
+8. Build de tienda:  
+   `eas build -p android --profile production`  
+   → genera **AAB**.
 
-## Seguridad de API keys (política de producto)
+### 3. Ficha en Play Console
+9. Crear app “MercApp”, tipo app, gratis.
+10. Completar **Data safety**:
+    - Micrófono: sí (dictado en dispositivo).
+    - Fotos: sí si usas cámara/galería (uso en dispositivo / visión al proveedor del usuario).
+    - No compartes con “tus” servidores en v1.
+    - No hay publicidad / analytics de terceros hoy.
+11. Pegar URL de privacy policy.
+12. Clasificación de contenido (IARC).
+13. Target audience / news apps / etc. (cuestionarios Console).
+14. Subir **feature graphic** + screenshots de teléfono (mínimo los que pida Console).
+15. Texto corto / largo de la ficha (español).
 
-1. **Nunca** meter una key de Delfos/Gemini del equipo dentro del APK.
-2. BYOK: cada usuario usa la suya; cuota y ToS del proveedor son del usuario.
-3. Persistencia: SecureStore; backups JSON **sin** key.
-4. Gemini: header `x-goog-api-key` (no `?key=` en URL).
-5. Si algún día hay key de servidor: solo en backend Delfos (como dice `docs/01_arquitectura.md`), nunca en el cliente.
+### 4. Subir y probar
+16. Crear track **Internal testing** → subir el AAB → agregar testers.
+17. Humo en dispositivo real (no solo Expo Go): mic, permisos, cerrar compra, backup.
+18. Si OK → Closed testing (opcional) → **Production**.
+19. Revisar que `targetSdk` del AAB cumpla el mínimo vigente (35+; hacia 36 en 2026).
 
-## Camino mínimo a publicar
+### 5. Después de v1 (cuando prueben sync)
+20. Poner `FEATURES.delfosSync = true` en `src/shared/featureFlags.ts`.
+21. Probar sync real contra Delfos + CORS.
+22. Bump `1.0.1` / `versionCode` 2 y actualizar Data safety (“sync opcional a Delfos del usuario”).
 
-1. Cuenta Play Console + privacy policy publicada (URL https).
-2. `eas.json` production + keystore; generar **AAB**.
-3. Completar Data safety alineado a la tabla de arriba.
-4. Internal testing → closed → production.
-5. Preparar build nativo (mic/cámara no se validan bien solo con Expo Go).
+## Comandos rápidos
+
+```bash
+cd demeter
+npm run check
+eas build -p android --profile preview      # APK interno
+eas build -p android --profile production  # AAB tienda
+```
+
+## Nota iOS / App Store
+
+Si también vas a App Store: cuenta Apple Developer (USD 99/año), `eas build -p ios --profile production`, privacy nutrition labels, TestFlight. El `bundleIdentifier` ya es `app.delfos.demeter`.

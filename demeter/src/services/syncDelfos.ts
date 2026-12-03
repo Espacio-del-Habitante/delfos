@@ -5,12 +5,17 @@ import {
   type AppSettings,
   type Trip,
 } from './store';
+import { featureEnabled } from '../shared/featureFlags';
 
 /**
  * Sync a closed trip as one Delfos expense.
  * Requires Delfos API reachable + CORS.
+ * Gate: FEATURES.delfosSync (apagado en v1 tienda).
  */
 export async function syncTripToDelfos(trip: Trip, settings: AppSettings) {
+  if (!featureEnabled('delfosSync')) {
+    throw new Error('El sync con Delfos viene en una próxima versión');
+  }
   const base = String(settings.delfosApiBase || '').replace(/\/$/, '');
   if (!base) throw new Error('Pon la URL de Delfos en Ajustes');
   if (trip.status !== 'closed') throw new Error('Solo mandamos mercados ya cerrados');
@@ -47,6 +52,7 @@ export async function syncTripToDelfos(trip: Trip, settings: AppSettings) {
 
 /** Cerrados sin sync ok (null o fallido) — pueden acumularse meses. */
 export function pendingSyncTrips(): Trip[] {
+  if (!featureEnabled('delfosSync')) return [];
   return listTrips().filter(
     (t) =>
       t.status === 'closed' &&
@@ -71,6 +77,9 @@ export type SyncBatchResult = {
 export async function syncAllPendingToDelfos(
   settings: AppSettings,
 ): Promise<SyncBatchResult> {
+  if (!featureEnabled('delfosSync')) {
+    return { ok: 0, fail: 0, total: 0, errors: ['Sync Delfos desactivado (feature flag)'] };
+  }
   const pending = pendingSyncTrips();
   const errors: string[] = [];
   let ok = 0;

@@ -24,6 +24,7 @@ import {
 import { pickProductPhoto } from '../../../services/pickPhoto';
 import { floatingDockBottom } from '../../../shared/BottomNav';
 import { friendlyError } from '../../../shared/appError';
+import { featureEnabled } from '../../../shared/featureFlags';
 
 type Props = {
   visible: boolean;
@@ -67,7 +68,11 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
       await setCheckout({ ticketTotal: ticketN, photoDataUrl });
       await closeTrip();
       await startTrip({ budget: getState().settings.budgetDefault });
-      onDone('Compra guardada · a Delfos cuando quieras (Historial o Ajustes)');
+      onDone(
+        featureEnabled('delfosSync')
+          ? 'Compra guardada · a Delfos cuando quieras (Historial o Ajustes)'
+          : 'Compra guardada en este teléfono',
+      );
       onClose();
     } catch (e: unknown) {
       setErr(friendlyError(e, 'No pudimos cerrar la compra. Dale otra pasada.'));
@@ -157,10 +162,14 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
             )}
           </Pressable>
 
-          <Text style={styles.hint}>
-            Mandar a Delfos es aparte: acumula meses y envía el lote desde Historial o Ajustes
-            cuando quieras.
-          </Text>
+          {featureEnabled('delfosSync') ? (
+            <Text style={styles.hint}>
+              Mandar a Delfos es aparte: acumula meses y envía el lote desde Historial o Ajustes
+              cuando quieras.
+            </Text>
+          ) : (
+            <Text style={styles.hint}>Queda guardado en este teléfono. Listo para el próximo mercado.</Text>
+          )}
 
           <Pressable onPress={onClose} style={styles.cancel}>
             <Text style={styles.cancelTxt}>Seguir comprando</Text>
