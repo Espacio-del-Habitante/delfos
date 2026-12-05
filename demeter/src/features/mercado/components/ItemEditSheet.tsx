@@ -34,8 +34,14 @@ type Props = {
   onRemove: (id: string) => void;
 };
 
-/** Ruleta: fracciones útiles + enteros. Se puede escribir cualquier decimal en el centro. */
-const QTY_ITEMS = [0.25, 0.5, 0.75, ...Array.from({ length: 40 }, (_, i) => i + 1)];
+/** Ruleta: décimas (carne a granel) + fracciones + enteros. Tipeo libre cubre 1.055 kg. */
+const QTY_ITEMS = [
+  ...Array.from({ length: 9 }, (_, i) => Math.round((i + 1) * 0.1 * 10) / 10),
+  0.25,
+  0.75,
+  ...Array.from({ length: 40 }, (_, i) => i + 1),
+].filter((v, i, arr) => arr.indexOf(v) === i)
+  .sort((a, b) => a - b);
 
 const MASS_UNITS = new Set(['lb', 'kg', 'g', 'gr']);
 const VOLUME_UNITS = new Set(['ml', 'lt', 'l']);

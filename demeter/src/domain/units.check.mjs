@@ -35,18 +35,22 @@ function unitPriceAs(total, qty, unit, asUnit) {
 function inferPackFromText(text) {
   const t = String(text || '');
   const m = t.match(
-    /(?:x\s*)?(\d+(?:[.,]\d+)?)\s*(kg|kilos?|g|gr|gramos?|lb|libras?|ml|mililitros?|lt|l|litros?)\b/i,
+    /(?:x\s*|\*)?(\d+(?:[.,]\d+)?)\s*(kg|kilos?|g|gr|gramos?|lb|libras?|ml|mililitros?|lt|l|litros?)\b/i,
   );
-  if (!m) return null;
-  const qty = Number(String(m[1]).replace(',', '.'));
-  if (!Number.isFinite(qty) || qty <= 0) return null;
-  let unit = m[2].toLowerCase();
-  if (unit.startsWith('kilo') || unit === 'kg') unit = 'kg';
-  else if (unit.startsWith('libra') || unit === 'lb') unit = 'lb';
-  else if (unit.startsWith('mililitro') || unit === 'ml') unit = 'ml';
-  else if (unit.startsWith('litro') || unit === 'lt' || unit === 'l') unit = 'lt';
-  else unit = 'g';
-  return { qty, unit };
+  if (m) {
+    const qty = Number(String(m[1]).replace(',', '.'));
+    if (Number.isFinite(qty) && qty > 0) {
+      let unit = m[2].toLowerCase();
+      if (unit.startsWith('kilo') || unit === 'kg') unit = 'kg';
+      else if (unit.startsWith('libra') || unit === 'lb') unit = 'lb';
+      else if (unit.startsWith('mililitro') || unit === 'ml') unit = 'ml';
+      else if (unit.startsWith('litro') || unit === 'lt' || unit === 'l') unit = 'lt';
+      else unit = 'g';
+      return { qty, unit };
+    }
+  }
+  if (/\*?kilo\b/i.test(t)) return { qty: 1, unit: 'kg' };
+  return null;
 }
 
 // 3 lb × 8000 → ~2667 / lb
@@ -62,6 +66,12 @@ assert.deepEqual(inferPackFromText('Arroz Diana 5000g'), { qty: 5000, unit: 'g' 
 assert.deepEqual(inferPackFromText('Arroz x 5 kg'), { qty: 5, unit: 'kg' });
 assert.deepEqual(inferPackFromText('Aceite 750 ml'), { qty: 750, unit: 'ml' });
 assert.deepEqual(inferPackFromText('Leche 1.5 lt'), { qty: 1.5, unit: 'lt' });
+assert.deepEqual(inferPackFromText('ACEITE MERCAMIO*5000ml SOYA'), { qty: 5000, unit: 'ml' });
+assert.deepEqual(inferPackFromText('YOG MARQUETA*1800ml MELOCOTON'), {
+  qty: 1800,
+  unit: 'ml',
+});
+assert.deepEqual(inferPackFromText('C/CERDO LOMO*KILO'), { qty: 1, unit: 'kg' });
 assert.equal(inferPackFromText('Sin peso'), null);
 
 assert.equal(convertQty(1000, 'ml', 'lt'), 1);

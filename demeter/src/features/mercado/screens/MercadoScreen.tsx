@@ -44,6 +44,7 @@ import { profileBuySuggestions } from '../../../domain/profileSuggest';
 import { shopProfileMeta } from '../../../domain/shopProfiles';
 import { ProfilePicker } from '../components/ProfilePicker';
 import { friendlyError } from '../../../shared/appError';
+import { textMatches } from '../../../shared/searchText';
 import {
   startListening,
   stopListening,
@@ -103,8 +104,11 @@ export function MercadoScreen({ onOpenSettings }: Props) {
   const [composerOpen, setComposerOpen] = useState(false);
   const [tripStatsOpen, setTripStatsOpen] = useState(false);
   const [swipeOpenId, setSwipeOpenId] = useState<string | null>(null);
+  const [trackOpen, setTrackOpen] = useState(false);
+  const [trackQuery, setTrackQuery] = useState('');
   // RN tipado de TextInput cambia por SDK; solo necesitamos .focus()
   const draftRef = useRef<any>(null);
+  const trackRef = useRef<any>(null);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -420,7 +424,10 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     );
   }
 
-  const items = [...(trip?.items || [])].reverse();
+  const allItems = [...(trip?.items || [])].reverse();
+  const items = trackQuery.trim()
+    ? allItems.filter((it) => textMatches(it.name || '', trackQuery))
+    : allItems;
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 8 }]}>
@@ -436,6 +443,28 @@ export function MercadoScreen({ onOpenSettings }: Props) {
           />
         </TourTarget>
         <View style={{ flex: 1 }} />
+        {!!trip && (
+          <Pressable
+            onPress={() => {
+              setTrackOpen((v) => {
+                const next = !v;
+                if (!next) setTrackQuery('');
+                else setTimeout(() => trackRef.current?.focus?.(), 80);
+                return next;
+              });
+            }}
+            style={({ pressed }) => [
+              styles.settingsBtn,
+              trackOpen && styles.trackBtnOn,
+              pressed && { transform: [{ scale: 0.97 }] },
+            ]}
+            accessibilityLabel="Rastrear producto en el carrito"
+            accessibilityRole="button"
+            accessibilityState={{ selected: trackOpen }}
+          >
+            <Text style={styles.settingsTxt}>⌕</Text>
+          </Pressable>
+        )}
         {onOpenSettings && (
           <Pressable
             onPress={onOpenSettings}
@@ -612,14 +641,40 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                 </View>
               )}
 
-              {items.length > 0 ? <Text style={styles.listTitle}>En el carrito</Text> : null}
+              {trackOpen && (
+                <TextInput
+                  ref={trackRef}
+                  style={styles.trackInput}
+                  value={trackQuery}
+                  onChangeText={setTrackQuery}
+                  placeholder="Rastrear un pedido…"
+                  placeholderTextColor={colors.muted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  clearButtonMode="while-editing"
+                  accessibilityLabel="Buscar producto en el carrito"
+                />
+              )}
+              {allItems.length > 0 ? (
+                <Text style={styles.listTitle}>
+                  {trackQuery.trim()
+                    ? `Encontré ${items.length} de ${allItems.length}`
+                    : 'En el carrito'}
+                </Text>
+              ) : null}
             </View>
           }
           ListEmptyComponent={
             <View style={[styles.card, styles.center, { padding: space.lg }]}>
               <Text style={styles.emptyIcon}>🧺</Text>
-              <Text style={styles.emptyTitle}>Carrito en cero</Text>
-              <Text style={styles.emptyText}>Toca + para escribir o dictar lo que llevas.</Text>
+              <Text style={styles.emptyTitle}>
+                {trackQuery.trim() ? 'No está en el carrito' : 'Carrito en cero'}
+              </Text>
+              <Text style={styles.emptyText}>
+                {trackQuery.trim()
+                  ? 'Prueba otro nombre o limpia la búsqueda.'
+                  : 'Toca + para escribir o dictar lo que llevas.'}
+              </Text>
             </View>
           }
           renderItem={({ item }) => {
@@ -832,6 +887,18 @@ const styles = StyleSheet.create({
   hintCard: {
     borderColor: 'rgba(27, 122, 74, 0.35)',
     borderWidth: 1,
+  },
+  trackBtnOn: {
+    backgroundColor: colors.soft,
+  },
+  trackInput: {
+    ...field(),
+    marginHorizontal: space.lg,
+    marginBottom: space.sm,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: colors.text,
   },
   settingsBtn: {
     width: 40,

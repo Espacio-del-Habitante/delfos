@@ -47,20 +47,26 @@ export function unitPriceAs(total: number, qty: number, unit: string, asUnit: st
   return Math.round(t / converted);
 }
 
-/** Detecta empaque en títulos tipo "Arroz 5000g" / "5 kg" / "750 ml". */
+/** Detecta empaque en títulos tipo "Arroz 5000g" / "5 kg" / "750 ml" / "*1800ml" / "*KILO". */
 export function inferPackFromText(text: string): { qty: number; unit: string } | null {
   const t = String(text || '');
+  // Factura Mercamio: ...*5000ml / ...*833g*2und / ACEITE ...5000ml (sin espacio)
   const m = t.match(
-    /(?:x\s*)?(\d+(?:[.,]\d+)?)\s*(kg|kilos?|g|gr|gramos?|lb|libras?|ml|mililitros?|lt|l|litros?)\b/i,
+    /(?:x\s*|\*)?(\d+(?:[.,]\d+)?)\s*(kg|kilos?|g|gr|gramos?|lb|libras?|ml|mililitros?|lt|l|litros?)\b/i,
   );
-  if (!m) return null;
-  const qty = Number(String(m[1]).replace(',', '.'));
-  if (!Number.isFinite(qty) || qty <= 0) return null;
-  let unit = m[2].toLowerCase();
-  if (unit.startsWith('kilo') || unit === 'kg') unit = 'kg';
-  else if (unit.startsWith('libra') || unit === 'lb') unit = 'lb';
-  else if (unit.startsWith('mililitro') || unit === 'ml') unit = 'ml';
-  else if (unit.startsWith('litro') || unit === 'lt' || unit === 'l') unit = 'lt';
-  else unit = 'g';
-  return { qty, unit };
+  if (m) {
+    const qty = Number(String(m[1]).replace(',', '.'));
+    if (Number.isFinite(qty) && qty > 0) {
+      let unit = m[2].toLowerCase();
+      if (unit.startsWith('kilo') || unit === 'kg') unit = 'kg';
+      else if (unit.startsWith('libra') || unit === 'lb') unit = 'lb';
+      else if (unit.startsWith('mililitro') || unit === 'ml') unit = 'ml';
+      else if (unit.startsWith('litro') || unit === 'lt' || unit === 'l') unit = 'lt';
+      else unit = 'g';
+      return { qty, unit };
+    }
+  }
+  // Carne a granel: C/CERDO LOMO*KILO → 1 kg de referencia de precio
+  if (/\*?kilo\b/i.test(t)) return { qty: 1, unit: 'kg' };
+  return null;
 }
