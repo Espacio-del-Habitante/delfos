@@ -32,6 +32,16 @@ function unitPriceAs(total, qty, unit, asUnit) {
   return Math.round(t / converted);
 }
 
+function coerceMassQty(qty, unit) {
+  const q = Number(qty);
+  if (!Number.isFinite(q) || q <= 0) return q;
+  const u = unit === 'gr' ? 'g' : unit;
+  if ((u === 'kg' || u === 'lb') && q >= 100) {
+    return Math.round((q / 1000) * 1000) / 1000;
+  }
+  return Math.round(q * 1000) / 1000;
+}
+
 function inferPackFromText(text) {
   const t = String(text || '');
   const m = t.match(
@@ -73,6 +83,12 @@ assert.deepEqual(inferPackFromText('YOG MARQUETA*1800ml MELOCOTON'), {
 });
 assert.deepEqual(inferPackFromText('C/CERDO LOMO*KILO'), { qty: 1, unit: 'kg' });
 assert.equal(inferPackFromText('Sin peso'), null);
+
+assert.equal(coerceMassQty(1530, 'kg'), 1.53);
+assert.equal(coerceMassQty(1095, 'kg'), 1.095);
+assert.equal(coerceMassQty(2.145, 'kg'), 2.145);
+assert.equal(coerceMassQty(10, 'kg'), 10);
+assert.equal(coerceMassQty(425, 'g'), 425);
 
 assert.equal(convertQty(1000, 'ml', 'lt'), 1);
 assert.equal(convertQty(2, 'lt', 'ml'), 2000);

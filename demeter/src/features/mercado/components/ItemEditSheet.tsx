@@ -14,7 +14,13 @@ import {
 } from 'react-native';
 import { colors, radius, space, field, type, card } from '../../../shared/theme';
 import { categoryMeta, mergeCategories } from '../../../domain/categories';
-import { UNITS, convertQty, unitPriceAs, inferPackFromText } from '../../../domain/units';
+import {
+  UNITS,
+  convertQty,
+  unitPriceAs,
+  inferPackFromText,
+  coerceMassQty,
+} from '../../../domain/units';
 import { formatCop } from '../../../shared/format';
 import { fetchPriceQuotes, googlePriceUrl, type PriceQuote } from '../../../services/priceSearch';
 import { pickProductPhoto } from '../../../services/pickPhoto';
@@ -216,8 +222,9 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   }
 
   function applyQty(n: number) {
-    const q = normalizeQty(n);
+    let q = normalizeQty(n);
     if (q == null) return;
+    q = coerceMassQty(q, unit);
     setQty(q);
     setQtyText(formatQtyText(q));
     if (unitRateRef.current != null) {
@@ -234,8 +241,9 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     setQtyText(cleaned);
     if (!cleaned || cleaned === '.' || cleaned === ',') return;
     const n = Number(cleaned.replace(',', '.'));
-    const q = normalizeQty(n);
+    let q = normalizeQty(n);
     if (q == null) return;
+    // No coercer mientras escriben "15" a mitad de "1.530"; solo al blur/save.
     setQty(q);
     if (unitRateRef.current != null) {
       syncTotalFromRate(q, unitRateRef.current);
@@ -298,9 +306,15 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   }
 
   function save() {
-    const amt = amountDigits ? Number(amountDigits) : null;
     const typed = Number(String(qtyText).replace(',', '.'));
-    const q = normalizeQty(typed) ?? normalizeQty(qty) ?? 1;
+    let q = normalizeQty(typed) ?? normalizeQty(qty) ?? 1;
+    q = coerceMassQty(q, unit);
+    let amt = amountDigits ? Number(amountDigits) : null;
+    const rate = unitRateRef.current;
+    // Modo "por unidad": el total siempre sale de rate × qty (evita guardar solo el $/kg).
+    if (priceMode === 'unit' && rate != null && Number.isFinite(rate) && rate > 0 && q > 0) {
+      amt = Math.round(rate * q);
+    }
     onSave({
       name: name.trim() || item!.name,
       qty: q,
