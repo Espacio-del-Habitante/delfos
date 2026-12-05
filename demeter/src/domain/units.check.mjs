@@ -1,16 +1,23 @@
 import assert from 'node:assert/strict';
 
 const TO_KG = { kg: 1, lb: 0.453592, g: 0.001, gr: 0.001 };
+const TO_LT = { lt: 1, l: 1, ml: 0.001 };
 
 function convertQty(qty, from, to) {
   const q = Number(qty);
   if (!Number.isFinite(q)) return null;
-  const a = from === 'gr' ? 'g' : from;
-  const b = to === 'gr' ? 'g' : to;
-  if (!(a in TO_KG) || !(b in TO_KG)) return null;
+  const a = from === 'gr' ? 'g' : from === 'l' ? 'lt' : from;
+  const b = to === 'gr' ? 'g' : to === 'l' ? 'lt' : to;
   if (a === b) return q;
-  const kg = q * TO_KG[a];
-  return Math.round((kg / TO_KG[b]) * 1000) / 1000;
+  if (a in TO_KG && b in TO_KG) {
+    const kg = q * TO_KG[a];
+    return Math.round((kg / TO_KG[b]) * 1000) / 1000;
+  }
+  if (a in TO_LT && b in TO_LT) {
+    const lt = q * TO_LT[a];
+    return Math.round((lt / TO_LT[b]) * 1000) / 1000;
+  }
+  return null;
 }
 
 function unitPriceAs(total, qty, unit, asUnit) {
@@ -27,13 +34,17 @@ function unitPriceAs(total, qty, unit, asUnit) {
 
 function inferPackFromText(text) {
   const t = String(text || '');
-  const m = t.match(/(?:x\s*)?(\d+(?:[.,]\d+)?)\s*(kg|kilos?|g|gr|gramos?|lb|libras?)\b/i);
+  const m = t.match(
+    /(?:x\s*)?(\d+(?:[.,]\d+)?)\s*(kg|kilos?|g|gr|gramos?|lb|libras?|ml|mililitros?|lt|l|litros?)\b/i,
+  );
   if (!m) return null;
   const qty = Number(String(m[1]).replace(',', '.'));
   if (!Number.isFinite(qty) || qty <= 0) return null;
   let unit = m[2].toLowerCase();
   if (unit.startsWith('kilo') || unit === 'kg') unit = 'kg';
   else if (unit.startsWith('libra') || unit === 'lb') unit = 'lb';
+  else if (unit.startsWith('mililitro') || unit === 'ml') unit = 'ml';
+  else if (unit.startsWith('litro') || unit === 'lt' || unit === 'l') unit = 'lt';
   else unit = 'g';
   return { qty, unit };
 }
@@ -49,10 +60,16 @@ assert.ok(exitoPerLb < minePerLb, 'pack grande debe salir más barato por libra'
 
 assert.deepEqual(inferPackFromText('Arroz Diana 5000g'), { qty: 5000, unit: 'g' });
 assert.deepEqual(inferPackFromText('Arroz x 5 kg'), { qty: 5, unit: 'kg' });
+assert.deepEqual(inferPackFromText('Aceite 750 ml'), { qty: 750, unit: 'ml' });
+assert.deepEqual(inferPackFromText('Leche 1.5 lt'), { qty: 1.5, unit: 'lt' });
 assert.equal(inferPackFromText('Sin peso'), null);
 
-// Recalc: rate fijo, qty 3 → 6
-const rate = 8000 / 3;
-assert.equal(Math.round(rate * 6), 16000);
+assert.equal(convertQty(1000, 'ml', 'lt'), 1);
+assert.equal(convertQty(2, 'lt', 'ml'), 2000);
+assert.equal(convertQty(1, 'lb', 'ml'), null);
+
+// Por unidad: 8500/lb × 2.5 lb → total
+const rate = 8500;
+assert.equal(Math.round(rate * 2.5), 21250);
 
 console.log('units.check ok');

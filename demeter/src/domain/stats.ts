@@ -246,7 +246,7 @@ function lastUnitPrice(hist: ProductLike['priceHistory']) {
 
 function roundQty(q: number, unit: string) {
   if (!Number.isFinite(q) || q <= 0) return 0;
-  const discrete = unit === 'und' || unit === 'paq' || unit === 'lt';
+  const discrete = unit === 'und' || unit === 'paq' || unit === 'lata' || unit === 'bolsa';
   if (discrete) return Math.max(1, Math.round(q));
   return Math.round(q * 10) / 10;
 }

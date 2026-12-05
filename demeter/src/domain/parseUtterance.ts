@@ -7,7 +7,7 @@ import { categorizeProduct } from './categories';
 const MONEY_RE =
   /(\d{1,3}(?:[.\s]\d{3})+|\d+)(?:\s*(mil|k))?(?:\s*(?:pesos|cop))?/gi;
 const QTY_RE =
-  /(\d+(?:[.,]\d+)?)\s*(libras?|lb|kilos?|kg|gramos?|g|unidades?|und|paquetes?|latas?|bolsas?)?/i;
+  /(\d+(?:[.,]\d+)?)\s*(libras?|lb|kilos?|kg|gramos?|g|mililitros?|ml|litros?|lt|unidades?|und|paquetes?|latas?|bolsas?)?/i;
 
 function normalize(text: string) {
   return String(text || '')
@@ -36,6 +36,8 @@ function extractQty(text: string) {
   if (unit.startsWith('libra') || unit === 'lb') unit = 'lb';
   else if (unit.startsWith('kilo') || unit === 'kg') unit = 'kg';
   else if (unit.startsWith('gramo') || unit === 'g') unit = 'g';
+  else if (unit.startsWith('mililitro') || unit === 'ml') unit = 'ml';
+  else if (unit.startsWith('litro') || unit === 'lt') unit = 'lt';
   else if (unit.startsWith('paquete')) unit = 'paq';
   else if (unit.startsWith('lata')) unit = 'lata';
   else if (unit.startsWith('bolsa')) unit = 'bolsa';

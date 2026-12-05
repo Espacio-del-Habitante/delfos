@@ -38,11 +38,20 @@ type Props = {
 const QTY_ITEMS = [0.25, 0.5, 0.75, ...Array.from({ length: 40 }, (_, i) => i + 1)];
 
 const MASS_UNITS = new Set(['lb', 'kg', 'g', 'gr']);
+const VOLUME_UNITS = new Set(['ml', 'lt', 'l']);
+
+type PriceMode = 'unit' | 'total';
 
 function formatAmountInput(raw: string) {
   const digits = String(raw).replace(/\D/g, '');
   if (!digits) return '';
   return Number(digits).toLocaleString('es-CO');
+}
+
+function unitShortLabel(u: string) {
+  if (u === 'lt' || u === 'l') return 'lt';
+  if (u === 'gr') return 'g';
+  return u || 'und';
 }
 
 function normalizeQty(n: number) {
@@ -93,7 +102,15 @@ function quoteUnitHint(q: PriceQuote, cartUnit: string) {
     inferPackFromText(q.sample || '') ||
     inferPackFromText(q.label);
   if (!pack) return null;
-  const prefer = MASS_UNITS.has(cartUnit) ? (cartUnit === 'gr' ? 'g' : cartUnit) : 'lb';
+  const prefer = MASS_UNITS.has(cartUnit)
+    ? cartUnit === 'gr'
+      ? 'g'
+      : cartUnit
+    : VOLUME_UNITS.has(cartUnit)
+      ? cartUnit === 'ml'
+        ? 'lt'
+        : 'lt'
+      : cartUnit || 'und';
   const per = unitPriceAs(q.approx, pack.qty, pack.unit, prefer);
   if (per == null) return null;
   return {
@@ -110,6 +127,8 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   const [unit, setUnit] = useState('und');
   const [category, setCategory] = useState('otros');
   const [amountDigits, setAmountDigits] = useState('');
+  const [unitDigits, setUnitDigits] = useState('');
+  const [priceMode, setPriceMode] = useState<PriceMode>('unit');
   const [priceLoading, setPriceLoading] = useState(false);
   const [priceQuotes, setPriceQuotes] = useState<PriceQuote[]>([]);
   const [priceError, setPriceError] = useState<string | null>(null);
@@ -134,8 +153,11 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     setCategory(item.category || 'otros');
     const amt = item.amount != null ? Math.round(Number(item.amount)) : null;
     setAmountDigits(amt != null && Number.isFinite(amt) ? String(amt) : '');
-    unitRateRef.current =
-      amt != null && Number.isFinite(amt) && q > 0 ? amt / q : null;
+    const rate =
+      amt != null && Number.isFinite(amt) && q > 0 ? Math.round(amt / q) : null;
+    unitRateRef.current = rate;
+    setUnitDigits(rate != null ? String(rate) : '');
+    setPriceMode('unit');
     setPhotoDataUrl(item.photoDataUrl || null);
     setPriceQuotes([]);
     setPriceError(null);
@@ -156,22 +178,36 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   );
 
   const amountNum = amountDigits ? Number(amountDigits) : null;
-  const unitPriceLine = useMemo(() => {
+  const unitLabel = unitShortLabel(unit);
+  const priceHint = useMemo(() => {
     if (amountNum == null || !Number.isFinite(amountNum) || amountNum <= 0 || qty <= 0) {
       return null;
     }
+    if (priceMode === 'unit') {
+      return `Total ${formatCop(amountNum)}`;
+    }
     const perUnit = Math.round(amountNum / qty);
-    const lines = [`${formatCop(perUnit)} / ${unit}`];
+    const lines = [`${formatCop(perUnit)} / ${unitLabel}`];
     if (MASS_UNITS.has(unit) && unit !== 'lb') {
       const perLb = unitPriceAs(amountNum, qty, unit, 'lb');
       if (perLb != null) lines.push(`${formatCop(perLb)} / lb`);
     }
+    if (VOLUME_UNITS.has(unit) && unit !== 'lt') {
+      const perLt = unitPriceAs(amountNum, qty, unit, 'lt');
+      if (perLt != null) lines.push(`${formatCop(perLt)} / lt`);
+    }
     return lines.join(' · ');
-  }, [amountNum, qty, unit]);
+  }, [amountNum, qty, unit, unitLabel, priceMode]);
 
   if (!item) return null;
   const meta = categoryMeta(category, getCustomCategories());
   const amountDisplay = formatAmountInput(amountDigits);
+  const unitPriceDisplay = formatAmountInput(unitDigits);
+
+  function syncTotalFromRate(q: number, rate: number | null) {
+    if (rate == null || !Number.isFinite(rate) || rate <= 0 || q <= 0) return;
+    setAmountDigits(String(Math.round(rate * q)));
+  }
 
   function applyQty(n: number) {
     const q = normalizeQty(n);
@@ -179,7 +215,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     setQty(q);
     setQtyText(formatQtyText(q));
     if (unitRateRef.current != null) {
-      setAmountDigits(String(Math.round(unitRateRef.current * q)));
+      syncTotalFromRate(q, unitRateRef.current);
     }
   }
 
@@ -196,7 +232,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     if (q == null) return;
     setQty(q);
     if (unitRateRef.current != null) {
-      setAmountDigits(String(Math.round(unitRateRef.current * q)));
+      syncTotalFromRate(q, unitRateRef.current);
     }
   }
 
@@ -205,9 +241,32 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     setAmountDigits(digits);
     const amt = digits ? Number(digits) : NaN;
     if (Number.isFinite(amt) && qty > 0) {
-      unitRateRef.current = amt / qty;
+      const rate = amt / qty;
+      unitRateRef.current = rate;
+      setUnitDigits(String(Math.round(rate)));
     } else if (!digits) {
       unitRateRef.current = null;
+      setUnitDigits('');
+    }
+  }
+
+  function onUnitPriceType(t: string) {
+    const digits = String(t).replace(/\D/g, '');
+    setUnitDigits(digits);
+    const rate = digits ? Number(digits) : NaN;
+    if (Number.isFinite(rate) && rate > 0) {
+      unitRateRef.current = rate;
+      syncTotalFromRate(qty, rate);
+    } else if (!digits) {
+      unitRateRef.current = null;
+      setAmountDigits('');
+    }
+  }
+
+  function setMode(next: PriceMode) {
+    setPriceMode(next);
+    if (next === 'unit' && unitRateRef.current != null) {
+      setUnitDigits(String(Math.round(unitRateRef.current)));
     }
   }
 
@@ -216,16 +275,18 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     if (next === unit) return;
     const converted = convertQty(qty, unit, next);
     if (converted != null) {
-      const q = Math.round(converted * 100) / 100;
+      const q = Math.round(converted * 1000) / 1000;
       setQty(q);
-      setQtyText(String(q));
+      setQtyText(formatQtyText(q));
       // Total se mantiene; rate por la nueva unidad.
       if (amountNum != null && Number.isFinite(amountNum) && q > 0) {
-        unitRateRef.current = amountNum / q;
+        const rate = amountNum / q;
+        unitRateRef.current = rate;
+        setUnitDigits(String(Math.round(rate)));
       }
-    } else if (unitRateRef.current != null && amountNum != null) {
-      // und↔paq etc: no hay conversión; conservamos total y rate por pieza.
-      unitRateRef.current = amountNum / qty;
+    } else if (unitRateRef.current != null) {
+      // und↔paq / masa↔volumen: conservamos precio unitario y recalculamos total.
+      syncTotalFromRate(qty, unitRateRef.current);
     }
     setUnit(next);
   }
@@ -386,21 +447,70 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
               </View>
 
               <Text style={styles.stepLabel}>Precio</Text>
+              <View style={styles.priceModeRow}>
+                <Pressable
+                  onPress={() => setMode('unit')}
+                  style={[styles.priceModeChip, priceMode === 'unit' && styles.priceModeChipOn]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: priceMode === 'unit' }}
+                >
+                  <Text
+                    style={[
+                      styles.priceModeChipTxt,
+                      priceMode === 'unit' && styles.priceModeChipTxtOn,
+                    ]}
+                  >
+                    Por {unitLabel}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setMode('total')}
+                  style={[styles.priceModeChip, priceMode === 'total' && styles.priceModeChipOn]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: priceMode === 'total' }}
+                >
+                  <Text
+                    style={[
+                      styles.priceModeChipTxt,
+                      priceMode === 'total' && styles.priceModeChipTxtOn,
+                    ]}
+                  >
+                    Total
+                  </Text>
+                </Pressable>
+              </View>
               <View style={styles.priceBox}>
                 <Text style={styles.priceCurrency}>COP</Text>
-                <TextInput
-                  style={styles.priceInput}
-                  value={amountDisplay}
-                  onChangeText={onAmountType}
-                  keyboardType="number-pad"
-                  placeholder="0"
-                  placeholderTextColor="rgba(17, 24, 39, 0.25)"
-                />
-                {unitPriceLine ? (
-                  <Text style={styles.unitPriceHint}>≈ {unitPriceLine}</Text>
+                {priceMode === 'unit' ? (
+                  <TextInput
+                    style={styles.priceInput}
+                    value={unitPriceDisplay}
+                    onChangeText={onUnitPriceType}
+                    keyboardType="number-pad"
+                    placeholder={`precio / ${unitLabel}`}
+                    placeholderTextColor="rgba(17, 24, 39, 0.25)"
+                    accessibilityLabel={`Precio por ${unitLabel}`}
+                  />
+                ) : (
+                  <TextInput
+                    style={styles.priceInput}
+                    value={amountDisplay}
+                    onChangeText={onAmountType}
+                    keyboardType="number-pad"
+                    placeholder="total"
+                    placeholderTextColor="rgba(17, 24, 39, 0.25)"
+                    accessibilityLabel="Precio total"
+                  />
+                )}
+                {priceHint ? (
+                  <Text style={styles.unitPriceHint}>
+                    {priceMode === 'unit' ? priceHint : `≈ ${priceHint}`}
+                  </Text>
                 ) : (
                   <Text style={styles.unitPriceHintMuted}>
-                    Pon el total; si subes la cantidad, recalculamos.
+                    {priceMode === 'unit'
+                      ? `Pon cuánto vale 1 ${unitLabel}; la cantidad arma el total.`
+                      : 'Pon el total; si subes la cantidad, recalculamos.'}
                   </Text>
                 )}
               </View>
@@ -447,8 +557,8 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                     </Pressable>
                   </View>
 
-                  {unitPriceLine ? (
-                    <Text style={styles.compareMine}>Tu compra · {unitPriceLine}</Text>
+                  {priceHint ? (
+                    <Text style={styles.compareMine}>Tu compra · {priceHint}</Text>
                   ) : null}
 
                   {priceLoading ? (
@@ -699,6 +809,31 @@ const styles = StyleSheet.create({
     color: colors.text,
     paddingVertical: 6,
     backgroundColor: 'transparent',
+  },
+  priceModeRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 8,
+  },
+  priceModeChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: radius.pill,
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: 'rgba(15, 23, 42, 0.08)',
+  },
+  priceModeChipOn: {
+    backgroundColor: 'rgba(27,122,74,0.12)',
+    borderColor: 'rgba(27,122,74,0.35)',
+  },
+  priceModeChipTxt: {
+    fontSize: 13,
+    color: colors.muted,
+    fontFamily: 'Inter_600SemiBold',
+  },
+  priceModeChipTxtOn: {
+    color: colors.primary,
   },
   priceBox: {
     ...field(),
