@@ -475,176 +475,185 @@ export function MercadoScreen({ onOpenSettings }: Props) {
           </TourTarget>
         </View>
       ) : (
-        <>
-          <View style={styles.hero}>
-            <Text style={styles.heroLabel}>Vas llevando</Text>
-            <Text style={styles.heroAmount}>{formatCop(total)}</Text>
-            <View style={styles.heroStats}>
-              <View>
-                <Text style={styles.heroStatLabel}>Presupuesto</Text>
-                <Text style={styles.heroStatValue}>{formatCop(budget)}</Text>
-              </View>
-              <View>
-                <Text style={styles.heroStatLabel}>Ítems</Text>
-                <Text style={styles.heroStatValue}>{trip.items.length}</Text>
-              </View>
-            </View>
-            <View style={styles.heroFooter}>
-              <Text style={styles.heroStatus}>
-                {over ? 'Uy, te pasaste' : 'Vas bien con el presupuesto'}
-              </Text>
-              <View style={styles.pill}>
-                <Text style={styles.pillTxt}>{pct}% usado</Text>
-              </View>
-            </View>
-            {budget > 0 && (
-              <View style={styles.budgetBar}>
-                <View style={[styles.budgetFill, { width: `${pct}%` }, over && styles.budgetOver]} />
-              </View>
-            )}
-          </View>
-
-          {liveCats.bars.length > 0 && (
-            <View style={styles.statsBtnRow}>
-              <Pressable
-                onPress={() => setTripStatsOpen(true)}
-                style={({ pressed }) => [styles.statsBtn, pressed && { opacity: 0.75 }]}
-                accessibilityRole="button"
-                accessibilityLabel="Ver estadísticas de este mercado"
-              >
-                <Text style={styles.statsBtnTxt}>Cómo va este mercado</Text>
-              </Pressable>
-            </View>
-          )}
-
-          {(!!habits.length || !!profileHints.length) && (
-            <View style={styles.chipsBlock}>
-              {!!habits.length && (
-                <>
-                  <Text style={styles.chipsLabel}>
-                    {habits.some((h) => h.source === 'last-month')
-                      ? 'Como el mes pasado'
-                      : 'Repetir'}
-                  </Text>
-                  <View style={styles.chipsRow}>
-                    {habits.map((h) => {
-                      const meta = categoryMeta(h.category, liveCats.catalog);
-                      return (
-                        <Pressable
-                          key={h.name}
-                          style={({ pressed }) => [
-                            styles.habitCard,
-                            pressed && { transform: [{ scale: 0.985 }] },
-                          ]}
-                          onPress={() => void quickHabit(h)}
-                        >
-                          <Text style={styles.habitEmoji}>{meta.emoji}</Text>
-                          <View style={styles.habitBody}>
-                            <Text style={styles.habitName} numberOfLines={1}>
-                              {h.name}
-                            </Text>
-                            <Text style={styles.habitMeta} numberOfLines={1}>
-                              {h.qty} {h.unit}
-                            </Text>
-                            {h.amount != null && (
-                              <Text style={styles.habitAmt} numberOfLines={1}>
-                                {formatCop(h.amount)}
-                              </Text>
-                            )}
-                          </View>
-                        </Pressable>
-                      );
-                    })}
+        <FlatList
+          style={styles.listFlex}
+          data={items}
+          keyExtractor={(it) => it.id}
+          contentContainerStyle={[
+            styles.list,
+            { paddingBottom: contentBottomPad(insets.bottom, FAB_SIZE + 28) },
+          ]}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={
+            <View>
+              <View style={styles.hero}>
+                <Text style={styles.heroLabel}>Vas llevando</Text>
+                <Text style={styles.heroAmount}>{formatCop(total)}</Text>
+                <View style={styles.heroStats}>
+                  <View>
+                    <Text style={styles.heroStatLabel}>Presupuesto</Text>
+                    <Text style={styles.heroStatValue}>{formatCop(budget)}</Text>
                   </View>
-                </>
+                  <View>
+                    <Text style={styles.heroStatLabel}>Ítems</Text>
+                    <Text style={styles.heroStatValue}>{trip.items.length}</Text>
+                  </View>
+                </View>
+                <View style={styles.heroFooter}>
+                  <Text style={styles.heroStatus}>
+                    {over ? 'Uy, te pasaste' : 'Vas bien con el presupuesto'}
+                  </Text>
+                  <View style={styles.pill}>
+                    <Text style={styles.pillTxt}>{pct}% usado</Text>
+                  </View>
+                </View>
+                {budget > 0 && (
+                  <View style={styles.budgetBar}>
+                    <View
+                      style={[styles.budgetFill, { width: `${pct}%` }, over && styles.budgetOver]}
+                    />
+                  </View>
+                )}
+              </View>
+
+              {liveCats.bars.length > 0 && (
+                <View style={styles.statsBtnRow}>
+                  <Pressable
+                    onPress={() => setTripStatsOpen(true)}
+                    style={({ pressed }) => [styles.statsBtn, pressed && { opacity: 0.75 }]}
+                    accessibilityRole="button"
+                    accessibilityLabel="Ver estadísticas de este mercado"
+                  >
+                    <Text style={styles.statsBtnTxt}>Cómo va este mercado</Text>
+                  </Pressable>
+                </View>
               )}
 
-              {!!profileHints.length && (
-                <>
-                  <Text style={[styles.chipsLabel, habits.length ? { marginTop: 10 } : null]}>
-                    Tip · {shopProfileMeta(shopProfile).label}
-                  </Text>
-                  <View style={styles.chipsRow}>
-                    {profileHints.map((h) => {
-                      const meta = categoryMeta(h.category, liveCats.catalog);
-                      return (
-                        <Pressable
-                          key={`hint-${h.name}`}
-                          style={({ pressed }) => [
-                            styles.habitCard,
-                            styles.hintCard,
-                            pressed && { transform: [{ scale: 0.985 }] },
-                          ]}
-                          onPress={() => void quickProfileHint(h)}
-                        >
-                          <Text style={styles.habitEmoji}>{meta.emoji}</Text>
-                          <View style={styles.habitBody}>
-                            <Text style={styles.habitName} numberOfLines={1}>
-                              {h.name}
-                            </Text>
-                            <Text style={styles.habitMeta} numberOfLines={1}>
-                              {h.why}
-                            </Text>
-                            <Text style={styles.habitAmt} numberOfLines={1}>
-                              {h.qty} {h.unit}
-                              {h.amount != null ? ` · ${formatCop(h.amount)}` : ''}
-                            </Text>
-                          </View>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </>
-              )}
-            </View>
-          )}
-
-          <FlatList
-            data={items}
-            keyExtractor={(it) => it.id}
-            contentContainerStyle={[
-              styles.list,
-              { paddingBottom: contentBottomPad(insets.bottom, FAB_SIZE + 28) },
-            ]}
-            showsVerticalScrollIndicator={false}
-            ListEmptyComponent={
-              <View style={[styles.card, styles.center, { padding: space.lg }]}>
-                <Text style={styles.emptyIcon}>🧺</Text>
-                <Text style={styles.emptyTitle}>Carrito en cero</Text>
-                <Text style={styles.emptyText}>Toca + para escribir o dictar lo que llevas.</Text>
-              </View>
-            }
-            renderItem={({ item }) => {
-              const meta = categoryMeta(item.category, liveCats.catalog);
-              return (
-                <SwipeableRow
-                  open={swipeOpenId === item.id}
-                  onOpenChange={(open) => setSwipeOpenId(open ? item.id : null)}
-                  onPress={() => setEditItem(item)}
-                  onDelete={() => {
-                    void removeItem(item.id).then(() => {
-                      setSwipeOpenId(null);
-                      showToast(`Quité ${item.name}`);
-                    });
-                  }}
-                >
-                  <View style={styles.item}>
-                    <Text style={styles.itemEmoji}>{meta.emoji}</Text>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.itemName}>{item.name}</Text>
-                      <Text style={styles.itemMeta}>
-                        {formatQty(item.qty, item.unit)} · {meta.label}
+              {(!!habits.length || !!profileHints.length) && (
+                <View style={styles.chipsBlock}>
+                  {!!habits.length && (
+                    <>
+                      <Text style={styles.chipsLabel}>
+                        {habits.some((h) => h.source === 'last-month')
+                          ? 'Como el mes pasado'
+                          : 'Repetir'}
                       </Text>
-                    </View>
-                    <Text style={[styles.itemAmt, item.amount == null && styles.itemAmtMissing]}>
-                      {item.amount == null ? 'sin precio' : formatCop(item.amount)}
+                      <View style={styles.chipsRow}>
+                        {habits.map((h) => {
+                          const meta = categoryMeta(h.category, liveCats.catalog);
+                          return (
+                            <Pressable
+                              key={h.name}
+                              style={({ pressed }) => [
+                                styles.habitCard,
+                                pressed && { transform: [{ scale: 0.985 }] },
+                              ]}
+                              onPress={() => void quickHabit(h)}
+                            >
+                              <Text style={styles.habitEmoji}>{meta.emoji}</Text>
+                              <View style={styles.habitBody}>
+                                <Text style={styles.habitName} numberOfLines={1}>
+                                  {h.name}
+                                </Text>
+                                <Text style={styles.habitMeta} numberOfLines={1}>
+                                  {h.qty} {h.unit}
+                                </Text>
+                                {h.amount != null && (
+                                  <Text style={styles.habitAmt} numberOfLines={1}>
+                                    {formatCop(h.amount)}
+                                  </Text>
+                                )}
+                              </View>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </>
+                  )}
+
+                  {!!profileHints.length && (
+                    <>
+                      <Text style={[styles.chipsLabel, habits.length ? { marginTop: 10 } : null]}>
+                        Tip · {shopProfileMeta(shopProfile).label}
+                      </Text>
+                      <View style={styles.chipsRow}>
+                        {profileHints.map((h) => {
+                          const meta = categoryMeta(h.category, liveCats.catalog);
+                          return (
+                            <Pressable
+                              key={`hint-${h.name}`}
+                              style={({ pressed }) => [
+                                styles.habitCard,
+                                styles.hintCard,
+                                pressed && { transform: [{ scale: 0.985 }] },
+                              ]}
+                              onPress={() => void quickProfileHint(h)}
+                            >
+                              <Text style={styles.habitEmoji}>{meta.emoji}</Text>
+                              <View style={styles.habitBody}>
+                                <Text style={styles.habitName} numberOfLines={1}>
+                                  {h.name}
+                                </Text>
+                                <Text style={styles.habitMeta} numberOfLines={1}>
+                                  {h.why}
+                                </Text>
+                                <Text style={styles.habitAmt} numberOfLines={1}>
+                                  {h.qty} {h.unit}
+                                  {h.amount != null ? ` · ${formatCop(h.amount)}` : ''}
+                                </Text>
+                              </View>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </>
+                  )}
+                </View>
+              )}
+
+              {items.length > 0 ? <Text style={styles.listTitle}>En el carrito</Text> : null}
+            </View>
+          }
+          ListEmptyComponent={
+            <View style={[styles.card, styles.center, { padding: space.lg }]}>
+              <Text style={styles.emptyIcon}>🧺</Text>
+              <Text style={styles.emptyTitle}>Carrito en cero</Text>
+              <Text style={styles.emptyText}>Toca + para escribir o dictar lo que llevas.</Text>
+            </View>
+          }
+          renderItem={({ item }) => {
+            const meta = categoryMeta(item.category, liveCats.catalog);
+            return (
+              <SwipeableRow
+                open={swipeOpenId === item.id}
+                onOpenChange={(open) => setSwipeOpenId(open ? item.id : null)}
+                onPress={() => setEditItem(item)}
+                onDelete={() => {
+                  void removeItem(item.id).then(() => {
+                    setSwipeOpenId(null);
+                    showToast(`Quité ${item.name}`);
+                  });
+                }}
+              >
+                <View style={styles.item}>
+                  <Text style={styles.itemEmoji}>{meta.emoji}</Text>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={styles.itemName} numberOfLines={1}>
+                      {item.name}
+                    </Text>
+                    <Text style={styles.itemMeta} numberOfLines={1}>
+                      {formatQty(item.qty, item.unit)} · {meta.label}
                     </Text>
                   </View>
-                </SwipeableRow>
-              );
-            }}
-          />
-        </>
+                  <Text style={[styles.itemAmt, item.amount == null && styles.itemAmtMissing]}>
+                    {item.amount == null ? 'sin precio' : formatCop(item.amount)}
+                  </Text>
+                </View>
+              </SwipeableRow>
+            );
+          }}
+        />
       )}
 
       {trip && (
@@ -798,6 +807,15 @@ export function MercadoScreen({ onOpenSettings }: Props) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   center: { alignItems: 'center', justifyContent: 'center' },
+  listFlex: { flex: 1 },
+  listTitle: {
+    paddingHorizontal: space.lg,
+    marginBottom: 8,
+    marginTop: 2,
+    fontSize: 13,
+    fontFamily: 'Inter_600SemiBold',
+    color: colors.muted,
+  },
   brandTour: { borderRadius: 16, alignSelf: 'flex-start' },
   brandLogo: { width: 72, height: 68 },
   brandRow: {
