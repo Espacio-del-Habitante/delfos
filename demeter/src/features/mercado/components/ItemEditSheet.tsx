@@ -34,8 +34,8 @@ type Props = {
   onRemove: (id: string) => void;
 };
 
-/** Ruleta de cantidades enteras; se puede escribir otro valor en el centro. */
-const QTY_ITEMS = Array.from({ length: 40 }, (_, i) => i + 1);
+/** Ruleta: fracciones útiles + enteros. Se puede escribir cualquier decimal en el centro. */
+const QTY_ITEMS = [0.25, 0.5, 0.75, ...Array.from({ length: 40 }, (_, i) => i + 1)];
 
 const MASS_UNITS = new Set(['lb', 'kg', 'g', 'gr']);
 
@@ -45,10 +45,45 @@ function formatAmountInput(raw: string) {
   return Number(digits).toLocaleString('es-CO');
 }
 
+function normalizeQty(n: number) {
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return Math.round(n * 1000) / 1000;
+}
+
+function formatQtyText(n: number) {
+  const q = normalizeQty(n);
+  if (q == null) return '';
+  return String(q);
+}
+
+/** Limpia tipeo de cantidad sin tumbar "1," / "0." a mitad de escribir. */
+function sanitizeQtyTyping(text: string) {
+  let out = '';
+  let seenSep = false;
+  for (const ch of String(text)) {
+    if (ch >= '0' && ch <= '9') {
+      out += ch;
+      continue;
+    }
+    if ((ch === '.' || ch === ',') && !seenSep) {
+      seenSep = true;
+      out += ch;
+    }
+  }
+  return out;
+}
+
 function nearestQtyIndex(qty: number) {
-  const n = Math.round(qty);
-  const clamped = Math.max(1, Math.min(QTY_ITEMS.length, n));
-  return clamped - 1;
+  let best = 0;
+  let bestDist = Infinity;
+  for (let i = 0; i < QTY_ITEMS.length; i++) {
+    const d = Math.abs(QTY_ITEMS[i] - qty);
+    if (d < bestDist) {
+      bestDist = d;
+      best = i;
+    }
+  }
+  return best;
 }
 
 function quoteUnitHint(q: PriceQuote, cartUnit: string) {
@@ -91,10 +126,10 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
 
   useEffect(() => {
     if (!item) return;
-    const q = Number(item.qty) || 1;
+    const q = normalizeQty(Number(item.qty)) || 1;
     setName(item.name);
     setQty(q);
-    setQtyText(String(q));
+    setQtyText(formatQtyText(q));
     setUnit(item.unit || 'und');
     setCategory(item.category || 'otros');
     const amt = item.amount != null ? Math.round(Number(item.amount)) : null;
@@ -139,11 +174,12 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   const amountDisplay = formatAmountInput(amountDigits);
 
   function applyQty(n: number) {
-    if (!Number.isFinite(n) || n <= 0) return;
-    setQty(n);
-    setQtyText(String(n));
+    const q = normalizeQty(n);
+    if (q == null) return;
+    setQty(q);
+    setQtyText(formatQtyText(q));
     if (unitRateRef.current != null) {
-      setAmountDigits(String(Math.round(unitRateRef.current * n)));
+      setAmountDigits(String(Math.round(unitRateRef.current * q)));
     }
   }
 
@@ -152,10 +188,16 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   }
 
   function onQtyType(text: string) {
-    const cleaned = text.replace(',', '.').replace(/[^\d.]/g, '');
+    const cleaned = sanitizeQtyTyping(text);
     setQtyText(cleaned);
-    const n = Number(cleaned);
-    if (Number.isFinite(n) && n > 0) applyQty(n);
+    if (!cleaned || cleaned === '.' || cleaned === ',') return;
+    const n = Number(cleaned.replace(',', '.'));
+    const q = normalizeQty(n);
+    if (q == null) return;
+    setQty(q);
+    if (unitRateRef.current != null) {
+      setAmountDigits(String(Math.round(unitRateRef.current * q)));
+    }
   }
 
   function onAmountType(t: string) {
@@ -190,9 +232,11 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
 
   function save() {
     const amt = amountDigits ? Number(amountDigits) : null;
+    const typed = Number(String(qtyText).replace(',', '.'));
+    const q = normalizeQty(typed) ?? normalizeQty(qty) ?? 1;
     onSave({
       name: name.trim() || item!.name,
-      qty: Number(qty) || 1,
+      qty: q,
       unit,
       category,
       amount: amt && Number.isFinite(amt) ? amt : null,
@@ -314,7 +358,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                     items={QTY_ITEMS}
                     index={qtyIndex}
                     onChangeIndex={onQtyWheel}
-                    labelOf={(n) => String(n)}
+                    labelOf={(n) => formatQtyText(n)}
                     hideCenterLabel
                     centerSlot={
                       <TextInput
@@ -322,7 +366,9 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                         value={qtyText}
                         onChangeText={onQtyType}
                         keyboardType="decimal-pad"
+                        inputMode="decimal"
                         selectTextOnFocus
+                        accessibilityLabel="Cantidad (admite decimales)"
                       />
                     }
                   />
