@@ -42,6 +42,16 @@ function coerceMassQty(qty, unit) {
   return Math.round(q * 1000) / 1000;
 }
 
+function suggestMassCoerce(qty, unit) {
+  const q = Number(qty);
+  if (!Number.isFinite(q) || q <= 0) return null;
+  const u = unit === 'gr' ? 'g' : unit;
+  if ((u !== 'kg' && u !== 'lb') || q < 100) return null;
+  const to = coerceMassQty(q, u);
+  if (to === q) return null;
+  return { from: q, to };
+}
+
 function inferPackFromText(text) {
   const t = String(text || '');
   const m = t.match(
@@ -89,6 +99,9 @@ assert.equal(coerceMassQty(1095, 'kg'), 1.095);
 assert.equal(coerceMassQty(2.145, 'kg'), 2.145);
 assert.equal(coerceMassQty(10, 'kg'), 10);
 assert.equal(coerceMassQty(425, 'g'), 425);
+assert.deepEqual(suggestMassCoerce(1530, 'kg'), { from: 1530, to: 1.53 });
+assert.equal(suggestMassCoerce(2.145, 'kg'), null);
+assert.equal(suggestMassCoerce(425, 'g'), null);
 
 assert.equal(convertQty(1000, 'ml', 'lt'), 1);
 assert.equal(convertQty(2, 'lt', 'ml'), 2000);

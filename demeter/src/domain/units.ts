@@ -48,8 +48,8 @@ export function unitPriceAs(total: number, qty: number, unit: string, asUnit: st
 }
 
 /**
- * ponytail: en caja la báscula marca 1.530 kg; si quedó 1530 en kg/lb, era el decimal.
- * Techo: mercado doméstico no carga ≥100 kg/lb en una línea; upgrade = pedirle confirmación.
+ * ponytail: báscula POS manda 1.530; si pegaron 1530 en kg/lb, era el decimal.
+ * Techo doméstico ≥100 kg/lb por línea. UI debe confirmar antes de aplicar.
  */
 export function coerceMassQty(qty: number, unit: string) {
   const q = Number(qty);
@@ -59,6 +59,20 @@ export function coerceMassQty(qty: number, unit: string) {
     return Math.round((q / 1000) * 1000) / 1000;
   }
   return Math.round(q * 1000) / 1000;
+}
+
+/** Si qty en kg/lb se ve como “gramos sin punto”, propone corrección. */
+export function suggestMassCoerce(
+  qty: number,
+  unit: string,
+): { from: number; to: number } | null {
+  const q = Number(qty);
+  if (!Number.isFinite(q) || q <= 0) return null;
+  const u = unit === 'gr' ? 'g' : unit;
+  if ((u !== 'kg' && u !== 'lb') || q < 100) return null;
+  const to = coerceMassQty(q, u);
+  if (to === q) return null;
+  return { from: q, to };
 }
 
 /** Detecta empaque en títulos tipo "Arroz 5000g" / "5 kg" / "750 ml" / "*1800ml" / "*KILO". */

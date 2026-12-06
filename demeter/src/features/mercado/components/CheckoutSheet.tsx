@@ -25,6 +25,7 @@ import { pickProductPhoto } from '../../../services/pickPhoto';
 import { floatingDockBottom } from '../../../shared/BottomNav';
 import { friendlyError } from '../../../shared/appError';
 import { featureEnabled } from '../../../shared/featureFlags';
+import { ticketCartDiff, ticketGapRisky } from '../../../domain/checkoutGuard';
 
 type Props = {
   visible: boolean;
@@ -41,16 +42,23 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [gapAck, setGapAck] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
     setTicket(trip.receipt?.ticketTotal != null ? String(trip.receipt.ticketTotal) : '');
     setPhotoDataUrl(trip.receipt?.photoDataUrl || null);
     setErr(null);
+    setGapAck(false);
   }, [visible, trip.id]);
 
   const ticketN = Number(String(ticket).replace(/\D/g, '')) || null;
-  const diff = ticketN != null && ticketN > 0 ? ticketN - cart : null;
+  const diff = ticketCartDiff(ticketN, cart);
+  const risky = ticketGapRisky(ticketN, cart);
+
+  useEffect(() => {
+    setGapAck(false);
+  }, [ticketN, cart]);
 
   async function onPickPhoto() {
     const data = await pickProductPhoto();
@@ -60,6 +68,11 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
   async function finish() {
     if (!trip.items?.length) {
       setErr('El carrito está vacío · suma algo primero');
+      return;
+    }
+    if (risky && !gapAck) {
+      setGapAck(true);
+      setErr(null);
       return;
     }
     setBusy(true);
@@ -135,10 +148,26 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
             placeholderTextColor={colors.muted}
           />
           {diff != null && (
-            <Text style={styles.muted}>
+            <Text style={[styles.muted, risky && styles.diffWarn]}>
               Diff {diff >= 0 ? '+' : ''}
               {formatCop(diff)} vs carrito
+              {risky ? ' · hueco grande' : ''}
             </Text>
+          )}
+
+          {risky && (
+            <View style={styles.gapBox} accessibilityLiveRegion="polite">
+              <Text style={styles.gapTitle}>
+                {gapAck ? '¿Cerrar con este hueco?' : 'Revisa antes de cerrar'}
+              </Text>
+              <Text style={styles.gapBody}>
+                La caja marca {formatCop(ticketN || 0)} y el carrito {formatCop(cart)}. Suele ser
+                un ítem faltante, qty mal (ej. 1530 kg) o un pack×2 con precio de uno.
+              </Text>
+              {!gapAck ? (
+                <Text style={styles.gapHint}>Toca otra vez “Cerrar igual” si ya lo chequeaste.</Text>
+              ) : null}
+            </View>
           )}
 
           {err && <Text style={styles.err}>{err}</Text>}
@@ -148,19 +177,34 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
             onPress={() => void finish()}
             style={({ pressed }) => [
               styles.btnPrimary,
+              risky && gapAck && styles.btnWarn,
               !trip.items.length || busy ? { opacity: 0.5 } : null,
               pressed && trip.items.length ? { opacity: 0.9 } : null,
             ]}
             accessibilityRole="button"
-            accessibilityLabel="Cerrar y guardar mercado"
+            accessibilityLabel={
+              risky && gapAck
+                ? 'Cerrar igual con el hueco'
+                : risky
+                  ? 'Hay un hueco grande; confirmar otra vez para cerrar'
+                  : 'Cerrar y guardar mercado'
+            }
             accessibilityState={{ disabled: busy || !trip.items.length }}
           >
             {busy ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text style={styles.btnPrimaryTxt}>Listo, cerrar compra</Text>
+              <Text style={styles.btnPrimaryTxt}>
+                {risky && gapAck ? 'Cerrar igual' : 'Listo, cerrar compra'}
+              </Text>
             )}
           </Pressable>
+
+          {risky ? (
+            <Pressable onPress={onClose} style={styles.cancel}>
+              <Text style={styles.cancelTxt}>Seguir revisando el carrito</Text>
+            </Pressable>
+          ) : null}
 
           {featureEnabled('delfosSync') ? (
             <Text style={styles.hint}>
@@ -168,7 +212,9 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
               cuando quieras.
             </Text>
           ) : (
-            <Text style={styles.hint}>Queda guardado en este teléfono. Listo para el próximo mercado.</Text>
+            <Text style={styles.hint}>
+              Queda guardado en este teléfono. Listo para el próximo mercado.
+            </Text>
           )}
 
           <Pressable onPress={onClose} style={styles.cancel}>
@@ -191,6 +237,7 @@ const styles = StyleSheet.create({
   },
   title: { ...type.title, fontSize: 20 },
   muted: { ...type.label },
+  diffWarn: { color: colors.danger, fontFamily: 'Inter_600SemiBold' },
   label: { ...type.label, marginTop: 4 },
   input: { ...field(), paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.text },
   photoRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -203,6 +250,15 @@ const styles = StyleSheet.create({
   },
   photoBtnTxt: { fontFamily: 'Inter_600SemiBold', color: colors.primary, fontSize: 14 },
   photoThumb: { width: 52, height: 52, borderRadius: 12, backgroundColor: colors.bg },
+  gapBox: {
+    backgroundColor: 'rgba(239, 68, 68, 0.08)',
+    borderRadius: radius.sm,
+    padding: 12,
+    gap: 4,
+  },
+  gapTitle: { fontFamily: 'Inter_700Bold', fontSize: 14, color: colors.danger },
+  gapBody: { ...type.label, color: colors.text },
+  gapHint: { ...type.label, marginTop: 2 },
   err: { color: colors.danger, fontFamily: 'Inter_600SemiBold', fontSize: 13 },
   btnPrimary: {
     backgroundColor: colors.primary,
@@ -211,6 +267,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 6,
   },
+  btnWarn: { backgroundColor: colors.danger },
   btnPrimaryTxt: { color: '#fff', fontFamily: 'Inter_700Bold', fontSize: 15 },
   hint: { ...type.label, textAlign: 'center' },
   cancel: { alignItems: 'center', paddingVertical: 8 },

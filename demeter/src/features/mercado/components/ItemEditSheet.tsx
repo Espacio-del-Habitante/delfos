@@ -19,9 +19,9 @@ import {
   convertQty,
   unitPriceAs,
   inferPackFromText,
-  coerceMassQty,
+  suggestMassCoerce,
 } from '../../../domain/units';
-import { formatCop } from '../../../shared/format';
+import { formatCop, formatQty } from '../../../shared/format';
 import { fetchPriceQuotes, googlePriceUrl, type PriceQuote } from '../../../services/priceSearch';
 import { pickProductPhoto } from '../../../services/pickPhoto';
 import {
@@ -152,6 +152,13 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   const [catTick, setCatTick] = useState(0);
   /** Precio por 1 de la unidad actual; al cambiar qty recalcula el total. */
   const unitRateRef = useRef<number | null>(null);
+  /** Confirmación 1530 → 1.53: null | pending | accept | keep */
+  const [massDecision, setMassDecision] = useState<
+    null | 'pending' | 'accept' | 'keep'
+  >(null);
+  const [massPrompt, setMassPrompt] = useState<{ from: number; to: number } | null>(
+    null,
+  );
 
   useEffect(() => subscribe(() => setCatTick((n) => n + 1)), []);
 
@@ -176,6 +183,8 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     setGoogleUrl(googlePriceUrl(item.name));
     setExtrasOpen(false);
     setBrowserOpen(false);
+    setMassDecision(null);
+    setMassPrompt(null);
   }, [item]);
 
   const catalog = useMemo(() => {
@@ -190,26 +199,43 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   );
 
   const amountNum = amountDigits ? Number(amountDigits) : null;
+  const unitRateNum = unitDigits ? Number(unitDigits) : null;
   const unitLabel = unitShortLabel(unit);
+  const liveTotal =
+    priceMode === 'unit' &&
+    unitRateNum != null &&
+    Number.isFinite(unitRateNum) &&
+    unitRateNum > 0 &&
+    qty > 0
+      ? Math.round(unitRateNum * qty)
+      : amountNum != null && Number.isFinite(amountNum) && amountNum > 0
+        ? amountNum
+        : null;
+  const priceEquation = useMemo(() => {
+    if (liveTotal == null || qty <= 0) return null;
+    const rate =
+      unitRateNum != null && Number.isFinite(unitRateNum) && unitRateNum > 0
+        ? Math.round(unitRateNum)
+        : Math.round(liveTotal / qty);
+    if (!Number.isFinite(rate) || rate <= 0) return null;
+    const qtyBit = formatQty(qty, unitLabel);
+    return `${qtyBit} × ${formatCop(rate)} = ${formatCop(liveTotal)}`;
+  }, [liveTotal, qty, unitLabel, unitRateNum]);
   const priceHint = useMemo(() => {
-    if (amountNum == null || !Number.isFinite(amountNum) || amountNum <= 0 || qty <= 0) {
-      return null;
-    }
-    if (priceMode === 'unit') {
-      return `Total ${formatCop(amountNum)}`;
-    }
-    const perUnit = Math.round(amountNum / qty);
+    if (liveTotal == null || qty <= 0) return null;
+    if (priceMode === 'unit') return priceEquation;
+    const perUnit = Math.round(liveTotal / qty);
     const lines = [`${formatCop(perUnit)} / ${unitLabel}`];
     if (MASS_UNITS.has(unit) && unit !== 'lb') {
-      const perLb = unitPriceAs(amountNum, qty, unit, 'lb');
+      const perLb = unitPriceAs(liveTotal, qty, unit, 'lb');
       if (perLb != null) lines.push(`${formatCop(perLb)} / lb`);
     }
     if (VOLUME_UNITS.has(unit) && unit !== 'lt') {
-      const perLt = unitPriceAs(amountNum, qty, unit, 'lt');
+      const perLt = unitPriceAs(liveTotal, qty, unit, 'lt');
       if (perLt != null) lines.push(`${formatCop(perLt)} / lt`);
     }
     return lines.join(' · ');
-  }, [amountNum, qty, unit, unitLabel, priceMode]);
+  }, [liveTotal, qty, unit, unitLabel, priceMode, priceEquation]);
 
   if (!item) return null;
   const meta = categoryMeta(category, getCustomCategories());
@@ -222,9 +248,10 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   }
 
   function applyQty(n: number) {
-    let q = normalizeQty(n);
+    const q = normalizeQty(n);
     if (q == null) return;
-    q = coerceMassQty(q, unit);
+    setMassDecision(null);
+    setMassPrompt(null);
     setQty(q);
     setQtyText(formatQtyText(q));
     if (unitRateRef.current != null) {
@@ -239,15 +266,43 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   function onQtyType(text: string) {
     const cleaned = sanitizeQtyTyping(text);
     setQtyText(cleaned);
+    setMassDecision(null);
+    setMassPrompt(null);
     if (!cleaned || cleaned === '.' || cleaned === ',') return;
     const n = Number(cleaned.replace(',', '.'));
-    let q = normalizeQty(n);
+    const q = normalizeQty(n);
     if (q == null) return;
-    // No coercer mientras escriben "15" a mitad de "1.530"; solo al blur/save.
     setQty(q);
     if (unitRateRef.current != null) {
       syncTotalFromRate(q, unitRateRef.current);
     }
+  }
+
+  function onQtyBlur() {
+    const typed = Number(String(qtyText).replace(',', '.'));
+    const q = normalizeQty(typed) ?? normalizeQty(qty);
+    if (q == null) return;
+    const suggestion = suggestMassCoerce(q, unit);
+    if (suggestion) {
+      setMassPrompt(suggestion);
+      setMassDecision('pending');
+    }
+  }
+
+  function acceptMassCoerce() {
+    if (!massPrompt) return;
+    setMassDecision('accept');
+    setQty(massPrompt.to);
+    setQtyText(formatQtyText(massPrompt.to));
+    if (unitRateRef.current != null) {
+      syncTotalFromRate(massPrompt.to, unitRateRef.current);
+    }
+    setMassPrompt(null);
+  }
+
+  function keepMassRaw() {
+    setMassDecision('keep');
+    setMassPrompt(null);
   }
 
   function onAmountType(t: string) {
@@ -287,6 +342,8 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   function onUnitWheel(i: number) {
     const next = UNITS[i]?.id || 'und';
     if (next === unit) return;
+    setMassDecision(null);
+    setMassPrompt(null);
     const converted = convertQty(qty, unit, next);
     if (converted != null) {
       const q = Math.round(converted * 1000) / 1000;
@@ -307,13 +364,26 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
 
   function save() {
     const typed = Number(String(qtyText).replace(',', '.'));
-    let q = normalizeQty(typed) ?? normalizeQty(qty) ?? 1;
-    q = coerceMassQty(q, unit);
+    const raw = normalizeQty(typed) ?? normalizeQty(qty) ?? 1;
+    const suggestion = suggestMassCoerce(raw, unit);
+    if (suggestion && massDecision !== 'accept' && massDecision !== 'keep') {
+      setMassPrompt(suggestion);
+      setMassDecision('pending');
+      return;
+    }
+    const q =
+      suggestion && massDecision === 'accept'
+        ? suggestion.to
+        : suggestion && massDecision === 'keep'
+          ? raw
+          : raw;
     let amt = amountDigits ? Number(amountDigits) : null;
     const rate = unitRateRef.current;
     // Modo "por unidad": el total siempre sale de rate × qty (evita guardar solo el $/kg).
     if (priceMode === 'unit' && rate != null && Number.isFinite(rate) && rate > 0 && q > 0) {
       amt = Math.round(rate * q);
+    } else if (liveTotal != null && Number.isFinite(liveTotal)) {
+      amt = liveTotal;
     }
     onSave({
       name: name.trim() || item!.name,
@@ -446,9 +516,12 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                         style={styles.qtyEditInput}
                         value={qtyText}
                         onChangeText={onQtyType}
+                        onBlur={onQtyBlur}
                         keyboardType="decimal-pad"
                         inputMode="decimal"
                         selectTextOnFocus
+                        placeholder={MASS_UNITS.has(unit) ? '1,055' : undefined}
+                        placeholderTextColor="rgba(17, 24, 39, 0.25)"
                         accessibilityLabel="Cantidad (admite decimales)"
                       />
                     }
@@ -465,6 +538,52 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                   />
                 </View>
               </View>
+
+              {(unit === 'kg' || unit === 'lb') && (
+                <Text style={styles.scaleHint}>
+                  Como en báscula: 3 decimales (ej. 1,055 {unit})
+                </Text>
+              )}
+
+              {massPrompt && (
+                <View style={styles.massBox} accessibilityLiveRegion="polite">
+                  <Text style={styles.massTitle}>
+                    ¿Quisiste {formatQty(massPrompt.to, unit)}?
+                  </Text>
+                  <Text style={styles.massBody}>
+                    Escribiste {formatQty(massPrompt.from, unit)}. En carne a granel casi nunca
+                    pasan de 100 {unit}.
+                  </Text>
+                  <View style={styles.massActions}>
+                    <Pressable
+                      onPress={acceptMassCoerce}
+                      style={({ pressed }) => [
+                        styles.massBtnPrimary,
+                        pressed && { opacity: 0.9 },
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Usar ${formatQty(massPrompt.to, unit)}`}
+                    >
+                      <Text style={styles.massBtnPrimaryTxt}>
+                        Usar {formatQty(massPrompt.to, unit)}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={keepMassRaw}
+                      style={({ pressed }) => [
+                        styles.massBtnGhost,
+                        pressed && { opacity: 0.7 },
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Dejar ${formatQty(massPrompt.from, unit)}`}
+                    >
+                      <Text style={styles.massBtnGhostTxt}>
+                        Dejar {formatQty(massPrompt.from, unit)}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              )}
 
               <Text style={styles.stepLabel}>Precio</Text>
               <View style={styles.priceModeRow}>
@@ -522,17 +641,20 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                     accessibilityLabel="Precio total"
                   />
                 )}
-                {priceHint ? (
-                  <Text style={styles.unitPriceHint}>
-                    {priceMode === 'unit' ? priceHint : `≈ ${priceHint}`}
+                {priceEquation ? (
+                  <Text style={styles.priceEquation} accessibilityLiveRegion="polite">
+                    {priceEquation}
                   </Text>
-                ) : (
+                ) : null}
+                {priceHint && priceMode === 'total' ? (
+                  <Text style={styles.unitPriceHint}>≈ {priceHint}</Text>
+                ) : !priceEquation ? (
                   <Text style={styles.unitPriceHintMuted}>
                     {priceMode === 'unit'
-                      ? `Pon cuánto vale 1 ${unitLabel}; la cantidad arma el total.`
+                      ? `Pon cuánto vale 1 ${unitLabel}; verás qty × precio = total.`
                       : 'Pon el total; si subes la cantidad, recalculamos.'}
                   </Text>
-                )}
+                ) : null}
               </View>
 
               <View style={styles.photoRow}>
@@ -817,7 +939,7 @@ const styles = StyleSheet.create({
   wheelsRow: {
     flexDirection: 'row',
     gap: 12,
-    marginBottom: space.md,
+    marginBottom: space.sm,
   },
   wheelCol: { flex: 1 },
   qtyEditInput: {
@@ -829,6 +951,54 @@ const styles = StyleSheet.create({
     color: colors.text,
     paddingVertical: 6,
     backgroundColor: 'transparent',
+  },
+  scaleHint: {
+    ...type.label,
+    marginBottom: space.sm,
+    color: colors.muted,
+  },
+  massBox: {
+    backgroundColor: 'rgba(27, 122, 74, 0.08)',
+    borderRadius: radius.sm,
+    padding: 12,
+    marginBottom: space.md,
+    gap: 6,
+  },
+  massTitle: {
+    fontFamily: 'Inter_700Bold',
+    fontSize: 14,
+    color: colors.primaryDark,
+  },
+  massBody: { ...type.label, color: colors.text },
+  massActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+  massBtnPrimary: {
+    backgroundColor: colors.primary,
+    borderRadius: radius.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  massBtnPrimaryTxt: {
+    color: '#fff',
+    fontFamily: 'Inter_700Bold',
+    fontSize: 13,
+  },
+  massBtnGhost: {
+    borderRadius: radius.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  massBtnGhostTxt: {
+    color: colors.muted,
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 13,
+  },
+  priceEquation: {
+    marginTop: 8,
+    fontSize: 15,
+    fontFamily: 'Inter_700Bold',
+    color: colors.primaryDark,
   },
   priceModeRow: {
     flexDirection: 'row',
