@@ -96,143 +96,149 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <View
-        style={[
-          styles.sheet,
-          {
-            bottom: floatingDockBottom(insets.bottom),
-            maxHeight: '78%',
-            paddingBottom: space.md,
-          },
-        ]}
-      >
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ gap: 10, paddingBottom: 4 }}
+      <View style={styles.overlay}>
+        <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Cerrar" />
+        <View
+          style={[
+            styles.sheet,
+            {
+              marginBottom: floatingDockBottom(insets.bottom),
+              maxHeight: '78%',
+              paddingBottom: space.md,
+            },
+          ]}
         >
-          <Text style={styles.title}>Cerrar la compra</Text>
-          <Text style={styles.muted}>
-            Vas en {formatCop(cart)} · {trip.items.length} ítem
-            {trip.items.length === 1 ? '' : 's'}
-          </Text>
-          {!trip.items.length ? (
-            <Text style={styles.err}>El carrito está vacío · suma algo antes.</Text>
-          ) : null}
-
-          <Text style={styles.label}>Foto de la factura</Text>
-          <View style={styles.photoRow}>
-            <Pressable
-              onPress={() => void onPickPhoto()}
-              style={({ pressed }) => [styles.photoBtn, pressed && { opacity: 0.9 }]}
-              accessibilityRole="button"
-              accessibilityLabel="Tomar o elegir foto de la factura"
-            >
-              <Text style={styles.photoBtnTxt}>
-                {photoDataUrl ? 'Cambiar foto' : 'Sacar o elegir foto'}
-              </Text>
-            </Pressable>
-            {photoDataUrl ? (
-              <Image source={{ uri: photoDataUrl }} style={styles.photoThumb} />
-            ) : null}
-          </View>
-
-          <Text style={styles.label}>Total de caja (opcional)</Text>
-          <TextInput
-            style={styles.input}
-            value={ticket}
-            onChangeText={(t) => setTicket(t.replace(/[^\d]/g, ''))}
-            keyboardType="number-pad"
-            placeholder="lo que marcó la caja"
-            placeholderTextColor={colors.muted}
-          />
-          {diff != null && (
-            <Text style={[styles.muted, risky && styles.diffWarn]}>
-              Diff {diff >= 0 ? '+' : ''}
-              {formatCop(diff)} vs carrito
-              {risky ? ' · hueco grande' : ''}
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ gap: 10, paddingBottom: 4 }}
+          >
+            <Text style={styles.title}>Cerrar la compra</Text>
+            <Text style={styles.muted}>
+              Vas en {formatCop(cart)} · {trip.items.length} ítem
+              {trip.items.length === 1 ? '' : 's'}
             </Text>
-          )}
+            {!trip.items.length ? (
+              <Text style={styles.err}>El carrito está vacío · suma algo antes.</Text>
+            ) : null}
 
-          {risky && (
-            <View style={styles.gapBox} accessibilityLiveRegion="polite">
-              <Text style={styles.gapTitle}>
-                {gapAck ? '¿Cerrar con este hueco?' : 'Revisa antes de cerrar'}
-              </Text>
-              <Text style={styles.gapBody}>
-                La caja marca {formatCop(ticketN || 0)} y el carrito {formatCop(cart)}. Suele ser
-                un ítem faltante, qty mal (ej. 1530 kg) o un pack×2 con precio de uno.
-              </Text>
-              {!gapAck ? (
-                <Text style={styles.gapHint}>Toca otra vez “Cerrar igual” si ya lo chequeaste.</Text>
+            <Text style={styles.label}>Foto de la factura</Text>
+            <View style={styles.photoRow}>
+              <Pressable
+                onPress={() => void onPickPhoto()}
+                style={({ pressed }) => [styles.photoBtn, pressed && { opacity: 0.9 }]}
+                accessibilityRole="button"
+                accessibilityLabel="Tomar o elegir foto de la factura"
+              >
+                <Text style={styles.photoBtnTxt}>
+                  {photoDataUrl ? 'Cambiar foto' : 'Sacar o elegir foto'}
+                </Text>
+              </Pressable>
+              {photoDataUrl ? (
+                <Image source={{ uri: photoDataUrl }} style={styles.photoThumb} />
               ) : null}
             </View>
-          )}
 
-          {err && <Text style={styles.err}>{err}</Text>}
-
-          <Pressable
-            disabled={busy || !trip.items.length}
-            onPress={() => void finish()}
-            style={({ pressed }) => [
-              styles.btnPrimary,
-              risky && gapAck && styles.btnWarn,
-              !trip.items.length || busy ? { opacity: 0.5 } : null,
-              pressed && trip.items.length ? { opacity: 0.9 } : null,
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel={
-              risky && gapAck
-                ? 'Cerrar igual con el hueco'
-                : risky
-                  ? 'Hay un hueco grande; confirmar otra vez para cerrar'
-                  : 'Cerrar y guardar mercado'
-            }
-            accessibilityState={{ disabled: busy || !trip.items.length }}
-          >
-            {busy ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.btnPrimaryTxt}>
-                {risky && gapAck ? 'Cerrar igual' : 'Listo, cerrar compra'}
+            <Text style={styles.label}>Total de caja (opcional)</Text>
+            <TextInput
+              style={styles.input}
+              value={ticket}
+              onChangeText={(t) => setTicket(t.replace(/[^\d]/g, ''))}
+              keyboardType="number-pad"
+              placeholder="lo que marcó la caja"
+              placeholderTextColor={colors.muted}
+            />
+            {diff != null && (
+              <Text style={[styles.muted, risky && styles.diffWarn]}>
+                Diff {diff >= 0 ? '+' : ''}
+                {formatCop(diff)} vs carrito
+                {risky ? ' · hueco grande' : ''}
               </Text>
             )}
-          </Pressable>
 
-          {risky ? (
-            <Pressable onPress={onClose} style={styles.cancel}>
-              <Text style={styles.cancelTxt}>Seguir revisando el carrito</Text>
+            {risky && (
+              <View style={styles.gapBox} accessibilityLiveRegion="polite">
+                <Text style={styles.gapTitle}>
+                  {gapAck ? '¿Cerrar con este hueco?' : 'Revisa antes de cerrar'}
+                </Text>
+                <Text style={styles.gapBody}>
+                  La caja marca {formatCop(ticketN || 0)} y el carrito {formatCop(cart)}. Suele ser
+                  un ítem faltante, qty mal (ej. 1530 kg) o un pack×2 con precio de uno.
+                </Text>
+                {!gapAck ? (
+                  <Text style={styles.gapHint}>
+                    Toca otra vez “Cerrar igual” si ya lo chequeaste.
+                  </Text>
+                ) : null}
+              </View>
+            )}
+
+            {err && <Text style={styles.err}>{err}</Text>}
+
+            <Pressable
+              disabled={busy || !trip.items.length}
+              onPress={() => void finish()}
+              style={({ pressed }) => [
+                styles.btnPrimary,
+                risky && gapAck && styles.btnWarn,
+                !trip.items.length || busy ? { opacity: 0.5 } : null,
+                pressed && trip.items.length ? { opacity: 0.9 } : null,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={
+                risky && gapAck
+                  ? 'Cerrar igual con el hueco'
+                  : risky
+                    ? 'Hay un hueco grande; confirmar otra vez para cerrar'
+                    : 'Cerrar y guardar mercado'
+              }
+              accessibilityState={{ disabled: busy || !trip.items.length }}
+            >
+              {busy ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.btnPrimaryTxt}>
+                  {risky && gapAck ? 'Cerrar igual' : 'Listo, cerrar compra'}
+                </Text>
+              )}
             </Pressable>
-          ) : null}
 
-          {featureEnabled('delfosSync') ? (
-            <Text style={styles.hint}>
-              Mandar a Delfos es aparte: acumula meses y envía el lote desde Historial o Ajustes
-              cuando quieras.
-            </Text>
-          ) : (
-            <Text style={styles.hint}>
-              Queda guardado en este teléfono. Listo para el próximo mercado.
-            </Text>
-          )}
+            {risky ? (
+              <Pressable onPress={onClose} style={styles.cancel}>
+                <Text style={styles.cancelTxt}>Seguir revisando el carrito</Text>
+              </Pressable>
+            ) : null}
 
-          <Pressable onPress={onClose} style={styles.cancel}>
-            <Text style={styles.cancelTxt}>Seguir comprando</Text>
-          </Pressable>
-        </ScrollView>
+            {featureEnabled('delfosSync') ? (
+              <Text style={styles.hint}>
+                Mandar a Delfos es aparte: acumula meses y envía el lote desde Historial o Ajustes
+                cuando quieras.
+              </Text>
+            ) : (
+              <Text style={styles.hint}>
+                Queda guardado en este teléfono. Listo para el próximo mercado.
+              </Text>
+            )}
+
+            <Pressable onPress={onClose} style={styles.cancel}>
+              <Text style={styles.cancelTxt}>Seguir comprando</Text>
+            </Pressable>
+          </ScrollView>
+        </View>
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(15,23,42,0.35)' },
+  overlay: { flex: 1, justifyContent: 'flex-end' },
+  backdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(15,23,42,0.35)',
+  },
   sheet: {
     ...card(),
-    position: 'absolute',
-    left: space.md,
-    right: space.md,
+    marginHorizontal: space.md,
     padding: space.lg,
   },
   title: { ...type.title, fontSize: 20 },
