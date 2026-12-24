@@ -48,13 +48,15 @@ App.tsx
 - Modelo: `settings` (+ `shopProfile`) + `trips[]` + `products{}` + `activeTripId`
 - Local-first en el teléfono.
 - Backup JSON (`exportBackupObject` / `restoreFromBackupObject`) desde Ajustes.
+- **API key IA:** SecureStore (Android Keystore / iOS Keychain). Nunca en AsyncStorage ni en el backup JSON. En memoria solo mientras la app corre.
 
 ## Sync a Delfos
 
+- Gate: `FEATURES.delfosSync` en `shared/featureFlags.ts` (**off en v1 tienda**).
 - **No** ocurre al cerrar el mercado (Checkout solo guarda).
 - Pendientes = `status === 'closed' && !sync?.ok` (incluye meses sin sync y reintentos).
 - `syncAllPendingToDelfos` en Historial y Ajustes: un gasto por mercado, en lote.
-- Copy de botón: “Enviar a Delfos” (no “Sync pendientes…”).
+- Con el flag apagado: UI oculta + servicio no llama red.
 
 ## Historial y Stats (solo cerrados)
 

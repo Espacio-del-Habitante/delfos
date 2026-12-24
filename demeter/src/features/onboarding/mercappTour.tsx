@@ -119,7 +119,7 @@ export function buildMercappTourSteps(go: (tab: BottomNavId) => void): TourStep[
       id: 'nav-ajustes',
       targetId: 'tour-nav-ajustes',
       title: 'Ajustes',
-      description: 'Presupuesto, perfil, IA, backup y sync con Delfos. Tus datos se quedan en el teléfono.',
+      description: 'Presupuesto, perfil, IA y backup. Tus datos se quedan en el teléfono.',
       targetStyle: { borderRadius: 22 },
       tooltipPosition: 'top',
       before: async () => {

@@ -7,7 +7,11 @@ export function formatQty(qty: number | null | undefined, unit?: string) {
   const q = Number(qty);
   const u = unit || 'und';
   if (!Number.isFinite(q)) return `— ${u}`;
-  return `${q} ${u}`;
+  const label = q.toLocaleString('es-CO', {
+    maximumFractionDigits: 3,
+    minimumFractionDigits: 0,
+  });
+  return `${label} ${u}`;
 }
 
 export function uid(prefix = 'id') {

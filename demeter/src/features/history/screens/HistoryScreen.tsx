@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
+  TextInput,
   Pressable,
   StyleSheet,
   FlatList,
@@ -10,7 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { colors, radius, space, card, type } from '../../../shared/theme';
+import { colors, radius, space, card, type, field } from '../../../shared/theme';
 import { formatCop, formatQty } from '../../../shared/format';
 import { categoryMeta } from '../../../domain/categories';
 import { categoryBreakdown, tripLineTotal } from '../../../domain/stats';
@@ -26,6 +27,8 @@ import {
 import { pendingSyncTrips, syncAllPendingToDelfos } from '../../../services/syncDelfos';
 import { contentBottomPad } from '../../../shared/BottomNav';
 import { friendlyError } from '../../../shared/appError';
+import { featureEnabled } from '../../../shared/featureFlags';
+import { textMatches, tripMatchesSearch } from '../../../shared/searchText';
 
 type Props = { onNewTrip?: () => void };
 
@@ -36,6 +39,7 @@ export function HistoryScreen({ onNewTrip }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [syncMsg, setSyncMsg] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -47,8 +51,9 @@ export function HistoryScreen({ onNewTrip }: Props) {
 
   const trips = useMemo(() => {
     void tick;
-    return listClosedTrips();
-  }, [tick, ready]);
+    const all = listClosedTrips();
+    return all.filter((t) => tripMatchesSearch(t, query));
+  }, [tick, ready, query]);
 
   const pendingCount = useMemo(() => {
     void tick;
@@ -93,6 +98,7 @@ export function HistoryScreen({ onNewTrip }: Props) {
         paddingTop={insets.top + 8}
         paddingBottom={contentBottomPad(insets.bottom, 24)}
         onBack={() => setOpenId(null)}
+        initialQuery={query}
       />
     );
   }
@@ -103,6 +109,17 @@ export function HistoryScreen({ onNewTrip }: Props) {
       <View style={styles.header}>
         <Text style={styles.title}>Historial</Text>
         <Text style={styles.sub}>Tus mercados cerrados viven aquí, en este teléfono.</Text>
+        <TextInput
+          style={styles.search}
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Buscar mercado o producto…"
+          placeholderTextColor={colors.muted}
+          autoCapitalize="none"
+          autoCorrect={false}
+          clearButtonMode="while-editing"
+          accessibilityLabel="Buscar en historial"
+        />
       </View>
 
       {!ready ? (
@@ -120,7 +137,7 @@ export function HistoryScreen({ onNewTrip }: Props) {
               >
                 <Text style={styles.ctaTxt}>Abrir mercado nuevo</Text>
               </Pressable>
-              {pendingCount > 0 && (
+              {featureEnabled('delfosSync') && pendingCount > 0 ? (
                 <Pressable
                   disabled={syncing}
                   onPress={() => void onSyncPending()}
@@ -136,14 +153,22 @@ export function HistoryScreen({ onNewTrip }: Props) {
                     </Text>
                   )}
                 </Pressable>
-              )}
-              {syncMsg ? <Text style={styles.syncMsg}>{syncMsg}</Text> : null}
+              ) : null}
+              {featureEnabled('delfosSync') && syncMsg ? (
+                <Text style={styles.syncMsg}>{syncMsg}</Text>
+              ) : null}
             </View>
           }
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Text style={styles.emptyTitle}>Aún no hay cosechas</Text>
-              <Text style={styles.muted}>Cuando cierres una compra, aparece por aquí.</Text>
+              <Text style={styles.emptyTitle}>
+                {query.trim() ? 'Nada con ese nombre' : 'Aún no hay cosechas'}
+              </Text>
+              <Text style={styles.muted}>
+                {query.trim()
+                  ? 'Prueba otra palabra o limpia la búsqueda.'
+                  : 'Cuando cierres una compra, aparece por aquí.'}
+              </Text>
             </View>
           }
           renderItem={({ item: t }) => (
@@ -186,7 +211,13 @@ function TripCard({ trip: t, onPress }: { trip: Trip; onPress: () => void }) {
       <Text style={styles.amount}>{formatCop(total)}</Text>
       <Text style={styles.meta}>
         {t.items.length} ítems · {t.status}
-        {t.sync?.ok ? ' · sync ✓' : t.sync && !t.sync.ok ? ' · sync falló' : ''}
+        {featureEnabled('delfosSync')
+          ? t.sync?.ok
+            ? ' · sync ✓'
+            : t.sync && !t.sync.ok
+              ? ' · sync falló'
+              : ''
+          : ''}
       </Text>
       {cats.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pills}>
@@ -211,16 +242,23 @@ function TripDetail({
   onBack,
   paddingTop,
   paddingBottom,
+  initialQuery = '',
 }: {
   trip: Trip;
   onBack: () => void;
   paddingTop: number;
   paddingBottom: number;
+  initialQuery?: string;
 }) {
+  const [itemQuery, setItemQuery] = useState(initialQuery);
   const total = tripTotalDisplay(t);
   const cart = tripLineTotal(t);
   const ticket = Number(t.receipt?.ticketTotal);
   const hasTicket = Number.isFinite(ticket) && ticket > 0;
+  const items = useMemo(
+    () => (t.items || []).filter((it) => textMatches(it.name || '', itemQuery)),
+    [t.items, itemQuery],
+  );
 
   return (
     <View style={[styles.root, { paddingTop }]}>
@@ -251,17 +289,38 @@ function TripDetail({
         )}
         <Text style={styles.muted}>
           {t.items.length} ítems · {t.status}
-          {t.sync?.ok ? ' · sync ✓' : t.sync && !t.sync.ok ? ' · sync falló' : ''}
+          {featureEnabled('delfosSync')
+          ? t.sync?.ok
+            ? ' · sync ✓'
+            : t.sync && !t.sync.ok
+              ? ' · sync falló'
+              : ''
+          : ''}
         </Text>
       </View>
 
       <Text style={styles.section}>Lo que llevaste</Text>
+      <TextInput
+        style={styles.search}
+        value={itemQuery}
+        onChangeText={setItemQuery}
+        placeholder="Rastrear producto en este mercado…"
+        placeholderTextColor={colors.muted}
+        autoCapitalize="none"
+        autoCorrect={false}
+        clearButtonMode="while-editing"
+        accessibilityLabel="Buscar producto en este mercado"
+      />
       <FlatList
-        data={t.items}
+        data={items}
         keyExtractor={(it) => it.id}
         contentContainerStyle={{ paddingBottom, gap: 10 }}
         ListEmptyComponent={
-          <Text style={styles.muted}>Este mercado quedó sin ítems. Raro, pero pasa.</Text>
+          <Text style={styles.muted}>
+            {itemQuery.trim()
+              ? 'No está en este mercado (o el nombre no coincide).'
+              : 'Este mercado quedó sin ítems. Raro, pero pasa.'}
+          </Text>
         }
         renderItem={({ item }) => {
           const meta = categoryMeta(item.category, getCustomCategories());
@@ -290,6 +349,15 @@ const styles = StyleSheet.create({
   header: { marginBottom: space.md },
   title: { ...type.title, fontSize: 24 },
   sub: { ...type.label, marginTop: 4 },
+  search: {
+    ...field(),
+    marginTop: 10,
+    marginBottom: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: colors.text,
+  },
   muted: { ...type.label },
   cta: {
     backgroundColor: colors.primary,

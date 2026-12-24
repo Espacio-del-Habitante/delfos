@@ -44,6 +44,7 @@ import { profileBuySuggestions } from '../../../domain/profileSuggest';
 import { shopProfileMeta } from '../../../domain/shopProfiles';
 import { ProfilePicker } from '../components/ProfilePicker';
 import { friendlyError } from '../../../shared/appError';
+import { textMatches } from '../../../shared/searchText';
 import {
   startListening,
   stopListening,
@@ -88,6 +89,35 @@ const glyph = StyleSheet.create({
   stop: { width: 11, height: 11, borderRadius: 2 },
 });
 
+function headerSvg(paths: string, stroke: string) {
+  return (
+    'data:image/svg+xml,' +
+    encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`,
+    )
+  );
+}
+
+const SEARCH_PATH =
+  '<circle cx="11" cy="11" r="7"/><line x1="20.5" y1="20.5" x2="16.2" y2="16.2"/>';
+const GEAR_PATH =
+  '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>';
+
+function HeaderGlyph({ paths, active }: { paths: string; active?: boolean }) {
+  return (
+    <Image
+      source={{ uri: headerSvg(paths, active ? colors.primary : colors.muted) }}
+      style={headerGlyph.icon}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    />
+  );
+}
+
+const headerGlyph = StyleSheet.create({
+  icon: { width: 22, height: 22 },
+});
+
 type Props = { onOpenSettings?: () => void };
 
 export function MercadoScreen({ onOpenSettings }: Props) {
@@ -103,8 +133,11 @@ export function MercadoScreen({ onOpenSettings }: Props) {
   const [composerOpen, setComposerOpen] = useState(false);
   const [tripStatsOpen, setTripStatsOpen] = useState(false);
   const [swipeOpenId, setSwipeOpenId] = useState<string | null>(null);
+  const [trackOpen, setTrackOpen] = useState(false);
+  const [trackQuery, setTrackQuery] = useState('');
   // RN tipado de TextInput cambia por SDK; solo necesitamos .focus()
   const draftRef = useRef<any>(null);
+  const trackRef = useRef<any>(null);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -270,7 +303,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       return;
     }
     if (parsed.intent === 'sync') {
-      showToast('Para mandar a Delfos: Historial o Ajustes');
+      showToast('Sync con Delfos llega en una próxima versión');
       return;
     }
 
@@ -420,7 +453,10 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     );
   }
 
-  const items = [...(trip?.items || [])].reverse();
+  const allItems = [...(trip?.items || [])].reverse();
+  const items = trackQuery.trim()
+    ? allItems.filter((it) => textMatches(it.name || '', trackQuery))
+    : allItems;
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 8 }]}>
@@ -436,14 +472,36 @@ export function MercadoScreen({ onOpenSettings }: Props) {
           />
         </TourTarget>
         <View style={{ flex: 1 }} />
+        {!!trip && (
+          <Pressable
+            onPress={() => {
+              setTrackOpen((v) => {
+                const next = !v;
+                if (!next) setTrackQuery('');
+                else setTimeout(() => trackRef.current?.focus?.(), 80);
+                return next;
+              });
+            }}
+            style={({ pressed }) => [
+              styles.headerBtn,
+              trackOpen && styles.headerBtnOn,
+              pressed && { transform: [{ scale: 0.97 }] },
+            ]}
+            accessibilityLabel="Rastrear producto en el carrito"
+            accessibilityRole="button"
+            accessibilityState={{ selected: trackOpen }}
+          >
+            <HeaderGlyph paths={SEARCH_PATH} active={trackOpen} />
+          </Pressable>
+        )}
         {onOpenSettings && (
           <Pressable
             onPress={onOpenSettings}
-            style={({ pressed }) => [styles.settingsBtn, pressed && { transform: [{ scale: 0.97 }] }]}
+            style={({ pressed }) => [styles.headerBtn, pressed && { transform: [{ scale: 0.97 }] }]}
             accessibilityLabel="Ajustes"
             accessibilityRole="button"
           >
-            <Text style={styles.settingsTxt}>⚙</Text>
+            <HeaderGlyph paths={GEAR_PATH} />
           </Pressable>
         )}
       </View>
@@ -475,176 +533,211 @@ export function MercadoScreen({ onOpenSettings }: Props) {
           </TourTarget>
         </View>
       ) : (
-        <>
-          <View style={styles.hero}>
-            <Text style={styles.heroLabel}>Vas llevando</Text>
-            <Text style={styles.heroAmount}>{formatCop(total)}</Text>
-            <View style={styles.heroStats}>
-              <View>
-                <Text style={styles.heroStatLabel}>Presupuesto</Text>
-                <Text style={styles.heroStatValue}>{formatCop(budget)}</Text>
-              </View>
-              <View>
-                <Text style={styles.heroStatLabel}>Ítems</Text>
-                <Text style={styles.heroStatValue}>{trip.items.length}</Text>
-              </View>
-            </View>
-            <View style={styles.heroFooter}>
-              <Text style={styles.heroStatus}>
-                {over ? 'Uy, te pasaste' : 'Vas bien con el presupuesto'}
-              </Text>
-              <View style={styles.pill}>
-                <Text style={styles.pillTxt}>{pct}% usado</Text>
-              </View>
-            </View>
-            {budget > 0 && (
-              <View style={styles.budgetBar}>
-                <View style={[styles.budgetFill, { width: `${pct}%` }, over && styles.budgetOver]} />
-              </View>
-            )}
-          </View>
-
-          {liveCats.bars.length > 0 && (
-            <View style={styles.statsBtnRow}>
-              <Pressable
-                onPress={() => setTripStatsOpen(true)}
-                style={({ pressed }) => [styles.statsBtn, pressed && { opacity: 0.75 }]}
-                accessibilityRole="button"
-                accessibilityLabel="Ver estadísticas de este mercado"
-              >
-                <Text style={styles.statsBtnTxt}>Cómo va este mercado</Text>
-              </Pressable>
-            </View>
-          )}
-
-          {(!!habits.length || !!profileHints.length) && (
-            <View style={styles.chipsBlock}>
-              {!!habits.length && (
-                <>
-                  <Text style={styles.chipsLabel}>
-                    {habits.some((h) => h.source === 'last-month')
-                      ? 'Como el mes pasado'
-                      : 'Repetir'}
-                  </Text>
-                  <View style={styles.chipsRow}>
-                    {habits.map((h) => {
-                      const meta = categoryMeta(h.category, liveCats.catalog);
-                      return (
-                        <Pressable
-                          key={h.name}
-                          style={({ pressed }) => [
-                            styles.habitCard,
-                            pressed && { transform: [{ scale: 0.985 }] },
-                          ]}
-                          onPress={() => void quickHabit(h)}
-                        >
-                          <Text style={styles.habitEmoji}>{meta.emoji}</Text>
-                          <View style={styles.habitBody}>
-                            <Text style={styles.habitName} numberOfLines={1}>
-                              {h.name}
-                            </Text>
-                            <Text style={styles.habitMeta} numberOfLines={1}>
-                              {h.qty} {h.unit}
-                            </Text>
-                            {h.amount != null && (
-                              <Text style={styles.habitAmt} numberOfLines={1}>
-                                {formatCop(h.amount)}
-                              </Text>
-                            )}
-                          </View>
-                        </Pressable>
-                      );
-                    })}
+        <FlatList
+          style={styles.listFlex}
+          data={items}
+          keyExtractor={(it) => it.id}
+          contentContainerStyle={[
+            styles.list,
+            { paddingBottom: contentBottomPad(insets.bottom, FAB_SIZE + 28) },
+          ]}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={
+            <View>
+              <View style={styles.hero}>
+                <Text style={styles.heroLabel}>Vas llevando</Text>
+                <Text style={styles.heroAmount}>{formatCop(total)}</Text>
+                <View style={styles.heroStats}>
+                  <View>
+                    <Text style={styles.heroStatLabel}>Presupuesto</Text>
+                    <Text style={styles.heroStatValue}>{formatCop(budget)}</Text>
                   </View>
-                </>
+                  <View>
+                    <Text style={styles.heroStatLabel}>Ítems</Text>
+                    <Text style={styles.heroStatValue}>{trip.items.length}</Text>
+                  </View>
+                </View>
+                <View style={styles.heroFooter}>
+                  <Text style={styles.heroStatus}>
+                    {over ? 'Uy, te pasaste' : 'Vas bien con el presupuesto'}
+                  </Text>
+                  <View style={styles.pill}>
+                    <Text style={styles.pillTxt}>{pct}% usado</Text>
+                  </View>
+                </View>
+                {budget > 0 && (
+                  <View style={styles.budgetBar}>
+                    <View
+                      style={[styles.budgetFill, { width: `${pct}%` }, over && styles.budgetOver]}
+                    />
+                  </View>
+                )}
+              </View>
+
+              {liveCats.bars.length > 0 && (
+                <View style={styles.statsBtnRow}>
+                  <Pressable
+                    onPress={() => setTripStatsOpen(true)}
+                    style={({ pressed }) => [styles.statsBtn, pressed && { opacity: 0.75 }]}
+                    accessibilityRole="button"
+                    accessibilityLabel="Ver estadísticas de este mercado"
+                  >
+                    <Text style={styles.statsBtnTxt}>Cómo va este mercado</Text>
+                  </Pressable>
+                </View>
               )}
 
-              {!!profileHints.length && (
-                <>
-                  <Text style={[styles.chipsLabel, habits.length ? { marginTop: 10 } : null]}>
-                    Tip · {shopProfileMeta(shopProfile).label}
-                  </Text>
-                  <View style={styles.chipsRow}>
-                    {profileHints.map((h) => {
-                      const meta = categoryMeta(h.category, liveCats.catalog);
-                      return (
-                        <Pressable
-                          key={`hint-${h.name}`}
-                          style={({ pressed }) => [
-                            styles.habitCard,
-                            styles.hintCard,
-                            pressed && { transform: [{ scale: 0.985 }] },
-                          ]}
-                          onPress={() => void quickProfileHint(h)}
-                        >
-                          <Text style={styles.habitEmoji}>{meta.emoji}</Text>
-                          <View style={styles.habitBody}>
-                            <Text style={styles.habitName} numberOfLines={1}>
-                              {h.name}
-                            </Text>
-                            <Text style={styles.habitMeta} numberOfLines={1}>
-                              {h.why}
-                            </Text>
-                            <Text style={styles.habitAmt} numberOfLines={1}>
-                              {h.qty} {h.unit}
-                              {h.amount != null ? ` · ${formatCop(h.amount)}` : ''}
-                            </Text>
-                          </View>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </>
-              )}
-            </View>
-          )}
-
-          <FlatList
-            data={items}
-            keyExtractor={(it) => it.id}
-            contentContainerStyle={[
-              styles.list,
-              { paddingBottom: contentBottomPad(insets.bottom, FAB_SIZE + 28) },
-            ]}
-            showsVerticalScrollIndicator={false}
-            ListEmptyComponent={
-              <View style={[styles.card, styles.center, { padding: space.lg }]}>
-                <Text style={styles.emptyIcon}>🧺</Text>
-                <Text style={styles.emptyTitle}>Carrito en cero</Text>
-                <Text style={styles.emptyText}>Toca + para escribir o dictar lo que llevas.</Text>
-              </View>
-            }
-            renderItem={({ item }) => {
-              const meta = categoryMeta(item.category, liveCats.catalog);
-              return (
-                <SwipeableRow
-                  open={swipeOpenId === item.id}
-                  onOpenChange={(open) => setSwipeOpenId(open ? item.id : null)}
-                  onPress={() => setEditItem(item)}
-                  onDelete={() => {
-                    void removeItem(item.id).then(() => {
-                      setSwipeOpenId(null);
-                      showToast(`Quité ${item.name}`);
-                    });
-                  }}
-                >
-                  <View style={styles.item}>
-                    <Text style={styles.itemEmoji}>{meta.emoji}</Text>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.itemName}>{item.name}</Text>
-                      <Text style={styles.itemMeta}>
-                        {formatQty(item.qty, item.unit)} · {meta.label}
+              {(!!habits.length || !!profileHints.length) && (
+                <View style={styles.chipsBlock}>
+                  {!!habits.length && (
+                    <>
+                      <Text style={styles.chipsLabel}>
+                        {habits.some((h) => h.source === 'last-month')
+                          ? 'Como el mes pasado'
+                          : 'Repetir'}
                       </Text>
-                    </View>
-                    <Text style={[styles.itemAmt, item.amount == null && styles.itemAmtMissing]}>
-                      {item.amount == null ? 'sin precio' : formatCop(item.amount)}
+                      <View style={styles.chipsRow}>
+                        {habits.map((h) => {
+                          const meta = categoryMeta(h.category, liveCats.catalog);
+                          return (
+                            <Pressable
+                              key={h.name}
+                              style={({ pressed }) => [
+                                styles.habitCard,
+                                pressed && { transform: [{ scale: 0.985 }] },
+                              ]}
+                              onPress={() => void quickHabit(h)}
+                            >
+                              <Text style={styles.habitEmoji}>{meta.emoji}</Text>
+                              <View style={styles.habitBody}>
+                                <Text style={styles.habitName} numberOfLines={1}>
+                                  {h.name}
+                                </Text>
+                                <Text style={styles.habitMeta} numberOfLines={1}>
+                                  {h.qty} {h.unit}
+                                </Text>
+                                {h.amount != null && (
+                                  <Text style={styles.habitAmt} numberOfLines={1}>
+                                    {formatCop(h.amount)}
+                                  </Text>
+                                )}
+                              </View>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </>
+                  )}
+
+                  {!!profileHints.length && (
+                    <>
+                      <Text style={[styles.chipsLabel, habits.length ? { marginTop: 10 } : null]}>
+                        Tip · {shopProfileMeta(shopProfile).label}
+                      </Text>
+                      <View style={styles.chipsRow}>
+                        {profileHints.map((h) => {
+                          const meta = categoryMeta(h.category, liveCats.catalog);
+                          return (
+                            <Pressable
+                              key={`hint-${h.name}`}
+                              style={({ pressed }) => [
+                                styles.habitCard,
+                                styles.hintCard,
+                                pressed && { transform: [{ scale: 0.985 }] },
+                              ]}
+                              onPress={() => void quickProfileHint(h)}
+                            >
+                              <Text style={styles.habitEmoji}>{meta.emoji}</Text>
+                              <View style={styles.habitBody}>
+                                <Text style={styles.habitName} numberOfLines={1}>
+                                  {h.name}
+                                </Text>
+                                <Text style={styles.habitMeta} numberOfLines={1}>
+                                  {h.why}
+                                </Text>
+                                <Text style={styles.habitAmt} numberOfLines={1}>
+                                  {h.qty} {h.unit}
+                                  {h.amount != null ? ` · ${formatCop(h.amount)}` : ''}
+                                </Text>
+                              </View>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </>
+                  )}
+                </View>
+              )}
+
+              {trackOpen && (
+                <TextInput
+                  ref={trackRef}
+                  style={styles.trackInput}
+                  value={trackQuery}
+                  onChangeText={setTrackQuery}
+                  placeholder="Rastrear un pedido…"
+                  placeholderTextColor={colors.muted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  clearButtonMode="while-editing"
+                  accessibilityLabel="Buscar producto en el carrito"
+                />
+              )}
+              {allItems.length > 0 ? (
+                <Text style={styles.listTitle}>
+                  {trackQuery.trim()
+                    ? `Encontré ${items.length} de ${allItems.length}`
+                    : 'En el carrito'}
+                </Text>
+              ) : null}
+            </View>
+          }
+          ListEmptyComponent={
+            <View style={[styles.card, styles.center, { padding: space.lg }]}>
+              <Text style={styles.emptyIcon}>🧺</Text>
+              <Text style={styles.emptyTitle}>
+                {trackQuery.trim() ? 'No está en el carrito' : 'Carrito en cero'}
+              </Text>
+              <Text style={styles.emptyText}>
+                {trackQuery.trim()
+                  ? 'Prueba otro nombre o limpia la búsqueda.'
+                  : 'Toca + para escribir o dictar lo que llevas.'}
+              </Text>
+            </View>
+          }
+          renderItem={({ item }) => {
+            const meta = categoryMeta(item.category, liveCats.catalog);
+            return (
+              <SwipeableRow
+                open={swipeOpenId === item.id}
+                onOpenChange={(open) => setSwipeOpenId(open ? item.id : null)}
+                onPress={() => setEditItem(item)}
+                onDelete={() => {
+                  void removeItem(item.id).then(() => {
+                    setSwipeOpenId(null);
+                    showToast(`Quité ${item.name}`);
+                  });
+                }}
+              >
+                <View style={styles.item}>
+                  <Text style={styles.itemEmoji}>{meta.emoji}</Text>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={styles.itemName} numberOfLines={1}>
+                      {item.name}
+                    </Text>
+                    <Text style={styles.itemMeta} numberOfLines={1}>
+                      {formatQty(item.qty, item.unit)} · {meta.label}
                     </Text>
                   </View>
-                </SwipeableRow>
-              );
-            }}
-          />
-        </>
+                  <Text style={[styles.itemAmt, item.amount == null && styles.itemAmtMissing]}>
+                    {item.amount == null ? 'sin precio' : formatCop(item.amount)}
+                  </Text>
+                </View>
+              </SwipeableRow>
+            );
+          }}
+        />
       )}
 
       {trip && (
@@ -798,6 +891,15 @@ export function MercadoScreen({ onOpenSettings }: Props) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   center: { alignItems: 'center', justifyContent: 'center' },
+  listFlex: { flex: 1 },
+  listTitle: {
+    paddingHorizontal: space.lg,
+    marginBottom: 8,
+    marginTop: 2,
+    fontSize: 13,
+    fontFamily: 'Inter_600SemiBold',
+    color: colors.muted,
+  },
   brandTour: { borderRadius: 16, alignSelf: 'flex-start' },
   brandLogo: { width: 72, height: 68 },
   brandRow: {
@@ -815,15 +917,29 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(27, 122, 74, 0.35)',
     borderWidth: 1,
   },
-  settingsBtn: {
+  trackInput: {
+    ...field(),
+    marginHorizontal: space.lg,
+    marginBottom: space.sm,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: colors.text,
+  },
+  headerBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'transparent',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  settingsTxt: { fontSize: 18, color: colors.text },
+  headerBtnOn: {
+    backgroundColor: 'rgba(27, 122, 74, 0.12)',
+    borderColor: colors.primary,
+  },
   hero: {
     marginHorizontal: space.lg,
     marginBottom: space.md,
