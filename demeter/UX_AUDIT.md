@@ -65,6 +65,7 @@ Severidad: P0 impide comprar o hace perder plata o datos. P1 confunde o frena un
 | Navegación | Botones de 40 px e iconos sin texto | Con una mano y poca luz cuesta acertar | P1 | Iconos de 44 px y etiqueta accesible “Números”. La píldora sigue siendo solo iconos | Ver propuesta |
 | Sin conexión | El registro local no avisaba con claridad | Se duda si el producto quedó | P1 | El carrito sigue guardando en el teléfono. El error de red dice que las compras siguen aquí | Simulación sin red: se agregó tomate |
 | Todas | Listas y ajustes podían quedar bajo la píldora | El último control no se tocaba | P1 | Espacio inferior en Mercado, Historial, Números, Recetas y Ajustes | Capturas de después |
+| Historial y Números | Si la factura no coincide con lo anotado, el historial muestra lo pagado y la dona suma los productos, sin decirlo en la lista | Parece que faltó plata o que un número está mal | P1 | La tarjeta dice “Pagaste X. Los productos suman Y.” El centro de la dona dice “Detallado”. El mes sigue mostrando lo pagado y la diferencia | Corregido en código. La simulación de los 11 escenarios no cargó una factura distinta al detalle |
 
 ## Visual
 

@@ -52,7 +52,7 @@ export function DonutCategories({ bars }: { bars: Bar[] }) {
           innerCircleColor={colors.surface}
           centerLabelComponent={() => (
             <View style={styles.centerLabel}>
-              <Text style={styles.centerSmall}>Total</Text>
+              <Text style={styles.centerSmall}>Detallado</Text>
               <Text style={styles.centerAmt} numberOfLines={1}>
                 {formatCop(total).replace(' COP', '')}
               </Text>

@@ -216,6 +216,8 @@ function tripDate(iso: string) {
 
 function TripCard({ trip: t, onPress }: { trip: Trip; onPress: () => void }) {
   const total = tripTotalDisplay(t);
+  const cart = tripLineTotal(t);
+  const ticket = Number(t.receipt?.ticketTotal);
   const cats = Object.entries(categoryBreakdown(t));
 
   return (
@@ -231,6 +233,11 @@ function TripCard({ trip: t, onPress }: { trip: Trip; onPress: () => void }) {
         <Text style={styles.muted}>{tripDate(t.createdAt)}</Text>
       </View>
       <Text style={styles.amount}>{formatCop(total)}</Text>
+      {Number.isFinite(ticket) && ticket > 0 && ticket !== cart ? (
+        <Text style={styles.meta}>
+          Pagaste {formatCop(ticket)}. Los productos suman {formatCop(cart)}.
+        </Text>
+      ) : null}
       <Text style={styles.meta}>
         {t.items.length} producto{t.items.length === 1 ? '' : 's'} · {tripStatusLabel(t)}
         {featureEnabled('delfosSync')
@@ -302,7 +309,7 @@ function TripDetail({
       </View>
 
       <View style={styles.detailHero}>
-        <Text style={styles.detailHeroLabel}>Total</Text>
+        <Text style={styles.detailHeroLabel}>{hasTicket ? 'Pagaste' : 'Total'}</Text>
         <Text style={styles.detailHeroAmt}>{formatCop(total)}</Text>
         {hasTicket && ticket !== cart && (
           <Text style={styles.muted}>

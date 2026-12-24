@@ -7,6 +7,7 @@
 - Quitar un producto o anular una compra pide confirmación.
 - Una frase sin nombre de producto ya no se agrega. “otra vez papa” vuelve a comprar papa.
 - Los avisos del carrito quedan encima de la barra inferior, sin tapar el total.
+- Si la factura no coincide con los productos, Historial lo dice y la dona marca el total como “Detallado”.
 - La revisión de lenguaje y usabilidad forma parte de la Definition of Done en `UX_AUDIT.md`.
 
 ## Estabilización 2026-12-24
