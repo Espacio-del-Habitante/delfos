@@ -67,7 +67,7 @@ export function buildMercappTourSteps(go: (tab: BottomNavId) => void): TourStep[
       id: 'carrito',
       targetId: 'tour-start',
       title: 'El carrito',
-      description: 'Dale a Empezar y suma con el mic o el teclado. El total se mueve solito.',
+      description: 'Toca Empezar y anota con el micrófono o el teclado. El total se actualiza solo.',
       targetStyle: { borderRadius: 999 },
       tooltipPosition: 'bottom',
     },
@@ -75,7 +75,7 @@ export function buildMercappTourSteps(go: (tab: BottomNavId) => void): TourStep[
       id: 'nav-recetas',
       targetId: 'tour-nav-recetas',
       title: 'Recetas',
-      description: 'Con lo del carrito te sugerimos qué cocinar — cuando tú digas, con o sin IA.',
+      description: 'Con lo del carrito te sugerimos qué cocinar, cuando tú lo pidas.',
       targetStyle: { borderRadius: 22 },
       tooltipPosition: 'top',
       before: async () => {
@@ -99,7 +99,7 @@ export function buildMercappTourSteps(go: (tab: BottomNavId) => void): TourStep[
       id: 'nav-stats',
       targetId: 'tour-nav-stats',
       title: 'Números',
-      description: 'Mira en qué se te va la plata: proteína, harinas y compañía, clarito.',
+      description: 'Mira en qué se te va la plata: carnes, harinas y lo demás.',
       targetStyle: { borderRadius: 22 },
       tooltipPosition: 'top',
       before: async () => {
@@ -110,8 +110,8 @@ export function buildMercappTourSteps(go: (tab: BottomNavId) => void): TourStep[
     {
       id: 'gadgets',
       targetId: 'tour-gadgets',
-      title: 'Gadgets',
-      description: 'Arma tu panel: donut, barras, ritmo mensual… solo lo que te importa.',
+      title: 'Personalizar',
+      description: 'Elige qué quieres ver: en qué gastaste, el gasto del mes o tu mercado habitual.',
       targetStyle: { borderRadius: 999 },
       tooltipPosition: 'bottom',
     },
@@ -119,7 +119,7 @@ export function buildMercappTourSteps(go: (tab: BottomNavId) => void): TourStep[
       id: 'nav-ajustes',
       targetId: 'tour-nav-ajustes',
       title: 'Ajustes',
-      description: 'Presupuesto, perfil, IA y backup. Tus datos se quedan en el teléfono.',
+      description: 'Presupuesto, tipo de compra, ayuda automática y copia de seguridad. Tus datos se quedan en el teléfono.',
       targetStyle: { borderRadius: 22 },
       tooltipPosition: 'top',
       before: async () => {

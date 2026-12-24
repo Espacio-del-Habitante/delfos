@@ -7,8 +7,8 @@ export type BottomNavId = 'mercado' | 'recetas' | 'historial' | 'stats' | 'ajust
 
 /** Padding bajo la píldora respecto al home indicator (mínimo visual). */
 export const NAV_EDGE_PAD = 16;
-/** Altura de la píldora (padding 6 + ítem 40 + padding 6). */
-export const NAV_PILL_HEIGHT = 52;
+/** Altura de la píldora (padding 6 + ítem 44 + padding 6). */
+export const NAV_PILL_HEIGHT = 56;
 /** Gap entre píldora y FABs / composer. */
 export const BOTTOM_NAV_GAP = 14;
 export const FAB_SIZE = 56;
@@ -72,7 +72,7 @@ const TABS: Tab[] = [
   { id: 'mercado', label: 'Mercado', uri: PATHS.mercado },
   { id: 'recetas', label: 'Recetas', uri: PATHS.recetas },
   { id: 'historial', label: 'Historial', uri: PATHS.historial },
-  { id: 'stats', label: 'Stats', uri: PATHS.stats },
+  { id: 'stats', label: 'Números', uri: PATHS.stats },
   { id: 'ajustes', label: 'Ajustes', uri: PATHS.ajustes },
 ];
 
@@ -153,9 +153,9 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
   item: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },

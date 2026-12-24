@@ -8,6 +8,8 @@ import {
   FlatList,
   ScrollView,
   ActivityIndicator,
+  Platform,
+  Alert,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -26,7 +28,7 @@ import {
   type Trip,
 } from '../../../services/store';
 import { pendingSyncTrips, syncAllPendingToDelfos } from '../../../services/syncDelfos';
-import { contentBottomPad } from '../../../shared/BottomNav';
+import { navPillTop } from '../../../shared/BottomNav';
 import { friendlyError } from '../../../shared/appError';
 import { featureEnabled } from '../../../shared/featureFlags';
 import { textMatches, tripMatchesSearch } from '../../../shared/searchText';
@@ -97,7 +99,7 @@ export function HistoryScreen({ onNewTrip }: Props) {
       <TripDetail
         trip={openTrip}
         paddingTop={insets.top + 8}
-        paddingBottom={contentBottomPad(insets.bottom, 24)}
+        paddingBottom={navPillTop(insets.bottom)}
         onBack={() => setOpenId(null)}
         initialQuery={query}
       />
@@ -105,11 +107,11 @@ export function HistoryScreen({ onNewTrip }: Props) {
   }
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top + 8 }]}>
+    <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: navPillTop(insets.bottom) }]}>
       <StatusBar style="dark" />
       <View style={styles.header}>
         <Text style={styles.title}>Historial</Text>
-        <Text style={styles.sub}>Tus mercados cerrados viven aquí, en este teléfono.</Text>
+        <Text style={styles.sub}>Tus compras finalizadas quedan guardadas en este teléfono.</Text>
         <TextInput
           style={styles.search}
           value={query}
@@ -129,7 +131,7 @@ export function HistoryScreen({ onNewTrip }: Props) {
         <FlatList
           data={trips}
           keyExtractor={(t) => t.id}
-          contentContainerStyle={{ paddingBottom: contentBottomPad(insets.bottom, 24), gap: 12 }}
+          contentContainerStyle={{ paddingBottom: 16, gap: 12 }}
           ListHeaderComponent={
             <View style={{ gap: 10, marginBottom: 4 }}>
               <Pressable
@@ -163,12 +165,12 @@ export function HistoryScreen({ onNewTrip }: Props) {
           ListEmptyComponent={
             <View style={styles.empty}>
               <Text style={styles.emptyTitle}>
-                {query.trim() ? 'Nada con ese nombre' : 'Aún no hay cosechas'}
+                {query.trim() ? 'Nada con ese nombre' : 'Todavía no hay compras guardadas'}
               </Text>
               <Text style={styles.muted}>
                 {query.trim()
                   ? 'Prueba otra palabra o limpia la búsqueda.'
-                  : 'Cuando cierres una compra, aparece por aquí.'}
+                  : 'Cuando finalices una compra, aparece aquí.'}
               </Text>
             </View>
           }
@@ -184,9 +186,20 @@ export function HistoryScreen({ onNewTrip }: Props) {
 function tripStatusLabel(t: Trip) {
   if (t.voided) return 'anulada';
   if (t.excludeFromStats) return 'prueba';
-  if (t.status === 'closed') return 'cerrada';
+  if (t.status === 'closed') return 'finalizada';
   if (t.status === 'checkout') return 'por cerrar';
-  return 'abierta';
+  return 'en curso';
+}
+
+function confirmAction(message: string, destructive: boolean, run: () => void) {
+  if (Platform.OS === 'web') {
+    if (typeof window === 'undefined' || window.confirm(message)) run();
+    return;
+  }
+  Alert.alert(destructive ? 'Confirmar' : 'Confirmar', message, [
+    { text: 'Cancelar', style: 'cancel' },
+    { text: 'Sí', style: destructive ? 'destructive' : 'default', onPress: run },
+  ]);
 }
 
 function tripTotalDisplay(t: Trip) {
@@ -211,7 +224,7 @@ function TripCard({ trip: t, onPress }: { trip: Trip; onPress: () => void }) {
       style={({ pressed }) => [styles.card, pressed && { opacity: 0.92, transform: [{ scale: 0.99 }] }]}
       accessibilityRole="button"
       accessibilityLabel={`Ver compras de ${t.storeName || 'MercApp'}`}
-      accessibilityHint="Muestra los ítems de este mercado"
+      accessibilityHint="Muestra los productos de este mercado"
     >
       <View style={styles.row}>
         <Text style={styles.store}>{t.storeName || 'MercApp'}</Text>
@@ -219,12 +232,12 @@ function TripCard({ trip: t, onPress }: { trip: Trip; onPress: () => void }) {
       </View>
       <Text style={styles.amount}>{formatCop(total)}</Text>
       <Text style={styles.meta}>
-        {t.items.length} ítems · {tripStatusLabel(t)}
+        {t.items.length} producto{t.items.length === 1 ? '' : 's'} · {tripStatusLabel(t)}
         {featureEnabled('delfosSync')
           ? t.sync?.ok
-            ? ' · sync ✓'
+            ? ' · enviado a Delfos'
             : t.sync && !t.sync.ok
-              ? ' · sync falló'
+              ? ' · no se pudo enviar a Delfos'
               : ''
           : ''}
       </Text>
@@ -270,7 +283,7 @@ function TripDetail({
   );
 
   return (
-    <View style={[styles.root, { paddingTop }]}>
+    <View style={[styles.root, { paddingTop, paddingBottom }]}>
       <StatusBar style="dark" />
       <View style={styles.detailTop}>
         <Pressable
@@ -293,7 +306,7 @@ function TripDetail({
         <Text style={styles.detailHeroAmt}>{formatCop(total)}</Text>
         {hasTicket && ticket !== cart && (
           <Text style={styles.muted}>
-            Factura {formatCop(ticket)} · detallado {formatCop(cart)} · sin conciliar{' '}
+            Factura {formatCop(ticket)} · detallado {formatCop(cart)} · diferencia{' '}
             {formatCop(tripReconcile(t).gap)}
           </Text>
         )}
@@ -303,23 +316,31 @@ function TripDetail({
             accessibilityRole="button"
             accessibilityLabel="Marcar compra de prueba"
           >
-            <Text style={styles.muted}>{t.excludeFromStats ? 'Quitar marca de prueba' : 'Marcar como prueba'}</Text>
+            <Text style={styles.actionLink}>{t.excludeFromStats ? 'Contar en los números' : 'No contar en los números'}</Text>
           </Pressable>
           <Pressable
-            onPress={() => void setTripFlags(t.id, { voided: !t.voided })}
+            onPress={() =>
+              confirmAction(
+                t.voided
+                  ? '¿Volver a contar esta compra en el historial y en los números?'
+                  : '¿Anular esta compra? Dejará de contar en el historial y en los números. Puedes reactivarla después.',
+                !t.voided,
+                () => void setTripFlags(t.id, { voided: !t.voided }),
+              )
+            }
             accessibilityRole="button"
             accessibilityLabel="Anular compra"
           >
-            <Text style={styles.muted}>{t.voided ? 'Reactivar compra' : 'Anular compra'}</Text>
+            <Text style={styles.actionLink}>{t.voided ? 'Reactivar compra' : 'Anular compra'}</Text>
           </Pressable>
         </View>
         <Text style={styles.muted}>
-          {t.items.length} ítems · {tripStatusLabel(t)}
+          {t.items.length} producto{t.items.length === 1 ? '' : 's'} · {tripStatusLabel(t)}
           {featureEnabled('delfosSync')
           ? t.sync?.ok
-            ? ' · sync ✓'
+            ? ' · enviado a Delfos'
             : t.sync && !t.sync.ok
-              ? ' · sync falló'
+              ? ' · no se pudo enviar a Delfos'
               : ''
           : ''}
         </Text>
@@ -330,7 +351,7 @@ function TripDetail({
         style={styles.search}
         value={itemQuery}
         onChangeText={setItemQuery}
-        placeholder="Rastrear producto en este mercado…"
+        placeholder="Buscar producto en este mercado…"
         placeholderTextColor={colors.muted}
         autoCapitalize="none"
         autoCorrect={false}
@@ -345,7 +366,7 @@ function TripDetail({
           <Text style={styles.muted}>
             {itemQuery.trim()
               ? 'No está en este mercado (o el nombre no coincide).'
-              : 'Este mercado quedó sin ítems. Raro, pero pasa.'}
+              : 'Este mercado no tiene productos registrados.'}
           </Text>
         }
         renderItem={({ item }) => {
@@ -385,6 +406,7 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   muted: { ...type.label },
+  actionLink: { ...type.label, color: colors.primary, fontFamily: 'Inter_600SemiBold', paddingVertical: 8 },
   cta: {
     backgroundColor: colors.primary,
     borderRadius: radius.md,
@@ -425,9 +447,9 @@ const styles = StyleSheet.create({
     marginBottom: space.md,
   },
   backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(15,23,42,0.05)',

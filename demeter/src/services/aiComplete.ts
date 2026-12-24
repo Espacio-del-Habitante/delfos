@@ -47,7 +47,7 @@ export async function completeJson(ai: AiSettings, prompt: string): Promise<stri
   }
 
   if (provider === 'gemini') {
-    if (!ai.api_key.trim()) throw new Error('Falta API key de Gemini');
+    if (!ai.api_key.trim()) throw new Error('Falta la clave de acceso de Gemini');
     // Header en vez de ?key= evita filtrar la key en logs de URL.
     const url = `${base}/models/${encodeURIComponent(model)}:generateContent`;
     const res = await withTimeout(
@@ -72,7 +72,7 @@ export async function completeJson(ai: AiSettings, prompt: string): Promise<stri
     return stripJsonFence(text);
   }
 
-  if (!ai.api_key.trim()) throw new Error('Falta API key');
+  if (!ai.api_key.trim()) throw new Error('Falta la clave de acceso');
   const res = await withTimeout(
     fetch(`${base}/chat/completions`, {
       method: 'POST',

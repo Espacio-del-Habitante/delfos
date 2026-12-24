@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { uid, todayIso } from '../shared/format';
 import { DEFAULT_AI, type AiSettings } from './aiSettings';
 import { DEFAULT_STATS_WIDGETS, normalizeStatsWidgets } from '../domain/stats';
+import { formatQty } from '../shared/format';
 import { slugCategory, type CategoryDef } from '../domain/categories';
 import {
   DEFAULT_SHOP_PROFILE,
@@ -509,7 +510,7 @@ export async function updateItem(itemId: string, patch: Partial<CartItem>) {
   if (!trip) throw new Error('Abre un mercado primero');
   if (trip.status === 'closed') throw new Error('Ese mercado ya cerró');
   const row = trip.items.find((i) => i.id === itemId);
-  if (!row) throw new Error('Ese ítem ya no está en el carrito');
+  if (!row) throw new Error('Ese producto ya no está en el carrito');
   if (patch.name != null) {
     const name = String(patch.name).trim();
     if (!name) throw new Error('Ponle un nombre');
@@ -553,7 +554,7 @@ export function tripReconcile(trip: Trip | null) {
   return { cart, ticket, paid: ticket ?? cart, gap: ticket == null ? 0 : ticket - cart };
 }
 
-/** Cerrar solo tiene sentido con al menos un ítem. */
+/** Cerrar solo tiene sentido con al menos un producto. */
 export function canCloseTrip(trip: Trip | null) {
   return Boolean(trip && trip.status !== 'closed' && (trip.items?.length ?? 0) > 0);
 }
@@ -740,7 +741,7 @@ export function suggestFromHistory(name: string): HistorySuggestion | null {
     amount: amount != null && Number.isFinite(amount) ? amount : null,
     category: product.category || 'otros',
     source,
-    label: `${prefix} · ${qty} ${unit}`,
+    label: `${prefix} · ${formatQty(qty, unit)}`,
   };
 }
 

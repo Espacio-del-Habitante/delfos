@@ -11,6 +11,7 @@ import {
   Platform,
   ActivityIndicator,
   Image,
+  Alert,
 } from 'react-native';
 import { colors, radius, space, field, type, card } from '../../../shared/theme';
 import { categoryMeta, mergeCategories } from '../../../domain/categories';
@@ -61,9 +62,14 @@ function formatAmountInput(raw: string) {
 }
 
 function unitShortLabel(u: string) {
-  if (u === 'lt' || u === 'l') return 'lt';
-  if (u === 'gr') return 'g';
-  return u || 'und';
+  if (u === 'lt' || u === 'l') return 'litro';
+  if (u === 'gr' || u === 'g') return 'gramo';
+  if (u === 'kg') return 'kilo';
+  if (u === 'lb') return 'libra';
+  if (u === 'ml') return 'mililitro';
+  if (u === 'und') return 'unidad';
+  if (u === 'paq') return 'paquete';
+  return u || 'unidad';
 }
 
 function normalizeQty(n: number) {
@@ -74,7 +80,7 @@ function normalizeQty(n: number) {
 function formatQtyText(n: number) {
   const q = normalizeQty(n);
   if (q == null) return '';
-  return String(q);
+  return q.toLocaleString('es-CO', { maximumFractionDigits: 3 });
 }
 
 /** Limpia tipeo de cantidad sin tumbar "1," / "0." a mitad de escribir. */
@@ -218,7 +224,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
         ? Math.round(unitRateNum)
         : Math.round(liveTotal / qty);
     if (!Number.isFinite(rate) || rate <= 0) return null;
-    const qtyBit = formatQty(qty, unitLabel);
+    const qtyBit = formatQty(qty, unit);
     return `${qtyBit} × ${formatCop(rate)} = ${formatCop(liveTotal)}`;
   }, [liveTotal, qty, unitLabel, unitRateNum]);
   const priceHint = useMemo(() => {
@@ -228,11 +234,11 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     const lines = [`${formatCop(perUnit)} / ${unitLabel}`];
     if (MASS_UNITS.has(unit) && unit !== 'lb') {
       const perLb = unitPriceAs(liveTotal, qty, unit, 'lb');
-      if (perLb != null) lines.push(`${formatCop(perLb)} / lb`);
+      if (perLb != null) lines.push(`${formatCop(perLb)} / libra`);
     }
     if (VOLUME_UNITS.has(unit) && unit !== 'lt') {
       const perLt = unitPriceAs(liveTotal, qty, unit, 'lt');
-      if (perLt != null) lines.push(`${formatCop(perLt)} / lt`);
+      if (perLt != null) lines.push(`${formatCop(perLt)} / litro`);
     }
     return lines.join(' · ');
   }, [liveTotal, qty, unit, unitLabel, priceMode, priceEquation]);
@@ -544,7 +550,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                     items={[...UNITS]}
                     index={unitIndex}
                     onChangeIndex={onUnitWheel}
-                    labelOf={(u) => u.id.toUpperCase()}
+                    labelOf={(u) => unitShortLabel(u.id)}
                   />
                 </View>
               </View>
@@ -629,14 +635,14 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                 </Pressable>
               </View>
               <View style={styles.priceBox}>
-                <Text style={styles.priceCurrency}>COP</Text>
+                <Text style={styles.priceCurrency}>$</Text>
                 {priceMode === 'unit' ? (
                   <TextInput
                     style={styles.priceInput}
                     value={unitPriceDisplay}
                     onChangeText={onUnitPriceType}
                     keyboardType="number-pad"
-                    placeholder={`precio / ${unitLabel}`}
+                    placeholder={`precio por ${unitLabel}`}
                     placeholderTextColor="rgba(17, 24, 39, 0.25)"
                     accessibilityLabel={`Precio por ${unitLabel}`}
                   />
@@ -646,7 +652,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                     value={amountDisplay}
                     onChangeText={onAmountType}
                     keyboardType="number-pad"
-                    placeholder="total"
+                    placeholder="total pagado"
                     placeholderTextColor="rgba(17, 24, 39, 0.25)"
                     accessibilityLabel="Precio total"
                   />
@@ -661,8 +667,8 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                 ) : !priceEquation ? (
                   <Text style={styles.unitPriceHintMuted}>
                     {priceMode === 'unit'
-                      ? `Pon cuánto vale 1 ${unitLabel}; verás qty × precio = total.`
-                      : 'Pon el total; si subes la cantidad, recalculamos.'}
+                      ? `Escribe cuánto vale 1 ${unitLabel}. El total sale de cantidad por precio.`
+                      : 'Escribe el total pagado. Si cambias la cantidad, recalculamos.'}
                   </Text>
                 ) : null}
               </View>
@@ -673,7 +679,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                   onPress={() => void onPhotoAndSearch()}
                 >
                   <Text style={styles.photoBtnTxt}>
-                    {photoDataUrl ? 'Otra foto y buscar' : 'Foto + buscar precios'}
+                    {photoDataUrl ? 'Tomar otra foto y buscar' : 'Foto y buscar precios'}
                   </Text>
                 </Pressable>
                 {photoDataUrl ? (
@@ -690,14 +696,14 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                 }}
               >
                 <Text style={styles.extrasToggleTxt}>
-                  {extrasOpen ? '▾' : '▸'}  ¿Cuánto cuesta afuera?
+                    {extrasOpen ? '▾' : '▸'}  Comparar precios en tiendas
                 </Text>
               </Pressable>
 
               {extrasOpen && (
                 <View style={styles.priceSearch} accessibilityLabel="Comparar precios">
                   <View style={styles.priceSearchHead}>
-                    <Text style={styles.priceSearchTitle}>Precios en la calle</Text>
+                    <Text style={styles.priceSearchTitle}>Precios en otras tiendas</Text>
                     <Pressable
                       onPress={() => void loadPrices()}
                       disabled={priceLoading || !name.trim()}
@@ -748,7 +754,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                                 <>
                                   <Text style={styles.quoteApprox}>
                                     aprox. {formatCop(q.approx)}
-                                    {hint ? ` · pack ${hint.packLabel}` : ''}
+                                    {hint ? ` · empaque ${hint.packLabel}` : ''}
                                   </Text>
                                   {hint ? (
                                     <Text style={styles.quoteUnit}>
@@ -757,7 +763,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                                     </Text>
                                   ) : (
                                     <Text style={styles.muted}>
-                                      Sin empaque claro · no comparamos por unidad
+                                      No está claro el tamaño del empaque. No comparamos el precio por unidad.
                                     </Text>
                                   )}
                                 </>
@@ -796,7 +802,23 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
             </ScrollView>
 
             <View style={styles.footer}>
-              <Pressable onPress={() => onRemove(item.id)} hitSlop={8}>
+              <Pressable
+                onPress={() => {
+                  if (Platform.OS === 'web') {
+                    if (typeof window === 'undefined' || window.confirm(`¿Quitar ${item.name} del carrito?`)) {
+                      onRemove(item.id);
+                    }
+                    return;
+                  }
+                  Alert.alert('Quitar producto', `¿Quitar ${item.name} del carrito?`, [
+                    { text: 'Cancelar', style: 'cancel' },
+                    { text: 'Quitar', style: 'destructive', onPress: () => onRemove(item.id) },
+                  ]);
+                }}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={`Quitar ${item.name}`}
+              >
                 <Text style={styles.remove}>Quitar</Text>
               </Pressable>
               <Pressable
@@ -927,7 +949,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     marginTop: 4,
   },
-  catRow: { gap: 8, paddingVertical: 2 },
+  catRow: { gap: 8, paddingVertical: 2, paddingRight: 16 },
   catChip: {
     paddingHorizontal: 12,
     paddingVertical: 8,

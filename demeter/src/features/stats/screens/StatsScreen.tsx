@@ -3,7 +3,8 @@ import { View, Text, StyleSheet, ScrollView, Share, Pressable } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { colors, radius, space, card, type } from '../../../shared/theme';
-import { formatCop, formatQty } from '../../../shared/format';
+import { formatCop, formatPct, formatQty } from '../../../shared/format';
+import { navPillTop } from '../../../shared/BottomNav';
 import { categoryMeta } from '../../../domain/categories';
 import {
   spentTotal,
@@ -31,7 +32,6 @@ import {
 } from '../../../services/store';
 import { mergeCategories } from '../../../domain/categories';
 import { TourTarget } from '@wrack/react-native-tour-guide';
-import { contentBottomPad } from '../../../shared/BottomNav';
 import { WidgetPicker } from '../components/WidgetPicker';
 import { BarsCategories, DonutCategories, TrendMonthly } from '../components/ChartGadgets';
 
@@ -114,10 +114,10 @@ export function StatsScreen() {
 
   function blurbText() {
     const { blurb, catalog } = data;
-    if (!blurb) return 'Cierra unos mercados y aquí te contamos la película.';
+    if (!blurb) return 'Cierra unas compras y aquí te contamos en qué gastaste.';
     const top = categoryMeta(blurb.topId, catalog);
     if (!blurb.secondId) {
-      return `En tus compras cerradas manda ${top.label.toLowerCase()} (${formatCop(blurb.topAmount)}).`;
+      return `En tus compras finalizadas, lo que más pesa es ${top.label.toLowerCase()} (${formatCop(blurb.topAmount)}).`;
     }
     const second = categoryMeta(blurb.secondId, catalog);
     return `Vas más en ${top.label.toLowerCase()} (${formatCop(blurb.topAmount)}) que en ${second.label.toLowerCase()} (${formatCop(blurb.secondAmount)}).`;
@@ -126,7 +126,7 @@ export function StatsScreen() {
   async function shareCard() {
     const { yearTotal, trips, ideal } = data;
     const idealLine =
-      ideal.items.length > 0 ? `\nMercado ideal mensual ≈ ${formatCop(ideal.total)}` : '';
+      ideal.items.length > 0 ? `\nTu mercado habitual ≈ ${formatCop(ideal.total)}` : '';
     await Share.share({
       message: `Mi MercApp en números\n${trips.length} mercados · ${formatCop(yearTotal)}\n${blurbText()}${idealLine}`,
     });
@@ -147,7 +147,7 @@ export function StatsScreen() {
       case 'share':
         return (
           <View key={id} style={styles.shareCard}>
-            <Text style={styles.shareEyebrow}>Para presumir</Text>
+            <Text style={styles.shareEyebrow}>Para compartir</Text>
             <Text style={styles.shareTitle}>Mi MercApp en números</Text>
             <Text style={styles.shareBody}>{blurbText()}</Text>
             <Pressable
@@ -165,16 +165,16 @@ export function StatsScreen() {
         return (
           <View key={id} style={styles.idealCard}>
             <Text style={styles.idealEyebrow}>Tu ritmo</Text>
-            <Text style={styles.cardTitle}>Mercado ideal mensual</Text>
+            <Text style={styles.cardTitle}>Tu mercado habitual</Text>
             <Text style={styles.muted}>
-              Estimado con lo que sueles comprar (frecuencia × cantidad típica × último precio).
-              Es una brújula, no un presupuesto fijo.
+              Estimado con lo que sueles comprar: cada cuánto lo llevas, cuánto llevas y el último precio.
+              Es una guía, no un presupuesto fijo.
             </Text>
             {data.ideal.items.length === 0 ? (
               <Text style={[styles.muted, { marginTop: 8 }]}>
                 {data.ideal.monthsSampled < 3
-                  ? `Hacen falta al menos 3 meses con compras. Ahora hay ${data.ideal.monthsSampled}.`
-                  : 'Repite compras unos meses y armamos tu canasta ideal.'}
+                  ? `Hacen falta compras de al menos 3 meses. Ahora hay ${data.ideal.monthsSampled}.`
+                  : 'Sigue registrando compras unos meses y armamos tu mercado habitual.'}
               </Text>
             ) : (
               <>
@@ -192,7 +192,9 @@ export function StatsScreen() {
                         </Text>
                         <Text style={styles.muted}>
                           {formatQty(it.qty, it.unit)}
-                          {it.buysPerMonth !== 1 ? ` · ~${it.buysPerMonth}×/mes` : ''}
+                          {it.buysPerMonth !== 1
+                            ? ` · unas ${String(it.buysPerMonth).replace('.', ',')} veces al mes`
+                            : ''}
                         </Text>
                       </View>
                       <Text style={styles.amount}>{formatCop(it.amount)}</Text>
@@ -206,22 +208,23 @@ export function StatsScreen() {
       case 'prices':
         return (
           <View key={id} style={styles.card}>
-            <Text style={styles.cardTitle}>Precios que se mueven</Text>
+            <Text style={styles.cardTitle}>Cambios de precio</Text>
             <Text style={[styles.muted, { marginBottom: 8 }]}>
-              Unitario vs la compra pasada (en este teléfono).
+              Precio por unidad comparado con la compra anterior.
             </Text>
             {data.sparks.length === 0 ? (
-              <Text style={styles.muted}>Repite productos en varios mercados y aparece la película.</Text>
+              <Text style={styles.muted}>Vuelve a comprar los mismos productos y aquí verás si el precio cambió.</Text>
             ) : (
               data.sparks.map((p) => {
+                const unitName = formatQty(1, p.unit).replace(/^1 /, '');
                 const deltaTxt =
                   p.delta == null
-                    ? 'sin comparación aún'
+                    ? 'Todavía no hay con qué comparar'
                     : p.delta > 0
-                      ? `subió ${formatCop(p.delta)} / ${p.unit}${p.deltaPct != null ? ` · ${p.deltaPct}%` : ''}`
+                      ? `Subió ${formatCop(p.delta)} por ${unitName}${p.deltaPct != null ? ` · ${formatPct(p.deltaPct)}` : ''}`
                       : p.delta < 0
-                        ? `bajó ${formatCop(-p.delta)} / ${p.unit}${p.deltaPct != null ? ` · ${p.deltaPct}%` : ''}`
-                        : 'igualito';
+                        ? `Bajó ${formatCop(-p.delta)} por ${unitName}${p.deltaPct != null ? ` · ${formatPct(p.deltaPct)}` : ''}`
+                        : 'El precio no cambió';
                 return (
                   <View key={p.name} style={styles.sparkRow}>
                     <View style={{ flex: 1 }}>
@@ -242,26 +245,26 @@ export function StatsScreen() {
   }
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top + 8 }]}>
+    <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: navPillTop(insets.bottom) }]}>
       <StatusBar style="dark" />
       <ScrollView
-        contentContainerStyle={{ paddingBottom: contentBottomPad(insets.bottom, 24), gap: 14 }}
+        contentContainerStyle={{ paddingBottom: 16, gap: 14 }}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.headRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>Tus números</Text>
-            <Text style={styles.sub}>Solo compras cerradas · tu historia en plata.</Text>
+            <Text style={styles.sub}>Solo cuentan las compras finalizadas.</Text>
           </View>
           <TourTarget id="tour-gadgets" style={styles.editHit}>
             <Pressable
               onPress={() => setEditGadgets((v) => !v)}
               style={({ pressed }) => [styles.editHit, pressed && { opacity: 0.55 }]}
               hitSlop={8}
-              accessibilityLabel={editGadgets ? 'Listo con gadgets' : 'Elegir gadgets'}
+              accessibilityLabel={editGadgets ? 'Listo' : 'Personalizar estadísticas'}
             >
               <Text style={[styles.editLink, editGadgets && styles.editLinkOn]}>
-                {editGadgets ? 'Listo' : 'Gadgets'}
+                {editGadgets ? 'Listo' : 'Personalizar'}
               </Text>
             </Pressable>
           </TourTarget>
@@ -278,30 +281,30 @@ export function StatsScreen() {
               <Text style={styles.cardTitle}>Este mes</Text>
               <Text style={styles.amount}>{formatCop(data.month.paid)}</Text>
               <Text style={styles.muted}>
-                {data.month.purchases} compra{data.month.purchases === 1 ? '' : 's'} cerrada
+                {data.month.purchases} compra{data.month.purchases === 1 ? '' : 's'} finalizada
                 {data.month.purchases === 1 ? '' : 's'}
-                {data.month.incomplete ? ' · mes en curso' : ' · mes completo'}
+                {data.month.incomplete ? ' · el mes todavía no termina' : ' · mes completo'}
               </Text>
               {data.month.budget > 0 ? (
                 <Text style={styles.muted}>
                   Presupuesto mensual {formatCop(data.month.budget)} ·{' '}
                   {data.month.available >= 0
-                    ? `disponible ${formatCop(data.month.available)}`
-                    : `excedido ${formatCop(-data.month.available)}`}
+                    ? `te quedan ${formatCop(data.month.available)}`
+                    : `te pasaste ${formatCop(-data.month.available)}`}
                 </Text>
               ) : (
-                <Text style={styles.muted}>Pon un presupuesto mensual en Ajustes.</Text>
+                <Text style={styles.muted}>Si quieres, pon un presupuesto del mes en Ajustes.</Text>
               )}
               {data.gap !== 0 ? (
                 <Text style={styles.muted}>
-                  Diferencia sin conciliar {formatCop(data.gap)} · no se reparte entre categorías.
+                  Hay {formatCop(data.gap)} de diferencia entre las facturas y lo detallado. Esa diferencia no se reparte entre categorías.
                 </Text>
               ) : null}
               {data.mom?.pct != null ? (
                 <Text style={styles.muted}>
-                  Vs mes anterior {data.mom.diff >= 0 ? '+' : ''}
-                  {formatCop(data.mom.diff)} · {data.mom.pct}%
-                  {data.mom.comparable ? '' : ' · el mes actual aún no cierra'}
+                  Frente al mes anterior {data.mom.diff >= 0 ? '+' : ''}
+                  {formatCop(data.mom.diff)} · {formatPct(data.mom.pct)}
+                  {data.mom.comparable ? '' : ' · este mes todavía no termina'}
                 </Text>
               ) : null}
             </View>
@@ -318,7 +321,7 @@ const styles = StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 4 },
   title: { ...type.title, fontSize: 24 },
   sub: { ...type.label, marginTop: 4 },
-  editHit: { marginTop: 6, paddingVertical: 2, paddingHorizontal: 2 },
+  editHit: { marginTop: 6, minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 8 },
   editLink: {
     fontFamily: 'Inter_600SemiBold',
     fontSize: 13,

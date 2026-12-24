@@ -11,7 +11,7 @@ export const CATEGORIES: CategoryDef[] = [
   { id: 'granos', label: 'Granos', emoji: '🫘' },
   { id: 'aseo', label: 'Aseo', emoji: '🧼' },
   { id: 'bebidas', label: 'Bebidas', emoji: '🧃' },
-  { id: 'snacks', label: 'Snacks', emoji: '🍿' },
+  { id: 'snacks', label: 'Pasabocas', emoji: '🍿' },
   { id: 'otros', label: 'Otros', emoji: '🧺' },
 ];
 

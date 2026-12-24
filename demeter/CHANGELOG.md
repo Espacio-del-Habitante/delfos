@@ -1,5 +1,14 @@
 # Changelog MercApp
 
+## Experiencia de uso 2026-12-24
+
+- Textos de Mercado, Historial, Números, Recetas y Ajustes en español colombiano: cantidades con unidad completa, compras finalizadas, “Volver a comprar” y montos como `$12.500`.
+- El carrito muestra cuánto queda, avisa cuando queda poco y cuando se pasa el presupuesto.
+- Quitar un producto o anular una compra pide confirmación.
+- Una frase sin nombre de producto ya no se agrega. “otra vez papa” vuelve a comprar papa.
+- Los avisos del carrito quedan encima de la barra inferior, sin tapar el total.
+- La revisión de lenguaje y usabilidad forma parte de la Definition of Done en `UX_AUDIT.md`.
+
 ## Estabilización 2026-12-24
 
 ### Correcciones

@@ -20,7 +20,7 @@ export async function syncTripToDelfos(trip: Trip, settings: AppSettings) {
   const base = String(settings.delfosApiBase || '').replace(/\/$/, '');
   if (!base) throw new Error('Pon la URL de Delfos en Ajustes');
   if (trip.status !== 'closed') throw new Error('Solo mandamos mercados ya cerrados');
-  if (!(trip.items?.length > 0)) throw new Error('Ese mercado no tiene ítems');
+  if (!(trip.items?.length > 0)) throw new Error('Ese mercado no tiene productos');
 
   const ticket = trip.receipt?.ticketTotal;
   const total =

@@ -9,12 +9,14 @@ import {
   ActivityIndicator,
   Animated,
   Image,
+  Alert,
+  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { TourTarget } from '@wrack/react-native-tour-guide';
 import { colors, radius, space, card, field, type } from '../../../shared/theme';
-import { formatCop, formatQty } from '../../../shared/format';
+import { formatCop, formatQty, formatUnit } from '../../../shared/format';
 import { categoryMeta, mergeCategories } from '../../../domain/categories';
 import { parseUtterance, findItemMatches } from '../../../domain/parseUtterance';
 import { categoryBars, categoryBreakdown, shareBlurb } from '../../../domain/stats';
@@ -61,7 +63,6 @@ import { TripStatsSheet } from '../components/TripStatsSheet';
 import { SwipeableRow } from '../components/SwipeableRow';
 import {
   FAB_SIZE,
-  contentBottomPad,
   floatingDockBottom,
 } from '../../../shared/BottomNav';
 
@@ -190,10 +191,10 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     if (code === 'aborted') return;
     showToast(
       code === 'not-allowed'
-        ? 'El micrófono está bloqueado · dale permiso'
+        ? 'El micrófono está bloqueado. Activa el permiso y vuelve a intentar.'
         : code === 'no-speech'
-          ? 'No te oí · prueba otra vez o escribe'
-          : 'Dictado no disponible · escribe aquí',
+          ? 'No te oí. Prueba otra vez o escríbelo.'
+          : 'No se pudo dictar. Escríbelo aquí.',
     );
   });
 
@@ -296,7 +297,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     const unit = item.unit || 'und';
     const mass = suggestMassCoerce(qty, unit);
     if (mass) {
-      showToast(`¿${mass.from} ${unit} eran ${mass.to} ${unit}? Ábrelo y confirma la cantidad.`);
+      showToast(`¿${mass.from} ${formatUnit(unit, mass.from)} eran ${mass.to} ${formatUnit(unit, mass.to)}? Ábrelo y confirma la cantidad.`);
     }
     const existing = findCartItemByName(item.name);
     if (existing) {
@@ -312,7 +313,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
           packQty: item.packQty ?? null,
           packUnit: item.packUnit ?? null,
         });
-        showToast(`Listo · sumé ${item.name}`);
+        showToast(`Agregué ${item.name}`);
         return;
       }
       const nextQty = Number(existing.qty) + qty;
@@ -328,7 +329,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
         packQty: item.packQty ?? existing.packQty,
         packUnit: item.packUnit ?? existing.packUnit,
       });
-      showToast(`Otra vez · ${existing.name}`);
+      showToast(`Sumé otra vez ${existing.name}`);
     } else {
       await addItem({
         name: item.name,
@@ -340,8 +341,8 @@ export function MercadoScreen({ onOpenSettings }: Props) {
         packQty: item.packQty ?? null,
         packUnit: item.packUnit ?? null,
       });
-      if (habit && (bare || opts?.fromHabit)) showToast(`${habit.label}`);
-      else showToast(`Listo · sumé ${item.name}`);
+      if (habit && (bare || opts?.fromHabit)) showToast(`Agregué ${item.name} · ${habit.label}`);
+      else showToast(`Agregué ${item.name}`);
     }
   }
 
@@ -370,7 +371,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
             : null;
       if (match) {
         await updateItem(match.id, { qty: item.qty, unit: item.unit, amount, unitPrice: unitPrice ?? null });
-        showToast(`Actualizado · ${match.name}`);
+        showToast(`Actualicé ${match.name}`);
         return;
       }
     }
@@ -389,7 +390,11 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     try {
     const parsed = parseUtterance(text);
     if (parsed.intent === 'unknown' || parsed.confidence < 0.35) {
-      showToast('No te pillé. Prueba: “papa 8 mil”');
+      showToast('No entendí ese producto. Prueba así: “papa 8 mil”');
+      return;
+    }
+    if (parsed.item?.name && !/[a-záéíóúñü]/i.test(parsed.item.name)) {
+      showToast('No entendí ese producto. Escribe el nombre, por ejemplo “papa 8 mil”.');
       return;
     }
     if (parsed.intent === 'checkout') {
@@ -397,7 +402,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       return;
     }
     if (parsed.intent === 'sync') {
-      showToast('Sync con Delfos llega en una próxima versión');
+      showToast('El envío a Delfos todavía no está disponible');
       return;
     }
 
@@ -421,7 +426,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     if (parsed.intent === 'repeat' && parsed.item) {
       const prev = findCartItemByName(parsed.item.name) || findItemMatches(t.items, parsed.item.name)[0];
       if (!prev) {
-        showToast('No encontré ese producto para repetirlo');
+        showToast('No encontré ese producto para volver a comprarlo');
         return;
       }
       await commitAdd({
@@ -461,7 +466,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     const m = matches[0];
     if (parsed.intent === 'remove') {
       await removeItem(m.id);
-      showToast('Fuera del carrito');
+      showToast('Lo quité del carrito');
       return;
     }
     const next = revisedLine(m, parsed.item);
@@ -470,7 +475,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       unit: parsed.item.unit && parsed.item.qtyExplicit ? parsed.item.unit : m.unit,
       amount: next.amount,
     });
-    showToast(`Actualizado · ${m.name}`);
+    showToast(`Actualicé ${m.name}`);
     } finally {
       applyingRef.current = false;
     }
@@ -519,7 +524,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     try {
       setComposerOpen(true);
       if (!speechAvailable()) {
-        showToast('El mic no está disponible · escribe aquí');
+        showToast('El micrófono no está disponible. Escríbelo aquí.');
         setTimeout(() => draftRef.current?.focus(), 80);
         return;
       }
@@ -527,20 +532,20 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       showToast('Te escucho…');
       await startListening('es-CO');
     } catch (e: unknown) {
-      showToast(friendlyError(e, 'El mic se puso tímido. Escribe o reintenta.'));
+      showToast(friendlyError(e, 'No pudimos usar el micrófono. Escríbelo o inténtalo otra vez.'));
       setListening(false);
     }
   }
 
   async function onStart() {
     await startTrip({ budget: getState().settings.budgetDefault });
-    showToast('¡Mercado abierto! A sumar');
+    showToast('Mercado abierto. Ya puedes agregar productos.');
   }
 
   function onFinish() {
     const t = getActiveTrip();
     if (!t?.items?.length) {
-      showToast('Suma algo antes de cerrar · el carrito está vacío');
+      showToast('Agrega al menos un producto antes de cerrar la compra');
       return;
     }
     setCheckoutOpen(true);
@@ -589,7 +594,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       },
       { fromHabit: true },
     );
-    showToast(`Sumé · ${shopProfileMeta(shopProfile).label}`);
+    showToast(`Agregué ${h.name}`);
     } finally {
       applyingRef.current = false;
     }
@@ -608,8 +613,95 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     ? allItems.filter((it) => textMatches(it.name || '', trackQuery))
     : allItems;
 
+  const suggestionBlock =
+    !!habits.length || !!profileHints.length ? (
+      <View style={styles.chipsBlock}>
+        {!!habits.length && (
+          <>
+            <Text style={styles.chipsLabel}>
+              {habits.some((h) => h.source === 'last-month') ? 'Como el mes pasado' : 'Volver a comprar'}
+            </Text>
+            <View style={styles.chipsRow}>
+              {habits.map((h) => {
+                const meta = categoryMeta(h.category, liveCats.catalog);
+                return (
+                  <Pressable
+                    key={h.name}
+                    style={({ pressed }) => [styles.habitCard, pressed && { transform: [{ scale: 0.985 }] }]}
+                    onPress={() => void quickHabit(h)}
+                  >
+                    <Text style={styles.habitEmoji}>{meta.emoji}</Text>
+                    <View style={styles.habitBody}>
+                      <Text style={styles.habitName} numberOfLines={1}>
+                        {h.name}
+                      </Text>
+                      <Text style={styles.habitMeta} numberOfLines={1}>
+                        {formatQty(h.qty, h.unit)}
+                      </Text>
+                      {h.amount != null && (
+                        <Text style={styles.habitAmt} numberOfLines={1}>
+                          {formatCop(h.amount)}
+                        </Text>
+                      )}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        )}
+        {!!profileHints.length && (
+          <>
+            <Text style={[styles.chipsLabel, habits.length ? { marginTop: 10 } : null]}>
+              Ideas para esta compra
+            </Text>
+            <View style={styles.chipsRow}>
+              {profileHints.map((h) => {
+                const meta = categoryMeta(h.category, liveCats.catalog);
+                return (
+                  <Pressable
+                    key={`hint-${h.name}`}
+                    style={({ pressed }) => [
+                      styles.habitCard,
+                      styles.hintCard,
+                      pressed && { transform: [{ scale: 0.985 }] },
+                    ]}
+                    onPress={() => void quickProfileHint(h)}
+                  >
+                    <Text style={styles.habitEmoji}>{meta.emoji}</Text>
+                    <View style={styles.habitBody}>
+                      <Text style={styles.habitName} numberOfLines={1}>
+                        {h.name}
+                      </Text>
+                      <Text style={styles.habitMeta} numberOfLines={1}>
+                        {h.why}
+                      </Text>
+                      <Text style={styles.habitAmt} numberOfLines={1}>
+                        {formatQty(h.qty, h.unit)}
+                        {h.amount != null ? ` · ${formatCop(h.amount)}` : ''}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        )}
+      </View>
+    ) : null;
+
   return (
-    <View style={[styles.root, { paddingTop: insets.top + 8 }]}>
+    <View
+      style={[
+        styles.root,
+        {
+          paddingTop: insets.top + 8,
+          paddingBottom: trip
+            ? floatingDockBottom(insets.bottom) + (composerOpen ? 176 : FAB_SIZE + 16)
+            : 0,
+        },
+      ]}
+    >
       <StatusBar style="dark" />
 
       <View style={styles.brandRow}>
@@ -637,7 +729,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
               trackOpen && styles.headerBtnOn,
               pressed && { transform: [{ scale: 0.97 }] },
             ]}
-            accessibilityLabel="Rastrear producto en el carrito"
+            accessibilityLabel="Buscar producto en el carrito"
             accessibilityRole="button"
             accessibilityState={{ selected: trackOpen }}
           >
@@ -672,7 +764,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
         <View style={[styles.card, styles.center, { margin: space.lg, padding: space.xl }]}>
           <Text style={styles.emptyIcon}>🛒</Text>
           <Text style={styles.emptyTitle}>¿Listos para el mercado?</Text>
-          <Text style={styles.emptyText}>Abre uno y vamos sumando en el carrito.</Text>
+          <Text style={styles.emptyText}>Toca Empezar y agrega lo que vas llevando.</Text>
           <TourTarget id="tour-start" style={styles.primaryBtn}>
             <Pressable
               style={({ pressed }) => [styles.primaryBtn, pressed && { transform: [{ scale: 0.97 }] }]}
@@ -687,10 +779,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
           style={styles.listFlex}
           data={items}
           keyExtractor={(it) => it.id}
-          contentContainerStyle={[
-            styles.list,
-            { paddingBottom: contentBottomPad(insets.bottom, FAB_SIZE + 28) },
-          ]}
+          contentContainerStyle={[styles.list, { paddingBottom: 16 }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
@@ -703,6 +792,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                     onPress={() => setBudgetEdit(String(budget || ''))}
                     accessibilityRole="button"
                     accessibilityLabel="Cambiar presupuesto de esta compra"
+                    style={styles.budgetHit}
                   >
                     <Text style={styles.heroStatLabel}>Presupuesto</Text>
                     {budgetEdit == null ? (
@@ -712,6 +802,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                         value={budgetEdit}
                         onChangeText={setBudgetEdit}
                         keyboardType="number-pad"
+                        selectTextOnFocus
                         autoFocus
                         onBlur={() => {
                           const n = Number(String(budgetEdit).replace(/\D/g, ''));
@@ -723,17 +814,25 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                     )}
                   </Pressable>
                   <View>
-                    <Text style={styles.heroStatLabel}>Ítems</Text>
+                    <Text style={styles.heroStatLabel}>Productos</Text>
                     <Text style={styles.heroStatValue}>{trip.items.length}</Text>
                   </View>
                 </View>
                 <View style={styles.heroFooter}>
                   <Text style={styles.heroStatus}>
-                    {over ? `Te pasaste ${formatCop(usage.excess)}` : 'Vas bien con el presupuesto'}
+                    {budget <= 0
+                      ? 'Esta compra no tiene presupuesto'
+                      : over
+                        ? `Te pasaste ${formatCop(usage.excess).replace(' COP', '')}`
+                        : pct >= 80
+                          ? `Te queda poco: ${formatCop(usage.remaining).replace(' COP', '')}`
+                          : `Te quedan ${formatCop(usage.remaining).replace(' COP', '')}`}
                   </Text>
-                  <View style={styles.pill}>
-                    <Text style={styles.pillTxt}>{formatUsedPct(pct)}% usado</Text>
-                  </View>
+                  {!over && (
+                    <View style={styles.pill}>
+                      <Text style={styles.pillTxt}>{formatUsedPct(pct)}% usado</Text>
+                    </View>
+                  )}
                 </View>
                 {budget > 0 && (
                   <View style={styles.budgetBar}>
@@ -750,94 +849,14 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                     onPress={() => setTripStatsOpen(true)}
                     style={({ pressed }) => [styles.statsBtn, pressed && { opacity: 0.75 }]}
                     accessibilityRole="button"
-                    accessibilityLabel="Ver estadísticas de este mercado"
+                    accessibilityLabel="Ver cómo va esta compra"
                   >
-                    <Text style={styles.statsBtnTxt}>Cómo va este mercado</Text>
+                    <Text style={styles.statsBtnTxt}>Cómo va esta compra</Text>
                   </Pressable>
                 </View>
               )}
 
-              {(!!habits.length || !!profileHints.length) && (
-                <View style={styles.chipsBlock}>
-                  {!!habits.length && (
-                    <>
-                      <Text style={styles.chipsLabel}>
-                        {habits.some((h) => h.source === 'last-month')
-                          ? 'Como el mes pasado'
-                          : 'Repetir'}
-                      </Text>
-                      <View style={styles.chipsRow}>
-                        {habits.map((h) => {
-                          const meta = categoryMeta(h.category, liveCats.catalog);
-                          return (
-                            <Pressable
-                              key={h.name}
-                              style={({ pressed }) => [
-                                styles.habitCard,
-                                pressed && { transform: [{ scale: 0.985 }] },
-                              ]}
-                              onPress={() => void quickHabit(h)}
-                            >
-                              <Text style={styles.habitEmoji}>{meta.emoji}</Text>
-                              <View style={styles.habitBody}>
-                                <Text style={styles.habitName} numberOfLines={1}>
-                                  {h.name}
-                                </Text>
-                                <Text style={styles.habitMeta} numberOfLines={1}>
-                                  {h.qty} {h.unit}
-                                </Text>
-                                {h.amount != null && (
-                                  <Text style={styles.habitAmt} numberOfLines={1}>
-                                    {formatCop(h.amount)}
-                                  </Text>
-                                )}
-                              </View>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                    </>
-                  )}
-
-                  {!!profileHints.length && (
-                    <>
-                      <Text style={[styles.chipsLabel, habits.length ? { marginTop: 10 } : null]}>
-                        Tip · {shopProfileMeta(shopProfile).label}
-                      </Text>
-                      <View style={styles.chipsRow}>
-                        {profileHints.map((h) => {
-                          const meta = categoryMeta(h.category, liveCats.catalog);
-                          return (
-                            <Pressable
-                              key={`hint-${h.name}`}
-                              style={({ pressed }) => [
-                                styles.habitCard,
-                                styles.hintCard,
-                                pressed && { transform: [{ scale: 0.985 }] },
-                              ]}
-                              onPress={() => void quickProfileHint(h)}
-                            >
-                              <Text style={styles.habitEmoji}>{meta.emoji}</Text>
-                              <View style={styles.habitBody}>
-                                <Text style={styles.habitName} numberOfLines={1}>
-                                  {h.name}
-                                </Text>
-                                <Text style={styles.habitMeta} numberOfLines={1}>
-                                  {h.why}
-                                </Text>
-                                <Text style={styles.habitAmt} numberOfLines={1}>
-                                  {h.qty} {h.unit}
-                                  {h.amount != null ? ` · ${formatCop(h.amount)}` : ''}
-                                </Text>
-                              </View>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                    </>
-                  )}
-                </View>
-              )}
+              {allItems.length === 0 ? suggestionBlock : null}
 
               {trackOpen && (
                 <TextInput
@@ -845,7 +864,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                   style={styles.trackInput}
                   value={trackQuery}
                   onChangeText={setTrackQuery}
-                  placeholder="Rastrear un pedido…"
+                  placeholder="Buscar un producto…"
                   placeholderTextColor={colors.muted}
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -862,16 +881,17 @@ export function MercadoScreen({ onOpenSettings }: Props) {
               ) : null}
             </View>
           }
+          ListFooterComponent={allItems.length > 0 ? suggestionBlock ?? undefined : undefined}
           ListEmptyComponent={
             <View style={[styles.card, styles.center, { padding: space.lg }]}>
               <Text style={styles.emptyIcon}>🧺</Text>
               <Text style={styles.emptyTitle}>
-                {trackQuery.trim() ? 'No está en el carrito' : 'Carrito en cero'}
+                {trackQuery.trim() ? 'No está en el carrito' : 'Todavía no hay productos'}
               </Text>
               <Text style={styles.emptyText}>
                 {trackQuery.trim()
                   ? 'Prueba otro nombre o limpia la búsqueda.'
-                  : 'Toca + para escribir o dictar lo que llevas.'}
+                  : 'Toca + para escribir o dictar lo que vas a llevar.'}
               </Text>
             </View>
           }
@@ -883,10 +903,20 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                 onOpenChange={(open) => setSwipeOpenId(open ? item.id : null)}
                 onPress={() => setEditItem(item)}
                 onDelete={() => {
-                  void removeItem(item.id).then(() => {
-                    setSwipeOpenId(null);
-                    showToast(`Quité ${item.name}`);
-                  });
+                  const go = () => {
+                    void removeItem(item.id).then(() => {
+                      setSwipeOpenId(null);
+                      showToast(`Quité ${item.name}`);
+                    });
+                  };
+                  if (Platform.OS === 'web') {
+                    if (typeof window === 'undefined' || window.confirm(`¿Quitar ${item.name} del carrito?`)) go();
+                    return;
+                  }
+                  Alert.alert('Quitar producto', `¿Quitar ${item.name} del carrito?`, [
+                    { text: 'Mejor no', style: 'cancel', onPress: () => setSwipeOpenId(null) },
+                    { text: 'Quitar', style: 'destructive', onPress: go },
+                  ]);
                 }}
               >
                 <View style={styles.item}>
@@ -898,7 +928,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                     <Text style={styles.itemMeta} numberOfLines={1}>
                       {formatQty(item.qty, item.unit)}
                       {item.needsReview ? ' · revisar cantidad' : ''}
-                      {item.packQty ? ` · ${item.packQty} ${item.packUnit || 'und'} c/u` : ''} · {meta.label}
+                      {item.packQty ? ` · ${item.packQty} ${item.packUnit || 'unidad'} cada uno` : ''} · {meta.label}
                     </Text>
                   </View>
                   <Text style={[styles.itemAmt, item.amount == null && styles.itemAmtMissing]}>
@@ -1005,7 +1035,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                   style={styles.composerInput}
                   value={draft}
                   onChangeText={setDraft}
-                  placeholder={listening ? 'Te escucho…' : 'Ej: papa 8 mil · Enter'}
+                  placeholder={listening ? 'Te escucho…' : 'Ej: papa 8 mil'}
                   placeholderTextColor={colors.muted}
                   returnKeyType="done"
                   onSubmitEditing={() => void submitDraft()}
@@ -1071,7 +1101,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                 onPress={openComposer}
                 style={({ pressed }) => [styles.addFab, pressed && { transform: [{ scale: 0.96 }] }]}
                 accessibilityRole="button"
-                accessibilityLabel="Agregar ítem"
+                accessibilityLabel="Agregar producto"
               >
                 <Text style={styles.addFabTxt}>+</Text>
               </Pressable>
@@ -1081,7 +1111,17 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       )}
 
       {toast && (
-        <View style={[styles.toast, { top: insets.top + 56 }]}>
+        <View
+          pointerEvents="none"
+          style={[
+            styles.toast,
+            {
+              bottom:
+                floatingDockBottom(insets.bottom) +
+                (trip ? (composerOpen ? 176 : FAB_SIZE + 20) : 12),
+            },
+          ]}
+        >
           <Text style={styles.toastTxt}>{toast}</Text>
         </View>
       )}
@@ -1100,7 +1140,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
         onRemove={(id) => {
           void removeItem(id).then(() => {
             setEditItem(null);
-            showToast('Fuera del carrito');
+            showToast('Lo quité del carrito');
           });
         }}
       />
@@ -1164,9 +1204,9 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   headerBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surface,
@@ -1205,15 +1245,17 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_800ExtraBold',
   },
   heroStats: { flexDirection: 'row', gap: 28, marginTop: 14 },
+  budgetHit: { minHeight: 44, justifyContent: 'center', paddingRight: 8 },
   heroStatLabel: { color: 'rgba(255,255,255,0.65)', fontSize: 11, fontWeight: '600' },
   heroStatValue: { color: '#fff', fontWeight: '700', marginTop: 2, fontFamily: 'Inter_700Bold' },
   heroFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    gap: 8,
     marginTop: 14,
   },
-  heroStatus: { color: 'rgba(255,255,255,0.85)', fontSize: 13 },
+  heroStatus: { color: 'rgba(255,255,255,0.85)', fontSize: 13, flex: 1, lineHeight: 18 },
   pill: {
     backgroundColor: 'rgba(255,255,255,0.18)',
     paddingHorizontal: 10,
@@ -1425,9 +1467,9 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
   },
   composerClose: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(15,23,42,0.06)',
@@ -1489,6 +1531,8 @@ const styles = StyleSheet.create({
   toast: {
     position: 'absolute',
     alignSelf: 'center',
+    left: 24,
+    right: 24,
     backgroundColor: 'rgba(18, 36, 26, 0.92)',
     paddingHorizontal: 16,
     paddingVertical: 10,

@@ -47,7 +47,7 @@ export async function restoreBackupFromText(raw: string) {
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw new Error('Ese JSON no se entiende');
+    throw new Error('Ese archivo no se entiende. Revisa que sea la copia completa.');
   }
   return restoreFromBackupObject(parsed);
 }

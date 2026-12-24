@@ -11,7 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { colors, radius, space, type, card } from '../../../shared/theme';
-import { contentBottomPad } from '../../../shared/BottomNav';
+import { navPillTop } from '../../../shared/BottomNav';
 import {
   getActiveTrip,
   getAiSettings,
@@ -58,13 +58,13 @@ export function RecipesScreen() {
       setRecipes(res.recipes);
       setSource(res.source);
       if (res.notice) showToast(res.notice, res.noticeTone || 'warn');
-      else if (res.recipes.length) showToast('Listo · toca una card y cocina la idea', 'info');
+      else if (res.recipes.length) showToast('Listo. Toca una receta para ver cómo se hace.', 'info');
     } catch (e) {
       const msg = friendlyError(e, 'No salieron recetas esta vez');
       showToast(msg, 'error');
       setInfo({
         title: 'Las recetas se tomaron el día',
-        body: `${msg}\n\nRevisa la red o la IA en Ajustes. Mientras, sigue sumando al carrito — luego lo intentamos otra vez.`,
+        body: `${msg}\n\nRevisa la conexión o la configuración de ayuda automática en Ajustes. Mientras tanto puedes seguir agregando productos al carrito.`,
       });
     } finally {
       setBusy(false);
@@ -72,18 +72,18 @@ export function RecipesScreen() {
   }, [profile, tick, showToast]);
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top + 8 }]}>
+    <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: navPillTop(insets.bottom) }]}>
       <StatusBar style="dark" />
       <Text style={styles.title}>Recetas</Text>
       <Text style={styles.lead}>
-        Ideas para cocinar con lo que vas metiendo al carrito. Toca una card y te
+        Ideas para cocinar con lo que llevas en el carrito. Toca una receta y te
         contamos el paso a paso.
       </Text>
 
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: space.lg,
-          paddingBottom: contentBottomPad(insets.bottom, 24),
+          paddingBottom: 16,
           gap: 12,
         }}
         showsVerticalScrollIndicator={false}
@@ -92,16 +92,15 @@ export function RecipesScreen() {
           <Text style={styles.cardLabel}>Perfil · {meta.chip}</Text>
           <Text style={styles.muted}>
             {items.length
-              ? `${items.length} cosa${items.length === 1 ? '' : 's'} en el carrito · ${formatCop(tripTotal(trip))}`
+              ? `${items.length} producto${items.length === 1 ? '' : 's'} en el carrito · ${formatCop(tripTotal(trip))}`
               : 'Carrito vacío · suma en Mercado y vuelve a cocinar ideas.'}
           </Text>
           {!aiReady(getAiSettings()) ? (
             <Text style={styles.hint}>
-              Sin IA aún: usamos ideas caseras. En Ajustes puedes encender Gemini u Ollama
-              para sorprenderte más.
+              Sin ayuda automática: usamos ideas caseras. En Ajustes puedes activar Gemini u Ollama.
             </Text>
           ) : (
-            <Text style={styles.hint}>IA lista · pide propuestas cuando quieras.</Text>
+            <Text style={styles.hint}>La ayuda automática está lista. Pide ideas cuando quieras.</Text>
           )}
           <Pressable
             disabled={busy || !items.length}
@@ -124,8 +123,8 @@ export function RecipesScreen() {
 
         {source ? (
           <Text style={styles.source}>
-            {source === 'ai' ? 'Con ayuda de la IA' : 'Ideas caseras del carrito'}
-            {recipes.some((r) => r.imageUrl) ? ' · con fotito' : ''}
+            {source === 'ai' ? 'Con ayuda automática' : 'Ideas caseras del carrito'}
+            {recipes.some((r) => r.imageUrl) ? ' · con foto' : ''}
           </Text>
         ) : null}
 

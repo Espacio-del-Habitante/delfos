@@ -35,7 +35,7 @@ const TEMPLATES: Array<{
   imageQuery: string;
 }> = [
   {
-    title: 'Bowl de pollo y verduras',
+    title: 'Tazón de pollo y verduras',
     minutes: 25,
     needAny: ['pollo', 'pechuga', 'espinaca', 'brocoli', 'brocóli'],
     steps: [
@@ -43,17 +43,17 @@ const TEMPLATES: Array<{
       'Calienta una sartén con un chorrito de aceite a fuego medio-alto.',
       'Saltea la pechuga o pollo en trozos 6–8 min hasta dorar; sala al gusto.',
       'Baja el fuego, agrega la verdura y cocina 3–4 min (que quede crujiente).',
-      'Apaga, exprime limón o un toque de pimienta y sirve en bowl caliente.',
+      'Apaga, exprime limón o un toque de pimienta y sirve en un tazón caliente.',
     ],
     profiles: ['fitness'],
-    vibe: 'Proteína sin drama',
+    vibe: 'Proteína fácil',
     emoji: '🥗',
     description:
       'Completo y ligero: proteína magra con verdura rápida. Ideal post-entreno o almuerzo de semana.',
     imageQuery: 'chicken',
   },
   {
-    title: 'Avena overnight',
+    title: 'Avena remojada',
     minutes: 5,
     needAny: ['avena', 'yogur', 'platano', 'plátano', 'banano'],
     steps: [
@@ -75,16 +75,16 @@ const TEMPLATES: Array<{
     minutes: 15,
     needAny: ['nachos', 'queso', 'gaseosa', 'papas'],
     steps: [
-      'Precalienta el horno o air fryer a 180 °C.',
+      'Precalienta el horno o la freidora de aire a 180 °C.',
       'Extiende nachos o papas en una bandeja en una sola capa.',
       'Ralla o desmenuza queso encima; no satures o no crujen.',
       'Hornea 6–8 min hasta que el queso burbujee.',
       'Sirve al centro con algo frío (gaseosa o agua) y comparte de una.',
     ],
     profiles: ['divertido'],
-    vibe: 'Plan peli',
+    vibe: 'Para ver película',
     emoji: '🧀',
-    description: 'Picada express para película o visita improvisada. Crocante, queso y cero drama.',
+    description: 'Picada rápida para película o visita improvisada. Crocante y con queso.',
     imageQuery: 'nachos',
   },
   {
@@ -99,30 +99,30 @@ const TEMPLATES: Array<{
       'Sirve con cucharitas o palillos y listo — sin receta estricta.',
     ],
     profiles: ['divertido'],
-    vibe: 'Chucherías con estilo',
+    vibe: 'Para picar',
     emoji: '🍿',
-    description: 'No es gourmet: es permiso de picar bonito. Perfecta para el mood Divertido.',
+    description: 'Para picar sin complicarte. Va bien con una compra de antojos.',
     imageQuery: 'dessert',
   },
   {
-    title: 'Sopa miso express',
+    title: 'Sopa miso rápida',
     minutes: 12,
     needAny: ['miso', 'alga', 'nori', 'tofu'],
     steps: [
       'Calienta agua (no la dejes hervir a borbotones al final).',
-      'En un bowl disuelve 1–2 cucharadas de miso con un poco del agua caliente.',
+      'En un tazón disuelve 1 o 2 cucharadas de miso con un poco del agua caliente.',
       'Vierte el resto del agua y mezcla hasta homogéneo.',
       'Agrega alga nori en tiras o tofu en cubos; espera 1 minuto.',
       'Sirve ya: el miso pierde aroma si hierve fuerte.',
     ],
     profiles: ['excentrico'],
-    vibe: 'Umami rápido',
+    vibe: 'Caldo rápido',
     emoji: '🍜',
-    description: 'Caldo japonés en minutos. Umami limpio: ideal cuando quieres algo distinto al caldo de sobre.',
+    description: 'Caldo japonés en minutos, cuando quieres algo distinto al caldo de sobre.',
     imageQuery: 'miso',
   },
   {
-    title: 'Hummus con twist',
+    title: 'Hummus con un toque distinto',
     minutes: 15,
     needAny: ['tahini', 'garbanzo', 'sumac', 'limón'],
     steps: [
@@ -133,7 +133,7 @@ const TEMPLATES: Array<{
       'Polvorea sumac (o pimentón) y un hilo de aceite; acompaña con pan o verdura.',
     ],
     profiles: ['excentrico'],
-    vibe: 'Snack poco común',
+    vibe: 'Pasabocas poco común',
     emoji: '🫙',
     description: 'Dip cremoso con ácido y un toque floral del sumac. Para picar distinto al queso crema.',
     imageQuery: 'hummus',
@@ -233,8 +233,8 @@ export function recipesFromCart(
 }
 
 function shopProfileBlurb(id: ShopProfileId) {
-  if (id === 'divertido') return 'Con lo que compraste, modo chill';
-  if (id === 'excentrico') return 'Con un twist raro';
+  if (id === 'divertido') return 'Con lo que compraste, para picar algo';
+  if (id === 'excentrico') return 'Con un toque distinto';
   return 'Balanceado y práctico';
 }
 

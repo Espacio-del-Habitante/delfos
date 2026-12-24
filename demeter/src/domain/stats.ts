@@ -13,14 +13,14 @@ export type TripLike = {
   voided?: boolean;
 };
 
-/** Gadgets de Estadísticas — el usuario elige cuáles mostrar. */
+/** Bloques que la persona elige ver en Números. */
 export const STATS_WIDGETS = [
-  { id: 'donut', label: 'Donut categorías', blurb: 'En qué se te va la plata' },
-  { id: 'bars', label: 'Barras categorías', blurb: 'Quién gana: proteína, harinas…' },
-  { id: 'trend', label: 'Gasto mensual', blurb: 'La curva de tus mercados' },
-  { id: 'ideal', label: 'Mercado ideal', blurb: 'Tu ritmo mensual estimado' },
-  { id: 'prices', label: 'Precios que cambian', blurb: 'Si subió o bajó vs la vez pasada' },
-  { id: 'share', label: 'Card para redes', blurb: 'Presume tus top 2 categorías' },
+  { id: 'donut', label: '¿En qué gastaste?', blurb: 'Reparto de tu plata por categoría' },
+  { id: 'bars', label: 'Gasto por categoría', blurb: 'Cuánto se fue en carnes, lácteos y demás' },
+  { id: 'trend', label: 'Gasto mensual', blurb: 'Cómo cambió tu gasto mes a mes' },
+  { id: 'ideal', label: 'Tu mercado habitual', blurb: 'Lo que sueles comprar en un mes' },
+  { id: 'prices', label: 'Cambios de precio', blurb: 'Si subió o bajó respecto a la compra anterior' },
+  { id: 'share', label: 'Resumen para compartir', blurb: 'Tus dos categorías con más gasto' },
 ] as const;
 
 export type StatsWidgetId = (typeof STATS_WIDGETS)[number]['id'];

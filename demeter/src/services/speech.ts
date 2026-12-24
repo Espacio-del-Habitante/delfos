@@ -25,8 +25,8 @@ export async function startListening(lang = 'es-CO') {
   if (!speechAvailable()) {
     throw new Error(
       Platform.OS === 'web'
-        ? 'Este navegador no dicta · escribe aquí'
-        : 'Este teléfono no dicta · escribe aquí',
+        ? 'Este navegador no puede dictar. Escríbelo aquí.'
+        : 'Este teléfono no puede dictar. Escríbelo aquí.',
     );
   }
   ExpoSpeechRecognitionModule.start({

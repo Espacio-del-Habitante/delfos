@@ -1,6 +1,6 @@
 # Reporte de pruebas MercApp
 
-Comando: `cd demeter && npm run check` → pasó, incluido `tsc --noEmit` y `store.integration.check.mjs`.
+Comando: `cd demeter && npm run check` → pasó, incluido `tsc --noEmit` y `store.integration.check.mjs`. La misma orden volvió a pasar en la fase de experiencia de uso.
 Build web: `npx expo export --platform web` → pasó.
 UI: `http://127.0.0.1:8081`, viewport 390×844.
 
@@ -54,4 +54,26 @@ QA independiente y review de código reevaluaron los bloqueantes posteriores. Lo
 - TC-06 del archivo original sigue bloqueado.
 - TC-18 quedó parcial en UI.
 - No hay dispositivo nativo en esta VM.
-- La barra inferior sigue tapando la última tarjeta en viewport angosto.
+- En la estabilización, la barra inferior tapaba la última tarjeta. En la fase de experiencia se dejó espacio inferior; al desplazar hasta el final, la última tarjeta de Números queda visible.
+
+## Fase de experiencia de uso
+
+`npm run check` volvió a pasar después de los cambios de lenguaje y usabilidad.
+
+Los 11 escenarios de `UX_AUDIT.md` se recorrieron con una simulación automática en web, viewport 390×844. No hubo usuarios humanos. Resultado: `docs/ux-audit/despues/usability.json`.
+
+| ID | Escenario | Estado |
+|---|---|---|
+| UX-01 | Registrar un mercado sin instrucciones | Aprobado en simulación |
+| UX-02 | Diez productos seguidos | Aprobado en simulación |
+| UX-03 | Producto por peso | Aprobado en simulación |
+| UX-04 | Corregir cantidad | Aprobado en simulación |
+| UX-05 | Ver dinero restante | Aprobado en simulación |
+| UX-06 | Pasarse del presupuesto | Aprobado en simulación |
+| UX-07 | Eliminar producto con confirmación | Aprobado en simulación |
+| UX-08 | Finalizar compra | Aprobado en simulación |
+| UX-09 | Consultar compra anterior | Aprobado en simulación |
+| UX-10 | Leer estadísticas del mes | Aprobado en simulación |
+| UX-11 | Volver a comprar | Aprobado en simulación |
+
+Definition of Done: una función no se da por terminada solo porque funciona. También debe entenderse y poder usarse, según `UX_AUDIT.md`.

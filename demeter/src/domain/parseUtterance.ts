@@ -193,7 +193,7 @@ function stripName(text: string, qtyRaw: string, moneyRaws: string[]) {
   for (const raw of moneyRaws) t = t.replace(raw, ' ');
   t = t
     .replace(
-      /\b(compre|compra|llevo|llevar|anade|agrega|suma|sumale|quiero|voy|lo|me|mejor|cambia|cambiar|reduce|reducir|quita|quitar|borra|borrar|elimina|eliminar|deja|deje|dejame|solamente|solo|eran|era|no|otra|otro|igual|anterior|costo|equivoque|descuento|tiene|marca|de|del|la|el|los|las|un|una|unos|unas|por|en|total|cada|uno|a|y|medio|media|kilo|kilos|libra|libras|ml|dos|tres|cuatro|cinco|seis|cubeta|cubetas|bolsa|bolsas|paquete|paquetes|botella|botellas)\b/g,
+      /\b(compre|compra|llevo|llevar|anade|agrega|suma|sumale|quiero|voy|lo|me|mejor|cambia|cambiar|reduce|reducir|quita|quitar|borra|borrar|elimina|eliminar|deja|deje|dejame|solamente|solo|eran|era|no|otra|otro|vez|igual|anterior|costo|equivoque|descuento|tiene|marca|de|del|la|el|los|las|un|una|unos|unas|por|en|total|cada|uno|a|y|medio|media|kilo|kilos|libra|libras|ml|dos|tres|cuatro|cinco|seis|cubeta|cubetas|bolsa|bolsas|paquete|paquetes|botella|botellas)\b/g,
       ' ',
     )
     .replace(/\b\d+(?:\.\d+)?\b/g, ' ')
@@ -209,7 +209,7 @@ function intentOf(text: string) {
   if (/\b(sincroniza|sincronizar|manda a delfos|enviar a delfos)\b/.test(text)) {
     return 'sync' as const;
   }
-  if (/\b(agrega otra|suma otra|otra leche|otra igual)\b/.test(text)) {
+  if (/\b(otra vez|agrega otra|suma otra|otra leche|otra igual)\b/.test(text)) {
     return 'repeat' as const;
   }
   if (

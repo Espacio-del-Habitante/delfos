@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import { BarChart, LineChart, PieChart } from 'react-native-gifted-charts';
 import { colors, radius, space, type } from '../../../shared/theme';
-import { formatCop } from '../../../shared/format';
+import { formatCop, formatPct } from '../../../shared/format';
 import { CHART_PALETTE } from '../../../domain/stats';
 
 type Bar = {
@@ -13,6 +13,10 @@ type Bar = {
   pct: number;
 };
 type MonthPoint = { key: string; label: string; value: number };
+
+function milesLabel(amount: number) {
+  return `${Math.round(amount / 1000).toLocaleString('es-CO')} mil`;
+}
 
 function ChartCard({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -26,19 +30,19 @@ function ChartCard({ title, children }: { title: string; children: ReactNode }) 
 export function DonutCategories({ bars }: { bars: Bar[] }) {
   if (!bars.length) {
     return (
-      <ChartCard title="Donut · categorías">
-        <Text style={styles.muted}>Cierra compras con precios y aquí sale el reparto.</Text>
+      <ChartCard title="¿En qué gastaste?">
+        <Text style={styles.muted}>Cuando cierres compras con precios, aquí verás en qué se fue la plata.</Text>
       </ChartCard>
     );
   }
   const data = bars.map((b, i) => ({
     value: b.amount,
     color: CHART_PALETTE[i % CHART_PALETTE.length],
-    text: `${b.pct}%`,
+    text: formatPct(b.pct),
   }));
   const total = bars.reduce((s, b) => s + b.amount, 0);
   return (
-    <ChartCard title="Donut · categorías">
+    <ChartCard title="¿En qué gastaste?">
       <View style={styles.donutRow}>
         <PieChart
           data={data}
@@ -48,7 +52,7 @@ export function DonutCategories({ bars }: { bars: Bar[] }) {
           innerCircleColor={colors.surface}
           centerLabelComponent={() => (
             <View style={styles.centerLabel}>
-              <Text style={styles.centerSmall}>Detalle</Text>
+              <Text style={styles.centerSmall}>Total</Text>
               <Text style={styles.centerAmt} numberOfLines={1}>
                 {formatCop(total).replace(' COP', '')}
               </Text>
@@ -64,7 +68,7 @@ export function DonutCategories({ bars }: { bars: Bar[] }) {
               <Text style={styles.legendTxt} numberOfLines={1}>
                 {b.label}
               </Text>
-              <Text style={styles.legendAmt}>{b.pct}%</Text>
+              <Text style={styles.legendAmt}>{formatPct(b.pct)}</Text>
             </View>
           ))}
         </View>
@@ -77,22 +81,22 @@ export function BarsCategories({ bars }: { bars: Bar[] }) {
   const { width } = useWindowDimensions();
   if (!bars.length) {
     return (
-      <ChartCard title="Barras · categorías">
-        <Text style={styles.muted}>Cuando cierres compras con precios, aquí salen las barras.</Text>
+      <ChartCard title="Gasto por categoría">
+        <Text style={styles.muted}>Cuando cierres compras con precios, aquí verás el gasto por categoría.</Text>
       </ChartCard>
     );
   }
   const chartW = Math.min(width - 72, 340);
   const data = bars.map((b, i) => ({
     value: b.amount,
-    label: b.label.slice(0, 3),
+    label: b.emoji,
     frontColor: CHART_PALETTE[i % CHART_PALETTE.length],
     topLabelComponent: () => (
-      <Text style={styles.barTop}>{Math.round(b.amount / 1000)}k</Text>
+      <Text style={styles.barTop}>{milesLabel(b.amount)}</Text>
     ),
   }));
   return (
-    <ChartCard title="Barras · categorías">
+    <ChartCard title="Gasto por categoría">
       <BarChart
         data={data}
         width={chartW}
@@ -126,7 +130,7 @@ export function TrendMonthly({ series }: { series: MonthPoint[] }) {
     return (
       <ChartCard title="Gasto mensual">
         <Text style={styles.muted}>
-          Con 2 meses de compras te armamos la curva.
+          Con compras de 2 meses te mostramos cómo va tu gasto.
         </Text>
       </ChartCard>
     );
@@ -135,7 +139,7 @@ export function TrendMonthly({ series }: { series: MonthPoint[] }) {
   const data = series.map((p) => ({
     value: p.value,
     label: p.label,
-    dataPointText: `${Math.round(p.value / 1000)}k`,
+    dataPointText: milesLabel(p.value),
   }));
   return (
     <ChartCard title="Gasto mensual">

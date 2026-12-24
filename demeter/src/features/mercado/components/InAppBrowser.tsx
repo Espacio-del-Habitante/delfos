@@ -99,7 +99,7 @@ export function InAppBrowser({
           {photoDataUrl ? (
             <View style={styles.photoBlock}>
               <Image source={{ uri: photoDataUrl }} style={styles.photo} />
-              <Text style={styles.photoHint}>Tu foto · precios afuera</Text>
+              <Text style={styles.photoHint}>Tu foto · precios en otras tiendas</Text>
             </View>
           ) : null}
 
@@ -112,7 +112,7 @@ export function InAppBrowser({
 
           {!loading && hits.length > 0 ? (
             <Text style={styles.sourceHint}>
-              {organizedBy === 'ai' ? 'Tu IA armó la lista' : 'Lo que encontramos en la web'}
+              {organizedBy === 'ai' ? 'La ayuda automática armó la lista' : 'Lo que encontramos en la web'}
             </Text>
           ) : null}
 

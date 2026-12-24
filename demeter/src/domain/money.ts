@@ -30,6 +30,5 @@ export function budgetUsage(spent: number, budget: number) {
 
 export function formatUsedPct(usedPct: number) {
   if (!Number.isFinite(usedPct)) return '0';
-  const rounded = Math.round(usedPct * 1000) / 1000;
-  return String(rounded).replace('.', ',');
+  return String(Math.round(usedPct));
 }

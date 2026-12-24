@@ -1,6 +1,6 @@
 import { Modal, View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
 import { colors, radius, space, type } from '../../../shared/theme';
-import { formatCop } from '../../../shared/format';
+import { formatCop, formatPct } from '../../../shared/format';
 import { categoryMeta } from '../../../domain/categories';
 import type { ShareBlurb } from '../../../domain/stats';
 
@@ -52,7 +52,7 @@ export function TripStatsSheet({ visible, onClose, bars, blurb, catalog }: Props
                 <View style={styles.head}>
                   <Text style={styles.label}>{b.label}</Text>
                   <Text style={styles.amt}>
-                    {formatCop(b.amount)} · {b.pct}%
+                    {formatCop(b.amount)} · {formatPct(b.pct)}
                   </Text>
                 </View>
                 <View style={styles.track}>

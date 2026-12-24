@@ -13,6 +13,9 @@ assert.equal(qtyUnit.item.unit, 'lb');
 assert.equal(qtyUnit.item.amount, 12000);
 
 assert.equal(parseUtterance('quita el arroz').intent, 'remove');
+const again = parseUtterance('otra vez papa');
+assert.equal(again.intent, 'repeat');
+assert.equal(again.item.name, 'papa');
 assert.equal(parseUtterance('ya pague').intent, 'checkout');
 assert.equal(findItemMatches([{ id: '1', name: 'arroz diana' }], 'arroz').length, 1);
 

@@ -19,8 +19,8 @@ export function WidgetPicker({ selected, onChange }: Props) {
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.title}>Tus gadgets</Text>
-      <Text style={styles.sub}>Enciende solo lo que te importa ver.</Text>
+      <Text style={styles.title}>Qué quieres ver</Text>
+      <Text style={styles.sub}>Deja prendido solo lo que te sirve.</Text>
       <View style={styles.grid}>
         {STATS_WIDGETS.map((w) => {
           const on = selected.includes(w.id);
