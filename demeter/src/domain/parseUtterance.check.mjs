@@ -1,25 +1,19 @@
-/**
- * Smoke check without Metro: transpile-free mirror of the critical money/qty rules.
- * Full parser lives in parseUtterance.ts — keep these cases in sync when changing it.
- */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { parseUtterance, findItemMatches } from './parseUtterance.ts';
 
-const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'parseUtterance.ts'), 'utf8');
-assert.match(src, /amount === qtyNum \* 1000/);
-assert.match(src, /intentOf/);
-assert.match(src, /findItemMatches/);
+const papa = parseUtterance('papa 8 mil');
+assert.equal(papa.intent, 'add');
+assert.equal(papa.item.name, 'papa');
+assert.equal(papa.item.qty, 1);
+assert.equal(papa.item.amount, 8000);
 
-// Lightweight inline reimplementation of the mil-vs-qty guard for runnable assert.
-function moneyVsQty(qtyNum, amount, hasUnit) {
-  if (amount == null || hasUnit) return { qty: qtyNum, amount };
-  if (qtyNum === amount || amount === qtyNum * 1000) return { qty: 1, amount };
-  return { qty: qtyNum, amount };
-}
-assert.deepEqual(moneyVsQty(8000, 8000, false), { qty: 1, amount: 8000 });
-assert.deepEqual(moneyVsQty(3, 3000, false), { qty: 1, amount: 3000 });
-assert.deepEqual(moneyVsQty(3, 3000, true), { qty: 3, amount: 3000 });
+const qtyUnit = parseUtterance('3 libras de papa 12000');
+assert.equal(qtyUnit.item.qty, 3);
+assert.equal(qtyUnit.item.unit, 'lb');
+assert.equal(qtyUnit.item.amount, 12000);
+
+assert.equal(parseUtterance('quita el arroz').intent, 'remove');
+assert.equal(parseUtterance('ya pague').intent, 'checkout');
+assert.equal(findItemMatches([{ id: '1', name: 'arroz diana' }], 'arroz').length, 1);
 
 console.log('parseUtterance check ok');

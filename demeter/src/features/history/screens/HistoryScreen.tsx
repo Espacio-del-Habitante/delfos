@@ -14,7 +14,7 @@ import { StatusBar } from 'expo-status-bar';
 import { colors, radius, space, card, type, field } from '../../../shared/theme';
 import { formatCop, formatQty } from '../../../shared/format';
 import { categoryMeta } from '../../../domain/categories';
-import { categoryBreakdown, tripLineTotal } from '../../../domain/stats';
+import { categoryBreakdown, tripLineTotal, tripReconcile } from '../../../domain/stats';
 import {
   initStore,
   subscribe,
@@ -22,6 +22,7 @@ import {
   startTrip,
   getState,
   getCustomCategories,
+  setTripFlags,
   type Trip,
 } from '../../../services/store';
 import { pendingSyncTrips, syncAllPendingToDelfos } from '../../../services/syncDelfos';
@@ -180,6 +181,14 @@ export function HistoryScreen({ onNewTrip }: Props) {
   );
 }
 
+function tripStatusLabel(t: Trip) {
+  if (t.voided) return 'anulada';
+  if (t.excludeFromStats) return 'prueba';
+  if (t.status === 'closed') return 'cerrada';
+  if (t.status === 'checkout') return 'por cerrar';
+  return 'abierta';
+}
+
 function tripTotalDisplay(t: Trip) {
   return Number(t.receipt?.ticketTotal) || tripLineTotal(t);
 }
@@ -210,7 +219,7 @@ function TripCard({ trip: t, onPress }: { trip: Trip; onPress: () => void }) {
       </View>
       <Text style={styles.amount}>{formatCop(total)}</Text>
       <Text style={styles.meta}>
-        {t.items.length} ítems · {t.status}
+        {t.items.length} ítems · {tripStatusLabel(t)}
         {featureEnabled('delfosSync')
           ? t.sync?.ok
             ? ' · sync ✓'
@@ -284,11 +293,28 @@ function TripDetail({
         <Text style={styles.detailHeroAmt}>{formatCop(total)}</Text>
         {hasTicket && ticket !== cart && (
           <Text style={styles.muted}>
-            Factura {formatCop(ticket)} · carrito {formatCop(cart)}
+            Factura {formatCop(ticket)} · detallado {formatCop(cart)} · sin conciliar{' '}
+            {formatCop(tripReconcile(t).gap)}
           </Text>
         )}
+        <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }}>
+          <Pressable
+            onPress={() => void setTripFlags(t.id, { excludeFromStats: !t.excludeFromStats })}
+            accessibilityRole="button"
+            accessibilityLabel="Marcar compra de prueba"
+          >
+            <Text style={styles.muted}>{t.excludeFromStats ? 'Quitar marca de prueba' : 'Marcar como prueba'}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => void setTripFlags(t.id, { voided: !t.voided })}
+            accessibilityRole="button"
+            accessibilityLabel="Anular compra"
+          >
+            <Text style={styles.muted}>{t.voided ? 'Reactivar compra' : 'Anular compra'}</Text>
+          </Pressable>
+        </View>
         <Text style={styles.muted}>
-          {t.items.length} ítems · {t.status}
+          {t.items.length} ítems · {tripStatusLabel(t)}
           {featureEnabled('delfosSync')
           ? t.sync?.ok
             ? ' · sync ✓'

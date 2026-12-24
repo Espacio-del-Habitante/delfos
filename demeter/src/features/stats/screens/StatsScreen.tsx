@@ -13,16 +13,21 @@ import {
   shareBlurb,
   idealMonthlyMarket,
   monthlySpendSeries,
+  monthlySpendSummary,
+  monthOverMonth,
+  unreconciledTotal,
   type StatsWidgetId,
 } from '../../../domain/stats';
+import { monthKeyBogota } from '../../../domain/dates';
 import {
   initStore,
   subscribe,
-  listClosedTrips,
+  listStatsTrips,
   getProducts,
   getStatsWidgets,
   setStatsWidgets,
   getCustomCategories,
+  getState,
 } from '../../../services/store';
 import { mergeCategories } from '../../../domain/categories';
 import { TourTarget } from '@wrack/react-native-tour-guide';
@@ -74,11 +79,24 @@ export function StatsScreen() {
 
   const data = useMemo(() => {
     void tick;
-    const trips = listClosedTrips();
-    const products = getProducts();
+    const trips = listStatsTrips();
+    const allowedTrips = new Set(trips.map((t) => t.id));
+    const products = Object.fromEntries(
+      Object.entries(getProducts()).map(([key, product]) => [
+        key,
+        {
+          ...product,
+          priceHistory: (product.priceHistory || []).filter(
+            (point) => !point.tripId || allowedTrips.has(point.tripId),
+          ),
+        },
+      ]),
+    );
     const catalog = mergeCategories(getCustomCategories());
     const catTotals = aggregateCategories(trips);
     const ideal = idealMonthlyMarket(products);
+    const monthKey = monthKeyBogota(new Date()) || '';
+    const monthlyBudget = Number(getState().settings.monthlyBudget) || 0;
     return {
       trips,
       yearTotal: spentTotal(trips),
@@ -87,6 +105,9 @@ export function StatsScreen() {
       blurb: shareBlurb(catTotals),
       ideal,
       months: monthlySpendSeries(trips),
+      month: monthlySpendSummary(trips, monthlyBudget, monthKey),
+      mom: monthOverMonth(trips, monthKey),
+      gap: unreconciledTotal(trips),
       catalog,
     };
   }, [tick, ready]);
@@ -151,7 +172,9 @@ export function StatsScreen() {
             </Text>
             {data.ideal.items.length === 0 ? (
               <Text style={[styles.muted, { marginTop: 8 }]}>
-                Repite compras unos meses y armamos tu canasta ideal.
+                {data.ideal.monthsSampled < 3
+                  ? `Hacen falta al menos 3 meses con compras. Ahora hay ${data.ideal.monthsSampled}.`
+                  : 'Repite compras unos meses y armamos tu canasta ideal.'}
               </Text>
             ) : (
               <>
@@ -195,9 +218,9 @@ export function StatsScreen() {
                   p.delta == null
                     ? 'sin comparación aún'
                     : p.delta > 0
-                      ? `subió ${formatCop(p.delta)} / und`
+                      ? `subió ${formatCop(p.delta)} / ${p.unit}${p.deltaPct != null ? ` · ${p.deltaPct}%` : ''}`
                       : p.delta < 0
-                        ? `bajó ${formatCop(-p.delta)} / und`
+                        ? `bajó ${formatCop(-p.delta)} / ${p.unit}${p.deltaPct != null ? ` · ${p.deltaPct}%` : ''}`
                         : 'igualito';
                 return (
                   <View key={p.name} style={styles.sparkRow}>
@@ -251,6 +274,37 @@ export function StatsScreen() {
             {editGadgets && (
               <WidgetPicker selected={widgets} onChange={onWidgetsChange} />
             )}
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Este mes</Text>
+              <Text style={styles.amount}>{formatCop(data.month.paid)}</Text>
+              <Text style={styles.muted}>
+                {data.month.purchases} compra{data.month.purchases === 1 ? '' : 's'} cerrada
+                {data.month.purchases === 1 ? '' : 's'}
+                {data.month.incomplete ? ' · mes en curso' : ' · mes completo'}
+              </Text>
+              {data.month.budget > 0 ? (
+                <Text style={styles.muted}>
+                  Presupuesto mensual {formatCop(data.month.budget)} ·{' '}
+                  {data.month.available >= 0
+                    ? `disponible ${formatCop(data.month.available)}`
+                    : `excedido ${formatCop(-data.month.available)}`}
+                </Text>
+              ) : (
+                <Text style={styles.muted}>Pon un presupuesto mensual en Ajustes.</Text>
+              )}
+              {data.gap !== 0 ? (
+                <Text style={styles.muted}>
+                  Diferencia sin conciliar {formatCop(data.gap)} · no se reparte entre categorías.
+                </Text>
+              ) : null}
+              {data.mom?.pct != null ? (
+                <Text style={styles.muted}>
+                  Vs mes anterior {data.mom.diff >= 0 ? '+' : ''}
+                  {formatCop(data.mom.diff)} · {data.mom.pct}%
+                  {data.mom.comparable ? '' : ' · el mes actual aún no cierra'}
+                </Text>
+              ) : null}
+            </View>
             {widgets.map((id) => renderWidget(id))}
           </>
         )}

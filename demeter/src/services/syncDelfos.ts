@@ -6,6 +6,7 @@ import {
   type Trip,
 } from './store';
 import { featureEnabled } from '../shared/featureFlags';
+import { bogotaDateOnly } from '../domain/dates';
 
 /**
  * Sync a closed trip as one Delfos expense.
@@ -35,7 +36,7 @@ export async function syncTripToDelfos(trip: Trip, settings: AppSettings) {
     category: 'Mercado',
     payment_method: 'other',
     account_id: settings.delfosAccountId || null,
-    date: (trip.closedAt || trip.createdAt || new Date().toISOString()).slice(0, 10),
+    date: bogotaDateOnly(trip.closedAt || trip.createdAt || new Date()) || new Date().toISOString().slice(0, 10),
   };
 
   const res = await fetch(`${base}/api/expenses`, {

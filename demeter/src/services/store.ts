@@ -13,18 +13,30 @@ import {
   stripAiKeyFromSettings,
   writeAiApiKey,
 } from './secureSecrets';
+import { roundCop } from '../domain/money';
+import { monthKeyBogota } from '../domain/dates';
+import { suggestMassCoerce } from '../domain/units';
 
 const KEY = 'demeter_mercado_v1';
 
 export type CartItem = {
   id: string;
   name: string;
+  /** Cantidad de unidades de venta (cubetas, kg, und). */
   qty: number;
   unit: string;
+  /** Total de línea en COP enteros. */
   amount: number | null;
   category: string;
   photoDataUrl?: string | null;
   createdAt: string;
+  /** Precio por unidad de venta, si se conoce. */
+  unitPrice?: number | null;
+  /** Contenido de cada presentación (30 huevos, 5 kg). */
+  packQty?: number | null;
+  packUnit?: string | null;
+  /** Cantidad ambigua (p. ej. 1530 kg) pendiente de revisión. */
+  needsReview?: boolean;
 };
 
 export type Trip = {
@@ -37,17 +49,32 @@ export type Trip = {
   items: CartItem[];
   receipt: { photoDataUrl?: string | null; ticketTotal?: number | null; notes?: string } | null;
   sync: { at: string; ok: boolean; error?: string } | null;
+  /** Compra de prueba: visible en historial, fuera de estadísticas. */
+  excludeFromStats?: boolean;
+  /** Anulada: se conserva, no suma gasto. */
+  voided?: boolean;
 };
 
 type Product = {
   name: string;
   category: string;
   photos: string[];
-  priceHistory: Array<{ date: string; unitPrice: number; qty: number; unit: string; amount: number | null; tripId: string | null }>;
+  priceHistory: Array<{
+    date: string;
+    unitPrice: number;
+    qty: number;
+    unit: string;
+    amount: number | null;
+    tripId: string | null;
+    packQty?: number | null;
+    packUnit?: string | null;
+  }>;
 };
 
 export type AppSettings = {
   budgetDefault: number;
+  /** Presupuesto del mes, distinto del tope de una compra. */
+  monthlyBudget?: number;
   currency: string;
   ai: AiSettings;
   /** Base URL de Delfos para sync de gasto (ej. https://host:5000) */
@@ -71,6 +98,7 @@ type State = {
 const DEFAULT: State = {
   settings: {
     budgetDefault: 200000,
+    monthlyBudget: 0,
     currency: 'COP',
     ai: { ...DEFAULT_AI },
     delfosApiBase: '',
@@ -86,6 +114,9 @@ const DEFAULT: State = {
 
 let cache: State = structuredClone(DEFAULT);
 let hydrated = false;
+let hydrateFailed = false;
+let persistChain: Promise<void> = Promise.resolve();
+let closingTrip = false;
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -104,17 +135,25 @@ export function nameKey(name: string) {
     .toLowerCase()
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
 async function persist() {
-  // Nunca persistir api_key en AsyncStorage / backups JSON.
-  const safe = {
-    ...cache,
-    settings: stripAiKeyFromSettings(cache.settings),
-  };
-  await AsyncStorage.setItem(KEY, JSON.stringify(safe));
-  emit();
+  if (hydrateFailed) {
+    throw new Error('No pudimos leer tus datos guardados · no los reemplazamos');
+  }
+  const run = persistChain.then(async () => {
+    // Nunca persistir api_key en AsyncStorage / backups JSON.
+    const safe = {
+      ...cache,
+      settings: stripAiKeyFromSettings(cache.settings),
+    };
+    await AsyncStorage.setItem(KEY, JSON.stringify(safe));
+    emit();
+  });
+  persistChain = run.catch(() => {});
+  await run;
 }
 
 export async function initStore() {
@@ -145,7 +184,11 @@ export async function initStore() {
       };
     }
   } catch {
+    hydrateFailed = true;
     cache = structuredClone(DEFAULT);
+    hydrated = false;
+    emit();
+    throw new Error('No pudimos leer tus datos guardados · no los reemplazamos');
   }
 
   // Migrar key vieja (AsyncStorage) → SecureStore / Keystore.
@@ -158,6 +201,7 @@ export async function initStore() {
   cache.settings.ai = { ...DEFAULT_AI, ...cache.settings.ai, api_key: secure || '' };
   if (legacy) await persist();
 
+  hydrateFailed = false;
   hydrated = true;
   emit();
   return cache;
@@ -239,6 +283,9 @@ export async function restoreFromBackupObject(raw: unknown) {
   if (payload.app && payload.app !== 'mercapp') {
     throw new Error('Ese archivo no parece un backup de MercApp');
   }
+  if (state.trips != null && !Array.isArray(state.trips)) {
+    throw new Error('Ese backup trae mercados inválidos');
+  }
 
   const settingsIn = (state.settings || {}) as Partial<AppSettings>;
   const importedKey = String(settingsIn.ai?.api_key || '').trim();
@@ -271,6 +318,7 @@ export async function restoreFromBackupObject(raw: unknown) {
     cache.settings.ai.api_key = await readAiApiKey();
   }
   hydrated = true;
+  hydrateFailed = false;
   await persist();
   return cache;
 }
@@ -333,6 +381,11 @@ export function listClosedTrips() {
   return listTrips().filter((t) => t.status === 'closed');
 }
 
+/** Cerrados que sí cuentan como gasto real. */
+export function listStatsTrips() {
+  return listClosedTrips().filter((t) => !t.voided && !t.excludeFromStats);
+}
+
 export async function updateAiSettings(patch: Partial<AiSettings>) {
   const next = { ...getAiSettings(), ...patch };
   if ('api_key' in patch) {
@@ -392,13 +445,16 @@ function rememberProduct(item: CartItem, tripId: string) {
   const unitPrice =
     item.amount != null && item.qty ? Number(item.amount) / Number(item.qty) : null;
   const prev = cache.products[key]!;
+  if (prev.priceHistory.some((h) => h.tripId === tripId)) return;
   prev.priceHistory.push({
     date: todayIso(),
-    unitPrice: unitPrice != null && Number.isFinite(unitPrice) ? unitPrice : 0,
+    unitPrice: unitPrice != null && Number.isFinite(unitPrice) ? roundCop(unitPrice) : 0,
     qty: item.qty,
     unit: item.unit,
     amount: item.amount,
     tripId,
+    packQty: item.packQty ?? null,
+    packUnit: item.packUnit ?? null,
   });
   // ponytail: last 40 points
   if (prev.priceHistory.length > 40) prev.priceHistory = prev.priceHistory.slice(-40);
@@ -411,7 +467,7 @@ function historyFromClosed(
   return (hist || []).filter((h) => {
     if (!h.tripId) return false;
     const t = cache.trips.find((x) => x.id === h.tripId);
-    return t?.status === 'closed';
+    return t?.status === 'closed' && !t.voided && !t.excludeFromStats;
   });
 }
 
@@ -422,19 +478,25 @@ export async function addItem(item: Omit<CartItem, 'id' | 'createdAt'> & { id?: 
   if (!name) throw new Error('Ponle un nombre');
   const qty = Number(item.qty);
   if (!Number.isFinite(qty) || qty <= 0) throw new Error('Esa cantidad no cuadra');
-  const amount = item.amount == null ? null : Number(item.amount);
+  const amount = item.amount == null ? null : roundCop(Number(item.amount));
   if (amount != null && (!Number.isFinite(amount) || amount < 0)) {
     throw new Error('Ese precio no cuadra');
   }
+  const unit = item.unit || 'und';
+  const mass = suggestMassCoerce(qty, unit);
   const row: CartItem = {
     id: uid('item'),
     name,
     qty,
-    unit: item.unit || 'und',
+    unit,
     amount,
     category: item.category || 'otros',
     photoDataUrl: item.photoDataUrl || null,
     createdAt: todayIso(),
+    unitPrice: item.unitPrice ?? (amount != null && qty ? roundCop(amount / qty) : null),
+    packQty: item.packQty ?? null,
+    packUnit: item.packUnit ?? null,
+    needsReview: Boolean(mass),
   };
   trip.items.push(row);
   touchProductMeta(row);
@@ -459,11 +521,13 @@ export async function updateItem(itemId: string, patch: Partial<CartItem>) {
     patch = { ...patch, qty };
   }
   if (patch.amount !== undefined && patch.amount != null) {
-    const amount = Number(patch.amount);
+    const amount = roundCop(Number(patch.amount));
     if (!Number.isFinite(amount) || amount < 0) throw new Error('Ese precio no cuadra');
     patch = { ...patch, amount };
   }
   Object.assign(row, patch);
+  if (row.amount != null && row.qty) row.unitPrice = roundCop(row.amount / row.qty);
+  row.needsReview = Boolean(suggestMassCoerce(row.qty, row.unit));
   touchProductMeta(row);
   await persist();
   return { trip, item: row };
@@ -480,6 +544,13 @@ export async function removeItem(itemId: string) {
 
 export function tripTotal(trip: Trip | null) {
   return (trip?.items || []).reduce((s, i) => s + (Number(i.amount) || 0), 0);
+}
+
+export function tripReconcile(trip: Trip | null) {
+  const cart = tripTotal(trip);
+  const ticketN = Number(trip?.receipt?.ticketTotal);
+  const ticket = Number.isFinite(ticketN) && ticketN > 0 ? ticketN : null;
+  return { cart, ticket, paid: ticket ?? cart, gap: ticket == null ? 0 : ticket - cart };
 }
 
 /** Cerrar solo tiene sentido con al menos un ítem. */
@@ -524,15 +595,43 @@ export async function markSynced(
 }
 
 export async function closeTrip() {
+  if (closingTrip) throw new Error('Ese mercado ya se está cerrando');
   const trip = getActiveTrip();
   if (!trip) throw new Error('Abre un mercado primero');
-  if (trip.status === 'closed') throw new Error('Ese mercado ya cerró');
+  if (trip.status === 'closed') return trip;
   if (!trip.items.length) throw new Error('El carrito está vacío · suma algo primero');
-  // Commit hábitos solo al cerrar (Repetir = mercados cerrados).
-  for (const item of trip.items) rememberProduct(item, trip.id);
-  trip.status = 'closed';
-  trip.closedAt = todayIso();
-  cache.activeTripId = null;
+  closingTrip = true;
+  try {
+    // Commit hábitos solo al cerrar (Repetir = mercados cerrados).
+    for (const item of trip.items) rememberProduct(item, trip.id);
+    trip.status = 'closed';
+    trip.closedAt = todayIso();
+    cache.activeTripId = null;
+    await persist();
+    return trip;
+  } finally {
+    closingTrip = false;
+  }
+}
+
+export async function setTripFlags(
+  tripId: string,
+  flags: { excludeFromStats?: boolean; voided?: boolean },
+) {
+  const trip = cache.trips.find((t) => t.id === tripId);
+  if (!trip) throw new Error('Ese mercado no está');
+  if (flags.excludeFromStats != null) trip.excludeFromStats = Boolean(flags.excludeFromStats);
+  if (flags.voided != null) trip.voided = Boolean(flags.voided);
+  await persist();
+  return trip;
+}
+
+export async function updateActiveTripBudget(budget: number) {
+  const trip = getActiveTrip();
+  if (!trip || trip.status === 'closed') throw new Error('Abre un mercado primero');
+  const n = roundCop(Number(budget));
+  if (!Number.isFinite(n) || n < 0) throw new Error('Ese presupuesto no cuadra');
+  trip.budget = n;
   await persist();
   return trip;
 }
@@ -574,11 +673,12 @@ export function lastPriceFor(name: string) {
 }
 
 function isLastCalendarMonth(iso: string) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return false;
-  const now = new Date();
-  const last = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  return d.getFullYear() === last.getFullYear() && d.getMonth() === last.getMonth();
+  const key = monthKeyBogota(iso);
+  const nowKey = monthKeyBogota(new Date());
+  if (!key || !nowKey) return false;
+  const [y, m] = nowKey.split('-').map(Number);
+  const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+  return key === prev;
 }
 
 export type HistorySuggestion = {

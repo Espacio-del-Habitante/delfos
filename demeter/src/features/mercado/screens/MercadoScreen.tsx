@@ -18,6 +18,9 @@ import { formatCop, formatQty } from '../../../shared/format';
 import { categoryMeta, mergeCategories } from '../../../domain/categories';
 import { parseUtterance, findItemMatches } from '../../../domain/parseUtterance';
 import { categoryBars, categoryBreakdown, shareBlurb } from '../../../domain/stats';
+import { budgetUsage, formatUsedPct } from '../../../domain/money';
+import { revisedLine } from '../../../domain/cartLine';
+import { lineFromSpokenUnitPrice, suggestMassCoerce } from '../../../domain/units';
 import {
   initStore,
   subscribe,
@@ -27,6 +30,7 @@ import {
   startTrip,
   addItem,
   updateItem,
+  updateActiveTripBudget,
   removeItem,
   tripTotal,
   findCartItemByName,
@@ -131,13 +135,27 @@ export function MercadoScreen({ onOpenSettings }: Props) {
   const [editItem, setEditItem] = useState<CartItem | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [budgetEdit, setBudgetEdit] = useState<string | null>(null);
   const [tripStatsOpen, setTripStatsOpen] = useState(false);
   const [swipeOpenId, setSwipeOpenId] = useState<string | null>(null);
   const [trackOpen, setTrackOpen] = useState(false);
   const [trackQuery, setTrackQuery] = useState('');
+  const [pendingAsk, setPendingAsk] = useState<string | null>(null);
+  const [pendingIntent, setPendingIntent] = useState<'add' | 'update' | 'remove' | 'repeat'>('add');
+  const [pendingItem, setPendingItem] = useState<{
+    name: string;
+    qty: number;
+    unit: string;
+    amount: number | null;
+    category: string;
+    unitPrice?: number | null;
+    packQty?: number;
+    packUnit?: string;
+  } | null>(null);
   // RN tipado de TextInput cambia por SDK; solo necesitamos .focus()
   const draftRef = useRef<any>(null);
   const trackRef = useRef<any>(null);
+  const applyingRef = useRef(false);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -147,7 +165,9 @@ export function MercadoScreen({ onOpenSettings }: Props) {
   const applyTextRef = useRef<(text: string) => Promise<void>>(async () => {});
 
   useEffect(() => {
-    void initStore().then(() => setReady(true));
+    void initStore()
+      .then(() => setReady(true))
+      .catch((e: unknown) => showToast(friendlyError(e, 'No pudimos leer tus datos')));
     return subscribe(() => setTick((n) => n + 1));
   }, []);
 
@@ -184,8 +204,9 @@ export function MercadoScreen({ onOpenSettings }: Props) {
 
   const total = tripTotal(trip);
   const budget = Number(trip?.budget) || 0;
-  const pct = budget > 0 ? Math.min(100, Math.round((total / budget) * 100)) : 0;
-  const over = budget > 0 && total > budget;
+  const usage = budgetUsage(total, budget);
+  const pct = usage.usedPct;
+  const over = usage.over;
 
   const shopProfile = useMemo(() => {
     void tick;
@@ -239,6 +260,11 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       category: string;
       qtyExplicit?: boolean;
       amountExplicit?: boolean;
+      unitPrice?: number | null;
+      packQty?: number;
+      packUnit?: string;
+      needsConfirm?: boolean;
+      confirmReason?: string;
     },
     opts?: { fromHabit?: boolean },
   ) {
@@ -268,15 +294,39 @@ export function MercadoScreen({ onOpenSettings }: Props) {
 
     const qty = Number(item.qty) || 1;
     const unit = item.unit || 'und';
+    const mass = suggestMassCoerce(qty, unit);
+    if (mass) {
+      showToast(`¿${mass.from} ${unit} eran ${mass.to} ${unit}? Ábrelo y confirma la cantidad.`);
+    }
     const existing = findCartItemByName(item.name);
     if (existing) {
       const sameUnit = (existing.unit || 'und') === unit;
-      const nextQty = sameUnit ? Number(existing.qty) + qty : qty;
+      if (!sameUnit) {
+        await addItem({
+          name: item.name,
+          qty,
+          unit,
+          amount: item.amount ?? null,
+          category: item.category || existing.category || 'otros',
+          unitPrice: item.unitPrice ?? null,
+          packQty: item.packQty ?? null,
+          packUnit: item.packUnit ?? null,
+        });
+        showToast(`Listo · sumé ${item.name}`);
+        return;
+      }
+      const nextQty = Number(existing.qty) + qty;
+      const nextAmount =
+        item.amount != null && existing.amount != null
+          ? Number(existing.amount) + Number(item.amount)
+          : item.amount ?? existing.amount;
       await updateItem(existing.id, {
         qty: nextQty,
-        unit: sameUnit ? existing.unit : unit,
-        amount: item.amount ?? existing.amount,
+        unit: existing.unit,
+        amount: nextAmount,
         category: existing.category || item.category,
+        packQty: item.packQty ?? existing.packQty,
+        packUnit: item.packUnit ?? existing.packUnit,
       });
       showToast(`Otra vez · ${existing.name}`);
     } else {
@@ -286,13 +336,57 @@ export function MercadoScreen({ onOpenSettings }: Props) {
         unit,
         amount: item.amount ?? null,
         category: item.category || 'otros',
+        unitPrice: item.unitPrice ?? null,
+        packQty: item.packQty ?? null,
+        packUnit: item.packUnit ?? null,
       });
       if (habit && (bare || opts?.fromHabit)) showToast(`${habit.label}`);
       else showToast(`Listo · sumé ${item.name}`);
     }
   }
 
+  async function settlePending(
+    item: {
+      name: string;
+      qty: number;
+      unit: string;
+      amount: number | null;
+      category: string;
+      unitPrice?: number | null;
+      packQty?: number;
+      packUnit?: string;
+    },
+    amount: number | null,
+    intent: 'add' | 'update' | 'remove' | 'repeat',
+    unitPrice?: number,
+  ) {
+    if (intent === 'update') {
+      const tripNow = getActiveTrip();
+      const match =
+        item.name === 'producto' && tripNow?.items.length
+          ? tripNow.items[tripNow.items.length - 1]
+          : tripNow
+            ? findItemMatches(tripNow.items, item.name)[0]
+            : null;
+      if (match) {
+        await updateItem(match.id, { qty: item.qty, unit: item.unit, amount, unitPrice: unitPrice ?? null });
+        showToast(`Actualizado · ${match.name}`);
+        return;
+      }
+    }
+    await commitAdd({
+      ...item,
+      amount,
+      unitPrice: unitPrice ?? item.unitPrice ?? null,
+      qtyExplicit: true,
+      amountExplicit: true,
+    });
+  }
+
   async function applyText(text: string) {
+    if (applyingRef.current) return;
+    applyingRef.current = true;
+    try {
     const parsed = parseUtterance(text);
     if (parsed.intent === 'unknown' || parsed.confidence < 0.35) {
       showToast('No te pillé. Prueba: “papa 8 mil”');
@@ -309,13 +403,53 @@ export function MercadoScreen({ onOpenSettings }: Props) {
 
     const t = await ensureTrip();
 
+    if (parsed.intent === 'update' && /\bmarca\b/.test(text.toLowerCase()) && parsed.item?.amount == null) {
+      showToast('Dime el nombre nuevo. No cambio la marca solo.');
+      return;
+    }
+
+    if (parsed.item?.needsConfirm) {
+      setPendingAsk(parsed.item.confirmReason || 'Confirma cantidad y precio antes de sumar.');
+      setPendingItem(parsed.item);
+      setPendingIntent(parsed.intent === 'update' ? 'update' : 'add');
+      setDraft(text);
+      return;
+    }
+    setPendingAsk(null);
+    setPendingItem(null);
+
+    if (parsed.intent === 'repeat' && parsed.item) {
+      const prev = findCartItemByName(parsed.item.name) || findItemMatches(t.items, parsed.item.name)[0];
+      if (!prev) {
+        showToast('No encontré ese producto para repetirlo');
+        return;
+      }
+      await commitAdd({
+        name: prev.name,
+        qty: prev.qty,
+        unit: prev.unit,
+        amount: prev.amount,
+        category: prev.category,
+        qtyExplicit: true,
+        amountExplicit: prev.amount != null,
+      });
+      return;
+    }
+
     if (parsed.intent === 'add' && parsed.item) {
       await commitAdd(parsed.item);
       return;
     }
 
     if (!parsed.item) return;
-    const matches = findItemMatches(t.items, parsed.item.name);
+    const sameUnit =
+      parsed.item.name === 'producto'
+        ? t.items.filter((it) => it.unit === parsed.item!.unit)
+        : [];
+    const matches =
+      parsed.item.name === 'producto' && t.items.length
+        ? [sameUnit.length ? sameUnit[sameUnit.length - 1] : t.items[t.items.length - 1]]
+        : findItemMatches(t.items, parsed.item.name);
     if (!matches.length) {
       if (parsed.intent === 'update') {
         await commitAdd(parsed.item);
@@ -330,12 +464,16 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       showToast('Fuera del carrito');
       return;
     }
+    const next = revisedLine(m, parsed.item);
     await updateItem(m.id, {
-      qty: parsed.item.qty ?? m.qty,
-      unit: parsed.item.unit || m.unit,
-      amount: parsed.item.amount ?? m.amount,
+      qty: next.qty,
+      unit: parsed.item.unit && parsed.item.qtyExplicit ? parsed.item.unit : m.unit,
+      amount: next.amount,
     });
     showToast(`Actualizado · ${m.name}`);
+    } finally {
+      applyingRef.current = false;
+    }
   }
 
   applyTextRef.current = applyText;
@@ -409,6 +547,9 @@ export function MercadoScreen({ onOpenSettings }: Props) {
   }
 
   async function quickHabit(h: HistorySuggestion) {
+    if (applyingRef.current) return;
+    applyingRef.current = true;
+    try {
     await commitAdd(
       {
         name: h.name,
@@ -421,6 +562,9 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       },
       { fromHabit: true },
     );
+    } finally {
+      applyingRef.current = false;
+    }
   }
 
   async function quickProfileHint(h: {
@@ -430,6 +574,9 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     amount: number | null;
     category: string;
   }) {
+    if (applyingRef.current) return;
+    applyingRef.current = true;
+    try {
     await commitAdd(
       {
         name: h.name,
@@ -443,6 +590,9 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       { fromHabit: true },
     );
     showToast(`Sumé · ${shopProfileMeta(shopProfile).label}`);
+    } finally {
+      applyingRef.current = false;
+    }
   }
 
   if (!ready) {
@@ -549,10 +699,29 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                 <Text style={styles.heroLabel}>Vas llevando</Text>
                 <Text style={styles.heroAmount}>{formatCop(total)}</Text>
                 <View style={styles.heroStats}>
-                  <View>
+                  <Pressable
+                    onPress={() => setBudgetEdit(String(budget || ''))}
+                    accessibilityRole="button"
+                    accessibilityLabel="Cambiar presupuesto de esta compra"
+                  >
                     <Text style={styles.heroStatLabel}>Presupuesto</Text>
-                    <Text style={styles.heroStatValue}>{formatCop(budget)}</Text>
-                  </View>
+                    {budgetEdit == null ? (
+                      <Text style={styles.heroStatValue}>{formatCop(budget)}</Text>
+                    ) : (
+                      <TextInput
+                        value={budgetEdit}
+                        onChangeText={setBudgetEdit}
+                        keyboardType="number-pad"
+                        autoFocus
+                        onBlur={() => {
+                          const n = Number(String(budgetEdit).replace(/\D/g, ''));
+                          setBudgetEdit(null);
+                          if (Number.isFinite(n) && n >= 0) void updateActiveTripBudget(n);
+                        }}
+                        style={styles.heroStatValue}
+                      />
+                    )}
+                  </Pressable>
                   <View>
                     <Text style={styles.heroStatLabel}>Ítems</Text>
                     <Text style={styles.heroStatValue}>{trip.items.length}</Text>
@@ -560,16 +729,16 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                 </View>
                 <View style={styles.heroFooter}>
                   <Text style={styles.heroStatus}>
-                    {over ? 'Uy, te pasaste' : 'Vas bien con el presupuesto'}
+                    {over ? `Te pasaste ${formatCop(usage.excess)}` : 'Vas bien con el presupuesto'}
                   </Text>
                   <View style={styles.pill}>
-                    <Text style={styles.pillTxt}>{pct}% usado</Text>
+                    <Text style={styles.pillTxt}>{formatUsedPct(pct)}% usado</Text>
                   </View>
                 </View>
                 {budget > 0 && (
                   <View style={styles.budgetBar}>
                     <View
-                      style={[styles.budgetFill, { width: `${pct}%` }, over && styles.budgetOver]}
+                      style={[styles.budgetFill, { width: `${Math.min(100, pct)}%` }, over && styles.budgetOver]}
                     />
                   </View>
                 )}
@@ -727,7 +896,9 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                       {item.name}
                     </Text>
                     <Text style={styles.itemMeta} numberOfLines={1}>
-                      {formatQty(item.qty, item.unit)} · {meta.label}
+                      {formatQty(item.qty, item.unit)}
+                      {item.needsReview ? ' · revisar cantidad' : ''}
+                      {item.packQty ? ` · ${item.packQty} ${item.packUnit || 'und'} c/u` : ''} · {meta.label}
                     </Text>
                   </View>
                   <Text style={[styles.itemAmt, item.amount == null && styles.itemAmtMissing]}>
@@ -752,6 +923,72 @@ export function MercadoScreen({ onOpenSettings }: Props) {
             },
           ]}
         >
+          {pendingAsk && pendingItem ? (
+            <View style={styles.confirmCard}>
+              <Text style={styles.confirmAsk}>{pendingAsk}</Text>
+              <View style={styles.confirmRow}>
+                <Pressable
+                  onPress={() => {
+                    if (applyingRef.current) return;
+                    const item = pendingItem;
+                    setPendingAsk(null);
+                    setPendingItem(null);
+                    setDraft('');
+                    const low = item.amount != null && item.amount > 0 && item.amount < 100;
+                    const amount = low ? Number(item.amount) * 1000 : item.amount;
+                    applyingRef.current = true;
+                    void settlePending(item, amount, pendingIntent).finally(() => {
+                      applyingRef.current = false;
+                    });
+                  }}
+                  style={({ pressed }) => [styles.confirmBtn, pressed && { opacity: 0.85 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel="El precio era el total"
+                >
+                  <Text style={styles.confirmBtnTxt}>
+                    {pendingItem.amount != null && pendingItem.amount < 100
+                      ? `${pendingItem.amount} mil en total`
+                      : 'Era el total'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    if (applyingRef.current) return;
+                    const item = pendingItem;
+                    const raw = Number(item.amount) || 0;
+                    const unitPrice = raw > 0 && raw < 100 ? raw * 1000 : raw;
+                    setPendingAsk(null);
+                    setPendingItem(null);
+                    setDraft('');
+                    applyingRef.current = true;
+                    void settlePending(
+                      item,
+                      lineFromSpokenUnitPrice(Number(item.qty) || 1, item.unit, unitPrice),
+                      pendingIntent,
+                      unitPrice,
+                    ).finally(() => {
+                      applyingRef.current = false;
+                    });
+                  }}
+                  style={({ pressed }) => [styles.confirmBtn, pressed && { opacity: 0.85 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel="El precio era de cada uno"
+                >
+                  <Text style={styles.confirmBtnTxt}>
+                    {pendingItem.unit === 'lb'
+                      ? 'Era la libra'
+                      : pendingItem.unit === 'kg' || pendingItem.unit === 'g'
+                        ? 'Era el kilo'
+                        : pendingItem.unit === 'lt' || pendingItem.unit === 'ml'
+                          ? 'Era el litro'
+                          : pendingItem.amount != null && pendingItem.amount < 100
+                            ? `${pendingItem.amount} mil cada uno`
+                            : 'Era cada uno'}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
           {composerOpen ? (
             <View style={styles.composer}>
               <View style={styles.composerRow}>
@@ -997,6 +1234,33 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     marginTop: 2,
     marginBottom: space.sm,
+  },
+  confirmCard: {
+    ...card(),
+    padding: space.md,
+    gap: 10,
+    marginBottom: 8,
+    backgroundColor: '#fff',
+  },
+  confirmAsk: {
+    color: colors.text,
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 14,
+  },
+  confirmRow: { flexDirection: 'row', gap: 8 },
+  confirmBtn: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+  },
+  confirmBtnTxt: {
+    color: '#fff',
+    fontFamily: 'Inter_700Bold',
+    fontSize: 14,
   },
   statsBtn: {
     alignSelf: 'flex-start',

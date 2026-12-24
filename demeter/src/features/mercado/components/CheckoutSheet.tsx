@@ -54,7 +54,7 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
 
   const ticketN = Number(String(ticket).replace(/\D/g, '')) || null;
   const diff = ticketCartDiff(ticketN, cart);
-  const risky = ticketGapRisky(ticketN, cart);
+  const risky = ticketGapRisky(ticketN, cart) || (diff != null && diff !== 0);
 
   useEffect(() => {
     setGapAck(false);
@@ -70,7 +70,8 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
       setErr('El carrito está vacío · suma algo primero');
       return;
     }
-    if (risky && !gapAck) {
+    if (busy) return;
+    if ((risky || (diff != null && diff !== 0)) && !gapAck) {
       setGapAck(true);
       setErr(null);
       return;
@@ -149,10 +150,9 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
               placeholderTextColor={colors.muted}
             />
             {diff != null && (
-              <Text style={[styles.muted, risky && styles.diffWarn]}>
-                Diff {diff >= 0 ? '+' : ''}
-                {formatCop(diff)} vs carrito
-                {risky ? ' · hueco grande' : ''}
+              <Text style={[styles.muted, (risky || diff !== 0) && styles.diffWarn]}>
+                Gasto detallado {formatCop(cart)} · factura {formatCop(ticketN || 0)} · sin conciliar{' '}
+                {formatCop(diff)}
               </Text>
             )}
 
@@ -162,8 +162,10 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
                   {gapAck ? '¿Cerrar con este hueco?' : 'Revisa antes de cerrar'}
                 </Text>
                 <Text style={styles.gapBody}>
-                  La caja marca {formatCop(ticketN || 0)} y el carrito {formatCop(cart)}. Suele ser
-                  un ítem faltante, qty mal (ej. 1530 kg) o un pack×2 con precio de uno.
+                  La caja marca {formatCop(ticketN || 0)} y el carrito {formatCop(cart)}.
+                  {diff != null && diff < 0
+                    ? ' La factura quedó por debajo del detalle; el hueco no se reparte.'
+                    : ' Suele ser un ítem faltante, qty mal (ej. 1530 kg) o un pack×2 con precio de uno.'}
                 </Text>
                 {!gapAck ? (
                   <Text style={styles.gapHint}>
@@ -233,7 +235,7 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end' },
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(15,23,42,0.35)',
   },
   sheet: {

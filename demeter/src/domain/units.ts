@@ -8,6 +8,8 @@ export const UNITS = [
   { id: 'paq', label: 'paquete' },
   { id: 'lata', label: 'lata' },
   { id: 'bolsa', label: 'bolsa' },
+  { id: 'cubeta', label: 'cubeta' },
+  { id: 'botella', label: 'botella' },
 ] as const;
 
 export type UnitId = (typeof UNITS)[number]['id'];
@@ -31,6 +33,22 @@ export function convertQty(qty: number, from: string, to: string) {
     return Math.round((lt / TO_LT[b]) * 1000) / 1000;
   }
   return null;
+}
+
+/** Total de línea si el precio dicho es por kg, lb, lt o pieza. */
+export function lineFromSpokenUnitPrice(qty: number, unit: string, unitPrice: number) {
+  const q = Number(qty);
+  const p = Number(unitPrice);
+  if (!Number.isFinite(q) || !Number.isFinite(p) || q <= 0 || p <= 0) return 0;
+  if (unit === 'g' || unit === 'gr') {
+    const kg = convertQty(q, 'g', 'kg');
+    return kg == null ? 0 : Math.round(kg * p);
+  }
+  if (unit === 'ml') {
+    const lt = convertQty(q, 'ml', 'lt');
+    return lt == null ? 0 : Math.round(lt * p);
+  }
+  return Math.round(q * p);
 }
 
 /** Precio por unidad (ej. COP/lb o COP/lt) a partir de total + qty + unidad. */

@@ -16,10 +16,10 @@ export const CATEGORIES: CategoryDef[] = [
 ];
 
 const RULES: { id: string; words: string[] }[] = [
-  { id: 'proteina', words: ['carne', 'res', 'pollo', 'pechuga', 'cerdo', 'pescado', 'atun', 'atún', 'huevo', 'huevos', 'jamon', 'jamón', 'salchicha', 'chorizo', 'mortadela'] },
-  { id: 'lacteos', words: ['leche', 'yogurt', 'yogur', 'queso', 'mantequilla', 'crema', 'kumis'] },
-  { id: 'verduras', words: ['papa', 'papas', 'yuca', 'zanahoria', 'tomate', 'cebolla', 'ajo', 'lechuga', 'brocoli', 'brócoli', 'pimenton', 'pimentón', 'platano', 'plátano', 'verdura', 'verduras', 'cilantro', 'apio'] },
-  { id: 'frutas', words: ['banano', 'banana', 'manzana', 'naranja', 'limon', 'limón', 'fresa', 'mango', 'uva', 'pera', 'papaya', 'fruta', 'frutas', 'aguacate'] },
+  { id: 'frutas', words: ['banano', 'banana', 'manzana', 'naranja', 'limon', 'limón', 'fresa', 'fresas', 'mango', 'uva', 'pera', 'papaya', 'fruta', 'frutas', 'aguacate'] },
+  { id: 'proteina', words: ['carne', 'res', 'pollo', 'pechuga', 'cerdo', 'pescado', 'atun', 'atún', 'huevo', 'huevos', 'jamon', 'jamón', 'salchicha', 'chorizo', 'mortadela', 'lomo', 'tocineta'] },
+  { id: 'lacteos', words: ['leche', 'leches', 'yogurt', 'yogur', 'yogures', 'queso', 'mantequilla', 'crema', 'kumis', 'mozzarella'] },
+  { id: 'verduras', words: ['papa', 'papas', 'yuca', 'zanahoria', 'tomate', 'cebolla', 'ajo', 'lechuga', 'brocoli', 'brócoli', 'pimenton', 'pimentón', 'platano', 'plátano', 'verdura', 'verduras', 'cilantro', 'apio', 'champinon', 'champinones', 'champiñon', 'champiñones', 'hongo', 'hongos', 'seta', 'setas'] },
   { id: 'harinas', words: ['pan', 'arepa', 'harina', 'pasta', 'espagueti', 'spaguetti', 'galleta', 'galletas', 'tostada', 'croissant', 'wrap'] },
   { id: 'granos', words: ['arroz', 'frijol', 'frijoles', 'fríjol', 'lenteja', 'lentejas', 'avena', 'quinua', 'quinoa', 'maiz', 'maíz'] },
   { id: 'aseo', words: ['jabon', 'jabón', 'shampoo', 'champú', 'detergente', 'cloro', 'papel higienico', 'papel higiénico', 'servilleta', 'esponja', 'limpia'] },
@@ -27,15 +27,31 @@ const RULES: { id: string; words: string[] }[] = [
   { id: 'snacks', words: ['papitas', 'doritos', 'chocolate', 'dulce', 'dulces', 'helado', 'chips', 'mecato'] },
 ];
 
-export function categorizeProduct(name = '') {
-  const n = String(name)
+function fold(text: string) {
+  return String(text || '')
     .toLowerCase()
     .normalize('NFD')
     .replace(/\p{M}/gu, '');
+}
+
+function escapeRe(text: string) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Coincide palabra completa; evita que "res" pinte "fresas" o "te" pinte "aceite". */
+function hasKeyword(name: string, keyword: string) {
+  const ww = fold(keyword);
+  if (!ww) return false;
+  if (ww.includes(' ')) return name.includes(ww);
+  const plural = ww.length >= 3 ? `${escapeRe(ww)}(?:s|es)?` : escapeRe(ww);
+  return new RegExp(`(?:^|[^a-z0-9])${plural}(?:$|[^a-z0-9])`).test(name);
+}
+
+export function categorizeProduct(name = '') {
+  const n = fold(name);
   for (const rule of RULES) {
     for (const w of rule.words) {
-      const ww = w.normalize('NFD').replace(/\p{M}/gu, '');
-      if (n.includes(ww)) return rule.id;
+      if (hasKeyword(n, w)) return rule.id;
     }
   }
   return 'otros';

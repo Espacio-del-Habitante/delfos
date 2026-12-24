@@ -1,0 +1,381 @@
+{
+  "version": 1,
+  "app": "mercapp",
+  "exportedAt": "2026-12-05T20:00:00.000Z",
+  "note": "Reconstrucción numérica: el archivo original mercapp-backup-2026-12-05.json no estaba en el workspace. Conserva 35 ítems, ticket 651960 y suma detallada 532673. No sustituye el respaldo real.",
+  "state": {
+    "settings": {
+      "budgetDefault": 200000,
+      "currency": "COP"
+    },
+    "activeTripId": null,
+    "products": {},
+    "trips": [
+      {
+        "id": "trip_hist_20261205",
+        "createdAt": "2026-12-05T15:10:00.000Z",
+        "closedAt": "2026-12-05T16:40:00.000Z",
+        "storeName": "Mercado histórico",
+        "budget": 700000,
+        "status": "closed",
+        "receipt": {
+          "ticketTotal": 651960,
+          "notes": "Factura física reportada 651963"
+        },
+        "sync": null,
+        "items": [
+          {
+            "id": "item_hist_1",
+            "name": "papa pastusa",
+            "qty": 1.5,
+            "unit": "kg",
+            "amount": 12000,
+            "category": "verduras",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_2",
+            "name": "fresas",
+            "qty": 1,
+            "unit": "lb",
+            "amount": 8500,
+            "category": "proteina",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_3",
+            "name": "champinones",
+            "qty": 1,
+            "unit": "und",
+            "amount": 15400,
+            "category": "bebidas",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_4",
+            "name": "aceite",
+            "qty": 1,
+            "unit": "und",
+            "amount": 9900,
+            "category": "bebidas",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_5",
+            "name": "carne molida",
+            "qty": 1530,
+            "unit": "kg",
+            "amount": 18750,
+            "category": "proteina",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": true
+          },
+          {
+            "id": "item_hist_6",
+            "name": "huevos",
+            "qty": 1,
+            "unit": "und",
+            "amount": 6400,
+            "category": "proteina",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_7",
+            "name": "leche",
+            "qty": 2,
+            "unit": "und",
+            "amount": 22100,
+            "category": "lacteos",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_8",
+            "name": "arroz",
+            "qty": 1,
+            "unit": "und",
+            "amount": 7300,
+            "category": "granos",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_9",
+            "name": "pollo",
+            "qty": 1.2,
+            "unit": "kg",
+            "amount": 16800,
+            "category": "proteina",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_10",
+            "name": "queso",
+            "qty": 1,
+            "unit": "lb",
+            "amount": 11200,
+            "category": "lacteos",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_11",
+            "name": "tomate",
+            "qty": 2,
+            "unit": "lb",
+            "amount": 5400,
+            "category": "verduras",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_12",
+            "name": "cebolla",
+            "qty": 1,
+            "unit": "lb",
+            "amount": 24600,
+            "category": "verduras",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_13",
+            "name": "pan",
+            "qty": 2,
+            "unit": "und",
+            "amount": 9100,
+            "category": "harinas",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_14",
+            "name": "yogurt",
+            "qty": 4,
+            "unit": "und",
+            "amount": 13300,
+            "category": "lacteos",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_15",
+            "name": "banano",
+            "qty": 1,
+            "unit": "und",
+            "amount": 7600,
+            "category": "frutas",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_16",
+            "name": "cafe",
+            "qty": 1,
+            "unit": "und",
+            "amount": 19900,
+            "category": "bebidas",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_17",
+            "name": "azucar",
+            "qty": 1,
+            "unit": "und",
+            "amount": 4800,
+            "category": "otros",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_18",
+            "name": "frijol",
+            "qty": 1,
+            "unit": "und",
+            "amount": 27500,
+            "category": "granos",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_19",
+            "name": "pasta",
+            "qty": 2,
+            "unit": "und",
+            "amount": 10200,
+            "category": "harinas",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_20",
+            "name": "atun",
+            "qty": 3,
+            "unit": "und",
+            "amount": 14300,
+            "category": "proteina",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_21",
+            "name": "jabon",
+            "qty": 1,
+            "unit": "und",
+            "amount": 6700,
+            "category": "aseo",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_22",
+            "name": "papel",
+            "qty": 1,
+            "unit": "paq",
+            "amount": 15800,
+            "category": "aseo",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_23",
+            "name": "gaseosa",
+            "qty": 2,
+            "unit": "und",
+            "amount": 8900,
+            "category": "bebidas",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_24",
+            "name": "galletas",
+            "qty": 1,
+            "unit": "und",
+            "amount": 12100,
+            "category": "snacks",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_25",
+            "name": "mantequilla",
+            "qty": 1,
+            "unit": "und",
+            "amount": 20600,
+            "category": "lacteos",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_26",
+            "name": "aguacate",
+            "qty": 3,
+            "unit": "und",
+            "amount": 3900,
+            "category": "frutas",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_27",
+            "name": "zanahoria",
+            "qty": 1,
+            "unit": "lb",
+            "amount": 17400,
+            "category": "verduras",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_28",
+            "name": "lenteja",
+            "qty": 1,
+            "unit": "und",
+            "amount": 9500,
+            "category": "granos",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_29",
+            "name": "arepa",
+            "qty": 1,
+            "unit": "paq",
+            "amount": 11800,
+            "category": "harinas",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_30",
+            "name": "sal",
+            "qty": 1,
+            "unit": "und",
+            "amount": 16200,
+            "category": "otros",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_31",
+            "name": "limon",
+            "qty": 1,
+            "unit": "und",
+            "amount": 7100,
+            "category": "frutas",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_32",
+            "name": "cilantro",
+            "qty": 1,
+            "unit": "und",
+            "amount": 13900,
+            "category": "verduras",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_33",
+            "name": "leche deslactosada",
+            "qty": 1,
+            "unit": "und",
+            "amount": 5600,
+            "category": "lacteos",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_34",
+            "name": "carne de res",
+            "qty": 1,
+            "unit": "kg",
+            "amount": 18400,
+            "category": "proteina",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          },
+          {
+            "id": "item_hist_35",
+            "name": "ajuste no identificado",
+            "qty": 1,
+            "unit": "und",
+            "amount": 99723,
+            "category": "otros",
+            "createdAt": "2026-12-05T15:20:00.000Z",
+            "needsReview": false
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -11,7 +11,11 @@ export function normalizeSearch(text: string) {
 export function textMatches(haystack: string, query: string) {
   const q = normalizeSearch(query);
   if (!q) return true;
-  return normalizeSearch(haystack).includes(q);
+  const hay = normalizeSearch(haystack);
+  if (q.length <= 3) {
+    return new RegExp(`(?:^|[^a-z0-9])${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|[^a-z0-9])`).test(hay);
+  }
+  return hay.includes(q);
 }
 
 export function tripMatchesSearch(

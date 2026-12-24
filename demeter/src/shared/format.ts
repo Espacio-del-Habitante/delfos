@@ -1,17 +1,31 @@
 export function formatCop(amount: number | null | undefined) {
-  const n = Number(amount) || 0;
-  return `$${n.toLocaleString('es-CO')} COP`;
+  const n = Math.round(Number(amount) || 0);
+  const abs = Math.abs(n).toLocaleString('es-CO');
+  return `${n < 0 ? '-' : ''}$${abs} COP`;
 }
+
+const UNIT_PLURAL: Record<string, string> = {
+  cubeta: 'cubetas',
+  botella: 'botellas',
+  bolsa: 'bolsas',
+  paq: 'paq',
+  und: 'und',
+};
 
 export function formatQty(qty: number | null | undefined, unit?: string) {
   const q = Number(qty);
   const u = unit || 'und';
   if (!Number.isFinite(q)) return `— ${u}`;
-  const label = q.toLocaleString('es-CO', {
-    maximumFractionDigits: 3,
-    minimumFractionDigits: 0,
-  });
-  return `${label} ${u}`;
+  // En kg/lb, 1530 no puede verse como 1.530: el punto de miles se lee como decimal.
+  const label =
+    (u === 'kg' || u === 'lb') && q >= 100
+      ? String(q)
+      : q.toLocaleString('es-CO', {
+          maximumFractionDigits: 3,
+          minimumFractionDigits: 0,
+        });
+  const unitLabel = q === 1 ? u : UNIT_PLURAL[u] || u;
+  return `${label} ${unitLabel}`;
 }
 
 export function uid(prefix = 'id') {

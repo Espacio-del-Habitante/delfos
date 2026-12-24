@@ -58,6 +58,7 @@ type Props = {
 export function SettingsScreen({ onBack, onReplayTour }: Props) {
   const insets = useSafeAreaInsets();
   const [budget, setBudget] = useState(String(getState().settings.budgetDefault || 200000));
+  const [monthlyBudget, setMonthlyBudget] = useState(String(getState().settings.monthlyBudget || ''));
   const [delfosUrl, setDelfosUrl] = useState(getState().settings.delfosApiBase || '');
   const [syncing, setSyncing] = useState(false);
   const [syncMsg, setSyncMsg] = useState<string | null>(null);
@@ -135,8 +136,10 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
     setSaving(true);
     try {
       const budgetN = Number(String(budget).replace(/\D/g, '')) || 200000;
+      const monthlyN = Number(String(monthlyBudget).replace(/\D/g, '')) || 0;
       await updateSettings({
         budgetDefault: budgetN,
+        monthlyBudget: monthlyN,
         delfosApiBase: delfosUrl.trim(),
       });
       await updateAiSettings(ai);
@@ -235,6 +238,18 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
             onChangeText={(t) => setBudget(t.replace(/[^\d]/g, ''))}
             keyboardType="number-pad"
             placeholder="200000"
+            placeholderTextColor={colors.muted}
+          />
+          <Text style={styles.hintSmall}>
+            Tope de una compra. El presupuesto del mes va aparte.
+          </Text>
+          <Text style={[styles.label, { marginTop: 14 }]}>Presupuesto mensual (COP)</Text>
+          <TextInput
+            style={styles.input}
+            value={monthlyBudget}
+            onChangeText={(t) => setMonthlyBudget(t.replace(/[^\d]/g, ''))}
+            keyboardType="number-pad"
+            placeholder="150000"
             placeholderTextColor={colors.muted}
           />
           <Text style={styles.hintSmall}>
@@ -337,6 +352,10 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
                   setBackupMsg(null);
                   try {
                     const text = await pickBackupFileWeb();
+                    const ok =
+                      typeof window === 'undefined' ||
+                      window.confirm('Esto reemplaza mercados y ajustes. ¿Restaurar?');
+                    if (!ok) return;
                     await restoreBackupFromText(text);
                     setBackupMsg('Backup restaurado · bienvenido de vuelta');
                     showToast('Datos recuperados');
@@ -388,7 +407,10 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
                 }
               };
               if (Platform.OS === 'web') {
-                void go();
+                const ok =
+                  typeof window === 'undefined' ||
+                  window.confirm('Esto reemplaza mercados y ajustes. ¿Restaurar?');
+                if (ok) void go();
                 return;
               }
               Alert.alert(

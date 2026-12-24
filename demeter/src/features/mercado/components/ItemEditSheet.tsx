@@ -172,11 +172,11 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     setCategory(item.category || 'otros');
     const amt = item.amount != null ? Math.round(Number(item.amount)) : null;
     setAmountDigits(amt != null && Number.isFinite(amt) ? String(amt) : '');
-    const rate =
-      amt != null && Number.isFinite(amt) && q > 0 ? Math.round(amt / q) : null;
+    const rate = amt != null && Number.isFinite(amt) && q > 0 ? amt / q : null;
     unitRateRef.current = rate;
-    setUnitDigits(rate != null ? String(rate) : '');
-    setPriceMode('unit');
+    setUnitDigits(rate != null ? String(Math.round(rate)) : '');
+    // Abrir en total conserva el monto guardado; el modo unidad recalcula al editar.
+    setPriceMode('total');
     setPhotoDataUrl(item.photoDataUrl || null);
     setPriceQuotes([]);
     setPriceError(null);
@@ -294,8 +294,12 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     setMassDecision('accept');
     setQty(massPrompt.to);
     setQtyText(formatQtyText(massPrompt.to));
-    if (unitRateRef.current != null) {
-      syncTotalFromRate(massPrompt.to, unitRateRef.current);
+    // El total pagado no cambia: solo se corrige la lectura de la báscula.
+    const paid = amountDigits ? Number(amountDigits) : null;
+    if (paid != null && Number.isFinite(paid) && massPrompt.to > 0) {
+      const nextRate = paid / massPrompt.to;
+      unitRateRef.current = nextRate;
+      setUnitDigits(String(Math.round(nextRate)));
     }
     setMassPrompt(null);
   }
@@ -379,8 +383,14 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
           : raw;
     let amt = amountDigits ? Number(amountDigits) : null;
     const rate = unitRateRef.current;
-    // Modo "por unidad": el total siempre sale de rate × qty (evita guardar solo el $/kg).
-    if (priceMode === 'unit' && rate != null && Number.isFinite(rate) && rate > 0 && q > 0) {
+    const openedQty = normalizeQty(Number(item!.qty)) || 1;
+    const openedAmt = item!.amount != null ? Math.round(Number(item!.amount)) : null;
+    const qtyChanged = q !== openedQty;
+    // Modo "por unidad": el total sale de rate × qty solo si el usuario editó precio o cantidad.
+    const priceUntouched = openedAmt != null && amountDigits === String(openedAmt);
+    if (!qtyChanged && priceUntouched) {
+      amt = openedAmt;
+    } else if (priceMode === 'unit' && rate != null && Number.isFinite(rate) && rate > 0 && q > 0) {
       amt = Math.round(rate * q);
     } else if (liveTotal != null && Number.isFinite(liveTotal)) {
       amt = liveTotal;
