@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { lineSubtotal, roundCop, budgetUsage } from './money.ts';
+import { lineSubtotal, roundCop, budgetUsage, formatUsedPct } from './money.ts';
 import { revisedLine } from './cartLine.ts';
 import { productsWithSparks } from './stats.ts';
 import { monthKeyBogota } from './dates.ts';
@@ -141,9 +141,71 @@ assert.equal(monthKeyBogota('2027-01-01T04:59:59Z'), '2026-12');
 assert.equal(monthKeyBogota('2027-01-01T05:00:00Z'), '2027-01');
 
 const idealShort = idealMonthlyMarket({
-  leche: { name: 'leche', category: 'lacteos', priceHistory: [{ date: '2026-12-01', qty: 1, unit: 'und', unitPrice: 4000 }] },
-});
+  leche: { name: 'leche', category: 'lacteos', priceHistory: [{ date: '2026-12-01', qty: 1, unit: 'und', unitPrice: 4000, amount: 4000 }] },
+}, 12, new Date('2027-03-05T17:00:00.000Z'));
 assert.equal(idealShort.ready, false);
+assert.equal(formatUsedPct(97.925), '97,925');
+assert.equal(formatUsedPct(103.525), '103,525');
+
+const basketNow = new Date('2027-03-05T17:00:00.000Z');
+const basket = idealMonthlyMarket({
+  'huevos x30': {
+    name: 'huevos x30',
+    category: 'proteina',
+    priceHistory: [
+      { date: '2026-12-10T17:00:00.000Z', qty: 2, unit: 'cubeta', amount: 33000, unitPrice: 16500 },
+      { date: '2027-01-12T17:00:00.000Z', qty: 2, unit: 'cubeta', amount: 36000, unitPrice: 18000 },
+      { date: '2027-01-20T17:00:00.000Z', qty: 1, unit: 'cubeta', amount: 18000, unitPrice: 18000 },
+      { date: '2027-02-14T17:00:00.000Z', qty: 2, unit: 'cubeta', amount: 38000, unitPrice: 19000 },
+    ],
+  },
+  'pechuga de pollo': {
+    name: 'pechuga de pollo',
+    category: 'proteina',
+    priceHistory: [
+      { date: '2027-01-12T17:00:00.000Z', qty: 1.5, unit: 'kg', amount: 36000, unitPrice: 24000 },
+      { date: '2027-02-14T17:00:00.000Z', qty: 2, unit: 'kg', amount: 46000, unitPrice: 23000 },
+    ],
+  },
+  'arroz 5 kg': {
+    name: 'arroz 5 kg',
+    category: 'granos',
+    priceHistory: [
+      { date: '2027-01-12T17:00:00.000Z', qty: 1, unit: 'paq', amount: 20700, unitPrice: 20700 },
+      { date: '2027-02-14T17:00:00.000Z', qty: 1, unit: 'paq', amount: 22000, unitPrice: 22000 },
+    ],
+  },
+  lomo: {
+    name: 'lomo',
+    category: 'proteina',
+    priceHistory: [{ date: '2026-12-10T17:00:00.000Z', qty: 1.055, unit: 'kg', amount: 26776, unitPrice: 25380 }],
+  },
+}, 12, basketNow);
+assert.equal(basket.ready, true);
+assert.equal(basket.items.find((i) => i.name === 'huevos x30')?.qty, 2);
+assert.equal(basket.items.find((i) => i.name === 'huevos x30')?.amount, 38000);
+assert.equal(basket.items.find((i) => i.name === 'pechuga de pollo')?.qty, 1.5);
+assert.equal(basket.items.find((i) => i.name === 'pechuga de pollo')?.amount, 34500);
+assert.equal(basket.items.find((i) => i.name === 'arroz')?.qty, 1);
+assert.equal(basket.items.find((i) => i.name === 'arroz')?.amount, 22000);
+assert.equal(basket.items.some((i) => i.name === 'lomo'), false);
+assert.equal(basket.total, 94500);
+
+const eggsSpark = productsWithSparks({
+  'huevos x30': {
+    name: 'huevos x30',
+    category: 'proteina',
+    priceHistory: [
+      { date: '2026-12-10', qty: 2, unit: 'cubeta', amount: 33000, unitPrice: 16500 },
+      { date: '2027-01-12', qty: 2, unit: 'cubeta', amount: 36000, unitPrice: 18000 },
+      { date: '2027-02-14', qty: 2, unit: 'cubeta', amount: 38000, unitPrice: 19000 },
+    ],
+  },
+});
+assert.deepEqual(eggsSpark[0].history.map((h) => h.unitPrice), [16500, 18000, 19000]);
+assert.equal(eggsSpark[0].steps[0].pct, 9.09);
+assert.equal(eggsSpark[0].steps[1].pct, 5.56);
+assert.equal(eggsSpark[0].overallPct, 15.15);
 
 assert.equal(categorizeProduct('fresas'), 'frutas');
 assert.equal(categorizeProduct('aceite'), 'otros');

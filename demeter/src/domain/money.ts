@@ -28,7 +28,9 @@ export function budgetUsage(spent: number, budget: number) {
   };
 }
 
+/** Presentación del presupuesto usado: hasta 3 decimales, sin ceros de más. */
 export function formatUsedPct(usedPct: number) {
   if (!Number.isFinite(usedPct)) return '0';
-  return String(Math.round(usedPct));
+  const rounded = Math.round(usedPct * 1000) / 1000;
+  return String(rounded).replace('.', ',');
 }

@@ -1,0 +1,282 @@
+{
+  "defined": 34,
+  "recorded": 34,
+  "passed": 32,
+  "failed": 0,
+  "blocked": 2,
+  "approval": "94,12%",
+  "results": [
+    {
+      "id": "E2E-01",
+      "scenario": "Crear y registrar un mercado real",
+      "expected": "6 productos, total $391.700, disponible $8.300, 97,925% usado.",
+      "obtained": "carne 10 kg a 30000 el kilo → 300000 | cubeta de huevos x30 2 cubetas a 10500 cada una → 321000 | arroz de 5 kg 2 bolsas a 20700 cada una → 362400 | queso 500 g a 20000 el kilo → 372400 | yogur 4 unidades a 2500 cada uno → 382400 | agua 600 ml 6 unidades a 1550 cada una → 391700 pct=97,925 nombres=carne 10 kg,huevos x30,arroz 5 kg,queso 500 g,yogur,agua 600 ml",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-01.png"
+    },
+    {
+      "id": "E2E-02",
+      "scenario": "Superar el presupuesto",
+      "expected": "7 productos, $414.100, exceso $14.100, 103,525%.",
+      "obtained": "productos=7 total=414100 pct=103,525",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-02.png"
+    },
+    {
+      "id": "E2E-03",
+      "scenario": "Eliminar y corregir productos",
+      "expected": "Quitar café vuelve a $391.700. Huevos a 3 da $402.200. Volver a 2 restaura $391.700.",
+      "obtained": "quitar=true editar=true volver=true total=391700",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-03.png"
+    },
+    {
+      "id": "E2E-04",
+      "scenario": "Persistencia durante la compra",
+      "expected": "Tras recargar: 6 productos, $391.700, presupuesto $400.000.",
+      "obtained": "productos=6 total=391700 presupuesto=400000",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-04.png"
+    },
+    {
+      "id": "E2E-05",
+      "scenario": "Finalización de compra",
+      "expected": "Una compra cerrada de $391.700, carrito nuevo vacío, sin duplicar.",
+      "obtained": "cerradas=1 total=391700 nuevo=0 sigueUna=true",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-05.png"
+    },
+    {
+      "id": "E2E-06",
+      "scenario": "Interpretación de entradas reales",
+      "expected": "Las 8 frases dejan el subtotal pedido.",
+      "obtained": "Diez kilos de carne a treinta mil el kilo → delta=300000 preguntó=false carne 10kg 300000 | Dos cubetas de treinta huevos a diez mil quinientos cada una → delta=21000 preguntó=false 30 huevos 2cubeta 21000 | Dos cubetas por treinta mil en total → delta=30000 preguntó=false producto 2cubeta 30000 | Kilo y medio de pollo a veinticuatro mil el kilo → delta=36000 preguntó=false pollo 1.5kg 36000 | Kilo y medio de pollo por treinta y seis mil → delta=36000 preguntó=true pollo 3kg 72000 | 750 gramos de carne a $32.000/kg → delta=24000 preguntó=false carne 750g 24000 | Dos bolsas de arroz de 5 kg a $20.700 cada una → delta=41400 preguntó=false arroz 5 kg 2bolsa 41400 | Tres paquetes de pasta por doce mil en total → delta=12000 preguntó=false pasta 3paq 12000",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-06.png"
+    },
+    {
+      "id": "E2E-06V",
+      "scenario": "Dictado por voz de las entradas reales",
+      "expected": "Las mismas frases dictadas producen los mismos subtotales.",
+      "obtained": "Diez kilos de carne a treinta mil el kilo → 300000 | Dos cubetas de treinta huevos a diez mil quinientos cada una → 21000 | Dos cubetas por treinta mil en total → 30000 | Kilo y medio de pollo a veinticuatro mil el kilo → 36000 | Kilo y medio de pollo por treinta y seis mil → 36000 | 750 gramos de carne a $32.000/kg → 24000 | Dos bolsas de arroz de 5 kg a $20.700 cada una → 41400 | Tres paquetes de pasta por doce mil en total → 12000",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-06v.png"
+    },
+    {
+      "id": "E2E-07",
+      "scenario": "Entradas ambiguas",
+      "expected": "Pide aclaración y no crea un registro sin confirmación.",
+      "obtained": "Diez kilos de carne por treinta mil → 0->0 preguntó=true | Dos leches por ocho mil quinientos → 0->0 preguntó=true | Dos paquetes de arroz a veinte → 0->0 preguntó=true",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-07.png"
+    },
+    {
+      "id": "E2E-08",
+      "scenario": "Productos por peso",
+      "expected": "$26.776, $61.169, $39.398. Total $127.343.",
+      "obtained": "lomo cerdo 1.055 kg 1.055kg 26776 | bola negra 1.53 kg 1.53kg 61169 | ampolleta 1.095 kg 1.095kg 39398",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-08.png"
+    },
+    {
+      "id": "E2E-09",
+      "scenario": "Mercado de diciembre",
+      "expected": "Compra cerrada por $107.676 con 6 productos.",
+      "obtained": "total=107676 items=6 closedAt=2026-12-10T17:00:00.000Z",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-09.png"
+    },
+    {
+      "id": "E2E-10",
+      "scenario": "Mercados de enero",
+      "expected": "Dos compras cerradas: $92.700 y $40.400.",
+      "obtained": "2027-01-20T17:00:00.000Z 40400 | 2027-01-12T17:00:00.000Z 92700",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-10.png"
+    },
+    {
+      "id": "E2E-11",
+      "scenario": "Mercado de febrero",
+      "expected": "Una compra cerrada por $106.000.",
+      "obtained": "2027-02-14T17:00:00.000Z 106000",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-11.png"
+    },
+    {
+      "id": "E2E-12",
+      "scenario": "Validación del resumen mensual",
+      "expected": "Diciembre $107.676 disponible $42.324 71,784%. Enero $133.100 disponible $16.900 88,733%. Febrero $106.000 disponible $44.000 70,667%. Acumulado $346.776.",
+      "obtained": "diciembre de 2026: gasto=true disponible=true pct=true compras=true | enero de 2027: gasto=true disponible=true pct=true compras=true | febrero de 2027: gasto=true disponible=true pct=true compras=true acumulado=true",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-12.png"
+    },
+    {
+      "id": "E2E-13",
+      "scenario": "Evolución del gasto",
+      "expected": "Diciembre $107.676, enero $133.100, febrero $106.000. +$25.424 (23,61%) y −$27.100 (20,36%).",
+      "obtained": " 133110 88740 44370 0 108 mil 133 mil 106 mil dic ene feb dic $107.676 ene $133.100 · +$25.424 · 23,61% feb $106.000 · -$27.100 · -20,36% TU RITMO Tu mercado habitual Usa los últimos 3 meses completos. Es una guía, no un presupuesto fijo. $94.500 Mediana de la cantidad mensual, incluidos los meses sin compra, por el último precio comparable. Entra si aparece en al menos 2 de los últimos 3 meses completos. huevos x30 2 cubetas · en 3 de 3 meses $38.000 pechuga pollo 1,5 kilos · en 2 de 3 meses $3",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-13.png"
+    },
+    {
+      "id": "E2E-14",
+      "scenario": "Distribución por categorías",
+      "expected": "Proteína $267.726, lácteos $13.950, granos $42.700, bebidas $22.400. Suma $346.776.",
+      "obtained": "$267.726:true $13.950:true $42.700:true $22.400:true $346.776:true",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-14.png"
+    },
+    {
+      "id": "E2E-15",
+      "scenario": "Historial de precios",
+      "expected": "Huevos $16.500, $18.000 y $19.000. 9,09%, 5,56% y 15,15%. Pechuga −4,17%.",
+      "obtained": "busqueda=true precios= Precio por unidad comparado con la compra anterior. huevos x30 $16.500 · $18.000 · $18.000 · $19.000 Antes $18.000 · ahora $19.000 Subió $1.000 por cubeta · 5,56% $16.500 a $18.000 · 9,09% $18.000 a $18.000 · 0% $18.000 a $19.000 · 5,56% Del primero al último · 15,15% $19.000 pechuga pollo $24.000 · $23.000 Antes $24.000 · ahora $23.000 Bajó $1.000 por kilo · -4,17% $24.000 a $23.000 · -4,17% Del primero al último · -4,17% $23.000 arroz $20.700 · $22.000 Antes $20.700 · ahora $22.000 Subió $1.3",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-15.png"
+    },
+    {
+      "id": "E2E-17",
+      "scenario": "Canasta habitual",
+      "expected": "Con 3 meses: huevos 2 × $19.000, pechuga 1,5 kg × $23.000, arroz 1 × $22.000. Total $94.500. Huevos 3/3, pechuga y arroz 2/3.",
+      "obtained": "1 mes:  Usa los últimos 3 meses completos. Es una guía, no un presupuesto fijo. Hacen falta compras de al menos 3 meses completos. Ahora hay 0. Cambios de precio Precio por unidad comparado con la compra anterior. Vuelve a comp || 2 meses:  Usa los últimos 3 meses completos. Es una guía, no un presupuesto fijo. La muestra todavía es limitada: hay compras en 1 de los últimos 3 meses completos. Cambios de precio Precio por unidad comparado con la compra ante || 3 meses:  Usa los últimos 3 meses completos. Es una guía, no un presupuesto fijo. $94.500 Mediana de la cantidad mensual, incluidos los meses sin compra, por el último precio comparable. Entra si aparece en al menos 2 de los últimos 3 meses completos. huevos x30 2 cubetas · en 3 de 3 mese",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-17.png, e2e-17-1mes.png, e2e-17-2meses.png"
+    },
+    {
+      "id": "E2E-16",
+      "scenario": "Comparación entre presentaciones",
+      "expected": "Café 500 g = $40.000/kg y café 1 kg = $38.000/kg. Variación −5%.",
+      "obtained": " Precio por unidad comparado con la compra anterior. cafe $40.000 · $38.000 Antes $40.000 · ahora $38.000 Bajó $2.000 por kilo · -5% $40.000 a $38.000 · -5% Del primero al último · -5% $38.000 Mercado Recetas Historial Estadísticas Ajustes",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-16.png"
+    },
+    {
+      "id": "E2E-18",
+      "scenario": "Conciliación",
+      "expected": "Gasto real $110.000, detallado $107.676, diferencia $2.324 fuera de las categorías.",
+      "obtained": "detallado=107676 ticket=110000 stats=Estadísticas Solo cuentan las compras finalizadas. Personalizar Elegir mes diciembre de 2026 Todo diciembre de 2026 $110.000 Acumulado $110.000 1 compra finalizada · el mes todavía no termina Si quieres, pon un presupuesto del mes en Ajustes. Hay $2.324 de diferencia entre las fa",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-18.png"
+    },
+    {
+      "id": "E2E-19",
+      "scenario": "Exclusión de compras inválidas",
+      "expected": "Abierta $50.000, prueba $25.000 y anulada $10.000. El gasto histórico sigue en $346.776.",
+      "obtained": "válido=346776 abierta=50000 pantalla=true",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-19.png"
+    },
+    {
+      "id": "E2E-20",
+      "scenario": "Actualización después de anular una compra",
+      "expected": "Enero $92.700, disponible $57.300, 1 compra. Acumulado $306.376.",
+      "obtained": "anulada=true enero=92700 compras=1 acumulado=306376 pantallaEnero=true disponible=true acumuladoVisible=true",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-20.png"
+    },
+    {
+      "id": "E2E-21",
+      "scenario": "Restauración del respaldo histórico",
+      "expected": "1 compra, 35 productos, ticket $651.960, detallado $532.673, diferencia $119.287.",
+      "obtained": "No está el archivo real mercapp-backup-2026-12-05.json. La búsqueda en el repositorio y en GitHub no lo encontró.",
+      "status": "BLOCKED",
+      "evidence": "fixtures/mercapp-backup-2026-12-05.reconstruction.json"
+    },
+    {
+      "id": "E2E-22",
+      "scenario": "Límites de fechas",
+      "expected": "El cierre de las 04:59:59Z cae en diciembre y el de las 05:00:00Z en enero. El historial usa la fecha de cierre. Un mes vacío no se muestra como −100%.",
+      "obtained": "cierres=2027-01-01T05:00:00.000Z,2027-01-01T04:59:59.000Z historial=Historial Tus compras finalizadas quedan guardadas en este teléfono. Abrir mercado nuevo MercApp 1 de ene de 2027 $4.000 1 producto · finalizada 🥛 Lácteos $4.000 MercApp 31 de dic de 2026 $5.000 1 producto · finalizada  febreroElegible=true febrero=Estadísticas Solo cuentan las compras finalizadas. Personalizar Elegir mes diciembre de 2026 enero de 2027 febrero de 2027 marzo de 2027 Todo febrero de 2027 $0 Acumulado $9.000 0  marzo=Estadísticas Solo cuentan las compras finalizadas. Personalizar Elegir mes diciembre de 2026 enero de 2027 febrero de 2027 marzo de 2027 Todo marzo de 2027 $0 Acumulado $9.000 0 co",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-22.png"
+    },
+    {
+      "id": "E2E-F1",
+      "scenario": "Experiencia en 320, 375 y 430 px",
+      "expected": "Registrar, corregir, navegar y mantener Cerrar compra visible con la barra abierta, sin recortar el aviso.",
+      "obtained": "320: cierreVisible=true avisoRecortado=false edicion=true | 375: cierreVisible=true avisoRecortado=false edicion=true | 430: cierreVisible=true avisoRecortado=false edicion=true",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-f-320.png"
+    },
+    {
+      "id": "E2E-F2",
+      "scenario": "Versión nativa",
+      "expected": "Repetir los flujos en la app nativa si la plataforma objetivo lo permite.",
+      "obtained": "La plataforma de esta validación es web. No hay /dev/kvm, adb ni emulador Android o iOS.",
+      "status": "BLOCKED",
+      "evidence": "entorno Linux sin emulador"
+    },
+    {
+      "id": "E2E-F3",
+      "scenario": "Carrito de 50 productos",
+      "expected": "Registrar y consultar al menos 50 productos.",
+      "obtained": "registrados=50 visible50=true nombres=producto 1,producto 2,producto 3",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-f-50.png"
+    },
+    {
+      "id": "E2E-G1",
+      "scenario": "Pérdida de conectividad",
+      "expected": "Conservar datos y permitir seguir.",
+      "obtained": "total=12000 items=2",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-g1.png"
+    },
+    {
+      "id": "E2E-G2",
+      "scenario": "Fallo del proveedor LLM",
+      "expected": "Conservar el carrito, comunicar el fallo y permitir seguir.",
+      "obtained": "recuperó=true amount=15000 texto=Recetas Ideas para cocinar con lo que llevas en el carrito. Toca una receta y te contamos el paso a paso. Perfil · 💪 Fitness 1 producto en el carrito · $15.000 La ayuda automática está lista. Pide ideas cuando quieras. ¿Qué cocino? Ideas caseras del carrito · con foto Tazón de p",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-g2.png"
+    },
+    {
+      "id": "E2E-G3",
+      "scenario": "Respuesta inválida del LLM",
+      "expected": "Conservar datos y no romper el flujo.",
+      "obtained": "recuperó=true amount=15000 texto=Recetas Ideas para cocinar con lo que llevas en el carrito. Toca una receta y te contamos el paso a paso. Perfil · 💪 Fitness 1 producto en el carrito · $15.000 La ayuda automática está lista. Pide ideas cuando quieras. ",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-g3.png"
+    },
+    {
+      "id": "E2E-G4",
+      "scenario": "Tiempo de espera agotado",
+      "expected": "Recuperar el flujo sin bloquear el carrito. La espera debe ser menor que los 90 s anteriores.",
+      "obtained": "recuperó=true ms=8328 amount=15000 texto=Recetas Ideas para cocinar con lo que llevas en el carrito. Toca una receta y te contamos el paso a paso. Perfil · 💪 Fitness 1 producto en el carrito · $15.000 La ayuda automática está lista. Pide ideas cuando quieras. ",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-g4.png"
+    },
+    {
+      "id": "E2E-G5",
+      "scenario": "Cierre inesperado",
+      "expected": "No perder la compra abierta.",
+      "obtained": "total=8000",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-g5.png"
+    },
+    {
+      "id": "E2E-G6",
+      "scenario": "Doble pulsación",
+      "expected": "No duplicar el producto ni la compra cerrada.",
+      "obtained": "items=1 total=8000 cerradas=1",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-g6.png"
+    },
+    {
+      "id": "E2E-G7",
+      "scenario": "Respaldo corrupto",
+      "expected": "Conservar los datos y comunicar el error.",
+      "obtained": "total=8000 texto=Ajustes RECORRIDO Un recorrido corto por MercApp: carrito, recetas, historial y estadísticas. Ver el recorrido otra vez MERCADO Presupuesto sugerido Se propone al empezar. En cada ",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-g7.png"
+    },
+    {
+      "id": "E2E-G8",
+      "scenario": "Cantidades y precios inválidos",
+      "expected": "Rechazar -3 y el precio 0, conservar papa en $8.000 y comunicar el error.",
+      "obtained": "qty=1 amount=8000 precio=8000 aviso=true",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/remediation/e2e-g8.png"
+    }
+  ]
+}

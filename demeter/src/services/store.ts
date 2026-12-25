@@ -485,7 +485,7 @@ export async function addItem(item: Omit<CartItem, 'id' | 'createdAt'> & { id?: 
   const qty = Number(item.qty);
   if (!Number.isFinite(qty) || qty <= 0) throw new Error('Esa cantidad no cuadra');
   const amount = item.amount == null ? null : roundCop(Number(item.amount));
-  if (amount != null && (!Number.isFinite(amount) || amount < 0)) {
+  if (amount != null && (!Number.isFinite(amount) || amount <= 0)) {
     throw new Error('Ese precio no cuadra');
   }
   const unit = item.unit || 'und';
@@ -528,7 +528,7 @@ export async function updateItem(itemId: string, patch: Partial<CartItem>) {
   }
   if (patch.amount !== undefined && patch.amount != null) {
     const amount = roundCop(Number(patch.amount));
-    if (!Number.isFinite(amount) || amount < 0) throw new Error('Ese precio no cuadra');
+    if (!Number.isFinite(amount) || amount <= 0) throw new Error('Ese precio no cuadra');
     patch = { ...patch, amount };
   }
   Object.assign(row, patch);

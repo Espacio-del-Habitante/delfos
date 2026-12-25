@@ -69,6 +69,7 @@ const styles = StyleSheet.create({
   alertWarn: { backgroundColor: colors.danger },
   txt: {
     flex: 1,
+    minWidth: 0,
     color: colors.onPrimary,
     fontFamily: 'Inter_600SemiBold',
     fontSize: 14,

@@ -68,7 +68,7 @@ export function DonutCategories({ bars }: { bars: Bar[] }) {
               <Text style={styles.legendTxt} numberOfLines={1}>
                 {b.label}
               </Text>
-              <Text style={styles.legendAmt}>{formatPct(b.pct)}</Text>
+              <Text style={styles.legendAmt}>{formatCop(b.amount)} · {formatPct(b.pct)}</Text>
             </View>
           ))}
         </View>
@@ -166,6 +166,19 @@ export function TrendMonthly({ series }: { series: MonthPoint[] }) {
         animationDuration={700}
         curved
       />
+      {series.map((point, index) => {
+        const prev = series[index - 1];
+        const diff = prev ? point.value - prev.value : null;
+        const pct = prev && prev.value ? Math.round((diff! / prev.value) * 10000) / 100 : null;
+        return (
+          <Text key={point.key} style={styles.barLegendTxt}>
+            {point.label} {formatCop(point.value)}
+            {diff != null && pct != null
+              ? ` · ${diff >= 0 ? '+' : ''}${formatCop(diff)} · ${String(pct).replace('.', ',')}%`
+              : ''}
+          </Text>
+        );
+      })}
     </ChartCard>
   );
 }

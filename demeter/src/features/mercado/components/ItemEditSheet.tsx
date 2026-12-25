@@ -166,6 +166,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   const [massPrompt, setMassPrompt] = useState<{ from: number; to: number } | null>(
     null,
   );
+  const [saveHint, setSaveHint] = useState<string | null>(null);
 
   useEffect(() => subscribe(() => setCatTick((n) => n + 1)), []);
 
@@ -192,6 +193,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     setBrowserOpen(false);
     setMassDecision(null);
     setMassPrompt(null);
+    setSaveHint(null);
   }, [item]);
 
   const catalog = useMemo(() => {
@@ -271,6 +273,11 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   }
 
   function onQtyType(text: string) {
+    if (String(text).includes('-')) {
+      setQtyText(formatQtyText(qty));
+      setSaveHint('Esa cantidad no cuadra. Dejé la cantidad anterior.');
+      return;
+    }
     const cleaned = sanitizeQtyTyping(text);
     setQtyText(cleaned);
     setMassDecision(null);
@@ -375,7 +382,15 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
 
   function save() {
     const typed = Number(String(qtyText).replace(',', '.'));
-    const raw = normalizeQty(typed) ?? normalizeQty(qty) ?? 1;
+    if (!Number.isFinite(typed) || typed <= 0) {
+      setSaveHint('Esa cantidad no cuadra. No cambié el producto.');
+      return;
+    }
+    const raw = normalizeQty(typed);
+    if (raw == null) {
+      setSaveHint('Esa cantidad no cuadra. No cambié el producto.');
+      return;
+    }
     const suggestion = suggestMassCoerce(raw, unit);
     if (suggestion && massDecision !== 'accept' && massDecision !== 'keep') {
       setMassPrompt(suggestion);
@@ -402,12 +417,16 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     } else if (liveTotal != null && Number.isFinite(liveTotal)) {
       amt = liveTotal;
     }
+    if (amt != null && (!Number.isFinite(amt) || amt <= 0)) {
+      setSaveHint('Ese precio no cuadra. No cambié el producto.');
+      return;
+    }
     onSave({
       name: name.trim() || item!.name,
       qty: q,
       unit,
       category,
-      amount: amt && Number.isFinite(amt) ? amt : null,
+      amount: amt != null && Number.isFinite(amt) ? amt : null,
       photoDataUrl: photoDataUrl || null,
     });
   }
@@ -801,6 +820,12 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                 </View>
               )}
             </ScrollView>
+
+            {saveHint ? (
+              <Text style={styles.unitPriceHint} accessibilityLiveRegion="polite">
+                {saveHint}
+              </Text>
+            ) : null}
 
             <View style={styles.footer}>
               <Pressable

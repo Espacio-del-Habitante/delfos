@@ -23,7 +23,7 @@ export async function completeJson(ai: AiSettings, prompt: string): Promise<stri
     return await completeJsonOnce(ai, prompt);
   } catch (e) {
     const msg = e instanceof Error ? e.message : '';
-    if (/Falta la clave|HTTP 4\d\d/.test(msg)) throw e;
+    if (/Falta la clave|HTTP 4\d\d|timeout/.test(msg)) throw e;
     return completeJsonOnce(ai, prompt);
   }
 }
@@ -49,7 +49,7 @@ async function completeJsonOnce(ai: AiSettings, prompt: string): Promise<string>
           ],
         }),
       }),
-      45000,
+      8000,
     );
     if (!res.ok) throw new Error(`Ollama HTTP ${res.status}`);
     const data = (await res.json()) as { message?: { content?: string } };
@@ -72,7 +72,7 @@ async function completeJsonOnce(ai: AiSettings, prompt: string): Promise<string>
           generationConfig: { responseMimeType: 'application/json' },
         }),
       }),
-      45000,
+      8000,
     );
     if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
     const data = (await res.json()) as {
@@ -100,7 +100,7 @@ async function completeJsonOnce(ai: AiSettings, prompt: string): Promise<string>
         ],
       }),
     }),
-    45000,
+    8000,
   );
   if (!res.ok) throw new Error(`Compatible HTTP ${res.status}`);
   const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };

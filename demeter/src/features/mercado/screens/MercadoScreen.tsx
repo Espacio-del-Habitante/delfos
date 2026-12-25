@@ -413,6 +413,10 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     applyingRef.current = true;
     try {
     const parsed = parseUtterance(text);
+    if (parsed.intent === 'invalid') {
+      showToast(parsed.reason || 'Esa entrada no cuadra. No cambié el carrito.', 'warn');
+      return;
+    }
     if (parsed.intent === 'unknown' || parsed.confidence < 0.35) {
       showToast('No entendí ese producto. Prueba así: “papa 8 mil”', 'warn');
       return;
@@ -755,7 +759,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
         {
           paddingTop: insets.top + (compact ? 4 : 8),
           paddingBottom: trip
-            ? floatingDockBottom(insets.bottom) + (composerOpen ? 188 : FAB_SIZE + 36)
+            ? floatingDockBottom(insets.bottom) + (composerOpen ? 248 : FAB_SIZE + 36)
             : 0,
         },
       ]}
@@ -1060,6 +1064,12 @@ export function MercadoScreen({ onOpenSettings }: Props) {
           ) : null}
           {composerOpen ? (
             <View style={styles.composer}>
+              <Button
+                label={uiCopy.closeTrip}
+                variant="ghost"
+                onPress={onFinish}
+                disabled={!trip?.items?.length}
+              />
               <View style={styles.composerRow}>
                 <Pressable
                   onPress={closeComposer}
@@ -1150,6 +1160,8 @@ export function MercadoScreen({ onOpenSettings }: Props) {
           void updateItem(editItem.id, patch).then(() => {
             setEditItem(null);
             showToast('Quedó guardado');
+          }).catch((err) => {
+            showToast(err instanceof Error ? err.message : 'Ese cambio no cuadra. Dejé el producto como estaba.', 'warn');
           });
         }}
         onRemove={(id) => {

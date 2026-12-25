@@ -67,6 +67,8 @@ export type IdealLine = {
   unit: string;
   amount: number;
   buysPerMonth: number;
+  monthsPresent?: number;
+  windowMonths?: number;
 };
 
 export function tripLineTotal(trip: TripLike | null) {
@@ -204,25 +206,58 @@ export function priceChangePct(from: number, to: number) {
   return Math.round(((to - from) / from) * 10000) / 100;
 }
 
+/** Agrupa presentaciones del mismo producto: “cafe 500 g” y “cafe 1 kg”. Conserva “x30”. */
+export function productFamilyKey(name: string) {
+  return String(name || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/\s+\d+(?:[.,]\d+)?\s*(kg|g|ml|lt|lb)\s*$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function productsWithSparks(products: Record<string, ProductLike>, limit = 8) {
-  return Object.values(products)
+  const groups = new Map<string, ProductLike>();
+  for (const p of Object.values(products)) {
+    const key = productFamilyKey(p.name) || p.name;
+    const prev = groups.get(key);
+    if (!prev) {
+      groups.set(key, { ...p, name: key, priceHistory: [...(p.priceHistory || [])] });
+      continue;
+    }
+    prev.priceHistory.push(...(p.priceHistory || []));
+  }
+  return [...groups.values()]
     .map((p) => {
-      const series = (p.priceHistory || [])
-        .map((h) => comparableUnitPrice(h))
-        .filter((x): x is { unit: string; price: number } => Boolean(x));
+      const ordered = [...(p.priceHistory || [])].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+      const series = ordered
+        .map((h) => {
+          const point = comparableUnitPrice(h);
+          return point ? { ...point, date: h.date } : null;
+        })
+        .filter((x): x is { unit: string; price: number; date: string | undefined } => x != null);
       if (series.length < 2) return null;
       const unit = series[series.length - 1].unit;
       const same = series.filter((s) => s.unit === unit);
       if (same.length < 2) return null;
-      const history = same.map((s) => ({ unitPrice: s.price }));
+      const history = same.map((s) => ({ unitPrice: s.price, date: s.date }));
+      const steps = same.slice(1).map((point, i) => ({
+        from: same[i].price,
+        to: point.price,
+        pct: priceChangePct(same[i].price, point.price),
+      }));
       return {
         name: p.name,
         category: p.category,
         unit,
         unitPrice: same[same.length - 1].price,
+        previousPrice: same[same.length - 2].price,
         delta: lastDelta(history),
         deltaPct: priceChangePct(same[same.length - 2].price, same[same.length - 1].price),
+        overallPct: priceChangePct(same[0].price, same[same.length - 1].price),
         history,
+        steps,
       };
     })
     .filter((p): p is NonNullable<typeof p> => Boolean(p))
@@ -281,93 +316,103 @@ function monthKey(iso?: string) {
   return monthKeyBogota(iso);
 }
 
-function modeQtyUnit(hist: ProductLike['priceHistory']) {
-  const counts = new Map<string, { n: number; qty: number; unit: string }>();
-  for (const h of hist) {
-    const qty = Number(h.qty) || 1;
-    const unit = h.unit || 'und';
-    const k = `${qty}|${unit}`;
-    const prev = counts.get(k);
-    if (prev) prev.n += 1;
-    else counts.set(k, { n: 1, qty, unit });
-  }
-  let best = { n: 0, qty: 1, unit: 'und' };
-  for (const row of counts.values()) {
-    if (row.n >= best.n) best = row;
-  }
-  return { qty: best.qty, unit: best.unit };
+function median(values: number[]) {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)] || 0;
 }
 
-function lastUnitPrice(hist: ProductLike['priceHistory']) {
-  for (let i = hist.length - 1; i >= 0; i--) {
-    const p = Number(hist[i].unitPrice);
-    if (Number.isFinite(p) && p > 0) return p;
-    const amt = Number(hist[i].amount);
-    const qty = Number(hist[i].qty) || 1;
-    if (Number.isFinite(amt) && amt > 0 && qty > 0) return amt / qty;
+function completeMonthWindow(now: Date) {
+  const keys: string[] = [];
+  let key = previousMonthKey(monthKeyBogota(now) || '');
+  while (key && keys.length < 3) {
+    keys.unshift(key);
+    key = previousMonthKey(key);
   }
-  return 0;
+  return keys;
 }
 
-function roundQty(q: number, unit: string) {
-  if (!Number.isFinite(q) || q <= 0) return 0;
-  const discrete = unit === 'und' || unit === 'paq' || unit === 'lata' || unit === 'bolsa';
-  if (discrete) return Math.max(1, Math.round(q));
-  return Math.round(q * 10) / 10;
+function basketPoint(point: ProductLike['priceHistory'][number]) {
+  const unit = point.unit || 'und';
+  const qty = Number(point.qty) || 0;
+  const amount = point.amount != null ? Number(point.amount) : Number(point.unitPrice) * qty;
+  if (!Number.isFinite(amount) || amount <= 0 || qty <= 0) return null;
+  if (unit === 'g' || unit === 'kg' || unit === 'lb') {
+    const kg = convertQty(qty, unit, 'kg');
+    if (!kg) return null;
+    return { qty: kg, unit: 'kg', price: roundCop(amount / kg) };
+  }
+  if (unit === 'ml' || unit === 'lt') {
+    const lt = convertQty(qty, unit, 'lt');
+    if (!lt) return null;
+    return { qty: lt, unit: 'lt', price: roundCop(amount / lt) };
+  }
+  return { qty, unit, price: roundCop(amount / qty) };
 }
 
 /**
- * Mercado ideal mensual a partir del historial de productos.
- * Frecuencia = compras / meses distintos observados (mín. 1).
- * Cantidad típica = moda de qty+unidad; precio = último unitario > 0.
+ * Canasta habitual: últimos 3 meses completos.
+ * Recurrente si aparece en al menos 2. Cantidad = mediana mensual, con ceros.
+ * Precio = último unitario comparable de la unidad de venta.
  */
 export function idealMonthlyMarket(
   products: Record<string, ProductLike>,
   limit = 12,
-): { items: IdealLine[]; total: number; monthsSampled: number; productCount: number; ready: boolean } {
+  now: Date = new Date(),
+): { items: IdealLine[]; total: number; monthsSampled: number; productCount: number; ready: boolean; limited: boolean } {
+  const window = completeMonthWindow(now);
+  const bought = new Set<string>();
   const rows: IdealLine[] = [];
-  const allMonths = new Set<string>();
 
+  const families = new Map<string, ProductLike>();
   for (const p of Object.values(products)) {
-    const hist = p.priceHistory || [];
-    if (!hist.length) continue;
+    const key = productFamilyKey(p.name) || p.name;
+    const prev = families.get(key);
+    if (!prev) families.set(key, { ...p, name: key, priceHistory: [...(p.priceHistory || [])] });
+    else prev.priceHistory.push(...(p.priceHistory || []));
+  }
+
+  for (const p of families.values()) {
+    const hist = [...(p.priceHistory || [])].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+    const monthly = new Map<string, { qty: number; unit: string }>();
+    let last: { qty: number; unit: string; price: number } | null = null;
     for (const h of hist) {
       const mk = monthKey(h.date);
-      if (mk) allMonths.add(mk);
+      const point = basketPoint(h);
+      if (!mk || !point || !window.includes(mk)) continue;
+      bought.add(mk);
+      const prev = monthly.get(mk);
+      if (!prev) monthly.set(mk, { qty: point.qty, unit: point.unit });
+      else if (prev.unit === point.unit) prev.qty += point.qty;
+      last = point;
     }
-    const months = Math.max(
-      1,
-      new Set(hist.map((h) => monthKey(h.date)).filter(Boolean)).size,
-    );
-    const buysPerMonth = hist.length / months;
-    const { qty, unit } = modeQtyUnit(hist);
-    const unitPrice = lastUnitPrice(hist);
-    const monthlyQty = roundQty(qty * buysPerMonth, unit);
-    if (monthlyQty <= 0 || unitPrice <= 0) continue;
-    const amount = Math.round(unitPrice * monthlyQty);
+    const present = window.filter((mk) => monthly.has(mk)).length;
+    if (present < 2 || !last) continue;
+    const quantities = window.map((mk) => monthly.get(mk)?.qty || 0);
+    const qty = Math.round(median(quantities) * 1000) / 1000;
+    if (qty <= 0 || last.price <= 0) continue;
     rows.push({
       name: p.name,
       category: p.category || 'otros',
-      qty: monthlyQty,
-      unit,
-      amount,
-      buysPerMonth: Math.round(buysPerMonth * 10) / 10,
+      qty,
+      unit: last.unit,
+      amount: roundCop(qty * last.price),
+      buysPerMonth: present,
+      monthsPresent: present,
+      windowMonths: window.length,
     });
   }
 
   rows.sort((a, b) => b.amount - a.amount);
-  const monthsSampled = allMonths.size;
-  if (monthsSampled < 3) {
-    return { items: [], total: 0, monthsSampled, productCount: 0, ready: false };
-  }
-  const items = rows.slice(0, limit);
-  const total = items.reduce((s, i) => s + i.amount, 0);
+  const monthsSampled = bought.size;
+  const ready = monthsSampled >= 3;
+  const items = ready ? rows.slice(0, limit) : [];
   return {
     items,
-    total,
+    total: items.reduce((s, i) => s + i.amount, 0),
     monthsSampled,
-    productCount: rows.length,
-    ready: true,
+    productCount: items.length,
+    ready,
+    limited: monthsSampled > 0 && monthsSampled < 3,
   };
 }
 

@@ -47,6 +47,7 @@ assert.equal(open.items.reduce((s, i) => s + i.amount, 0), 113226);
 
 await assert.rejects(() => addItem({ name: 'malo', qty: 0, amount: 1000, category: 'otros' }), /cantidad/);
 await assert.rejects(() => addItem({ name: 'malo', qty: 1, amount: -5, category: 'otros' }), /precio/);
+await assert.rejects(() => addItem({ name: 'malo', qty: 1, amount: 0, category: 'otros' }), /precio/);
 
 await setCheckout({ ticketTotal: 110000 });
 const closed = await closeTrip();

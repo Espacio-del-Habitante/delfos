@@ -22,7 +22,101 @@ const WORD_NUM: Record<string, number> = {
   diez: 10,
   once: 11,
   doce: 12,
+  trece: 13,
+  catorce: 14,
+  quince: 15,
+  dieciseis: 16,
+  diecisiete: 17,
+  dieciocho: 18,
+  diecinueve: 19,
+  veinte: 20,
+  veintiuno: 21,
+  veintiun: 21,
+  veintidos: 22,
+  veintitres: 23,
+  veinticuatro: 24,
+  veinticinco: 25,
+  veintiseis: 26,
+  veintisiete: 27,
+  veintiocho: 28,
+  veintinueve: 29,
+  treinta: 30,
+  cuarenta: 40,
+  cincuenta: 50,
+  sesenta: 60,
+  setenta: 70,
+  ochenta: 80,
+  noventa: 90,
+  cien: 100,
+  ciento: 100,
+  doscientos: 200,
+  trescientos: 300,
+  cuatrocientos: 400,
+  quinientos: 500,
+  seiscientos: 600,
+  setecientos: 700,
+  ochocientos: 800,
+  novecientos: 900,
 };
+
+/** Pasa números en palabras a dígitos. No toca “cada una” ni “medio”. */
+function expandSpokenNumbers(text: string) {
+  const tokens = text.split(' ');
+  const out: string[] = [];
+  for (let i = 0; i < tokens.length; ) {
+    if (tokens[i] === 'cada' && (tokens[i + 1] === 'una' || tokens[i + 1] === 'uno' || tokens[i + 1] === 'un')) {
+      out.push(tokens[i], tokens[i + 1]);
+      i += 2;
+      continue;
+    }
+    const read = readSpokenNumber(tokens, i);
+    if (!read) {
+      out.push(tokens[i]);
+      i += 1;
+      continue;
+    }
+    out.push(String(read.value));
+    i = read.next;
+  }
+  return out.join(' ');
+}
+
+function readSpokenNumber(tokens: string[], start: number) {
+  let i = start;
+  let total = 0;
+  let current = 0;
+  let seen = false;
+  const eat = () => {
+    const word = tokens[i];
+    if (word == null) return false;
+    if (WORD_NUM[word] != null) {
+      current += WORD_NUM[word];
+      seen = true;
+      i += 1;
+      return true;
+    }
+    return false;
+  };
+  if (!eat()) return null;
+  if (tokens[i] === 'y' && WORD_NUM[tokens[i + 1]] != null && WORD_NUM[tokens[i + 1]] < 10) {
+    i += 1;
+    eat();
+  }
+  if (tokens[i] === 'mil') {
+    total += (current || 1) * 1000;
+    current = 0;
+    seen = true;
+    i += 1;
+    if (tokens[i] === 'y' && WORD_NUM[tokens[i + 1]] != null) i += 1;
+    while (WORD_NUM[tokens[i]] != null && tokens[i] !== 'mil') {
+      current += WORD_NUM[tokens[i]];
+      i += 1;
+      if (tokens[i] === 'y' && WORD_NUM[tokens[i + 1]] != null && WORD_NUM[tokens[i + 1]] < 10) i += 1;
+    }
+  }
+  if (!seen) return null;
+  return { value: total + current, next: i };
+}
 
 const SALE_UNITS: Record<string, string> = {
   cubeta: 'cubeta',
@@ -148,7 +242,7 @@ function extractSale(text: string): QtyHit {
   }
 
   const bareCount = text.match(
-    /\b(dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|\d+)\s+(?!mil\b|kilos?\b|libras?\b|litros?\b|gramos?\b|pesos\b)([a-záéíóúñ]{3,})\b/,
+    /\b(dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|\d+)\s+(?!mil\b|kilos?\b|libras?\b|litros?\b|gramos?\b|pesos\b|por\b)([a-záéíóúñ]{3,})\b/,
   );
   const bareQty = bareCount ? wordOrDigit(bareCount[1]) : null;
   if (bareCount && bareQty != null && bareQty > 0 && bareQty <= 48 && !WORD_NUM[bareCount[2]]) {
@@ -179,6 +273,9 @@ function extractMoneyMentions(text: string) {
     const amount = parseMoneyToken(m[1], Boolean(m[2]));
     if (amount == null) continue;
     const after = text.slice((m.index ?? 0) + m[0].length);
+    const before = text.slice(0, m.index ?? 0);
+    if (/\bx\s*$/.test(before)) continue;
+    if (/^\s*por\s+\d/.test(after)) continue;
     if (/^\s*(kilos?|kg|libras?|lb|gramos?|g|ml|mililitros?|litros?|lt|huevos?|cubetas?|bolsas?|paquetes?|botellas?)\b/.test(after)) {
       continue;
     }
@@ -191,15 +288,21 @@ function stripName(text: string, qtyRaw: string, moneyRaws: string[]) {
   let t = ` ${text} `;
   if (qtyRaw) t = t.replace(qtyRaw, ' ');
   for (const raw of moneyRaws) t = t.replace(raw, ' ');
+  const kept: string[] = [];
+  t = t.replace(/\bx\s*\d+\b|\b\d+(?:[.,]\d+)?\s*(?:kg|kilos?|g|gramos?|ml|mililitros?)\b/g, (hit) => {
+    kept.push(hit.replace(/\s+/g, ' ').trim());
+    return ` keep${kept.length - 1} `;
+  });
   t = t
+    .replace(/\/\s*(kg|kilo|lb|libra)\b/g, ' ')
     .replace(
-      /\b(compre|compra|llevo|llevar|anade|agrega|suma|sumale|quiero|voy|lo|me|mejor|cambia|cambiar|reduce|reducir|quita|quitar|borra|borrar|elimina|eliminar|deja|deje|dejame|solamente|solo|eran|era|no|otra|otro|vez|igual|anterior|costo|equivoque|descuento|tiene|marca|de|del|la|el|los|las|un|una|unos|unas|por|en|total|cada|uno|a|y|medio|media|kilo|kilos|libra|libras|ml|dos|tres|cuatro|cinco|seis|cubeta|cubetas|bolsa|bolsas|paquete|paquetes|botella|botellas)\b/g,
+      /\b(compre|compra|llevo|llevar|anade|agrega|suma|sumale|quiero|voy|lo|me|mejor|cambia|cambiar|reduce|reducir|quita|quitar|borra|borrar|elimina|eliminar|deja|deje|dejame|solamente|solo|eran|era|no|otra|otro|vez|igual|anterior|costo|equivoque|descuento|tiene|marca|de|del|la|el|los|las|un|una|unos|unas|por|en|total|cada|uno|a|y|medio|media|kilo|kilos|libra|libras|ml|kg|g|dos|tres|cuatro|cinco|seis|cubeta|cubetas|bolsa|bolsas|paquete|paquetes|botella|botellas)\b/g,
       ' ',
     )
-    .replace(/\b\d+(?:\.\d+)?\b/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  return t || 'producto';
+  for (let i = 0; i < kept.length; i++) t = t.replace(`keep${i}`, kept[i]);
+  return t.replace(/\s+/g, ' ').trim() || 'producto';
 }
 
 function intentOf(text: string) {
@@ -243,8 +346,11 @@ export type ParsedItem = {
 
 export function parseUtterance(input: string) {
   const raw = String(input || '').trim();
-  const text = normalize(raw);
+  const text = expandSpokenNumbers(normalize(raw));
   if (!text) return { intent: 'unknown' as const, confidence: 0, raw };
+  if (/(^|\s)-\s*\d/.test(raw) || /\bcantidad\s+negativa\b/.test(text)) {
+    return { intent: 'invalid' as const, confidence: 1, raw, reason: 'Esa cantidad no cuadra. No cambié el carrito.' };
+  }
 
   const intent = intentOf(text);
   if (intent === 'checkout' || intent === 'sync') {
@@ -262,7 +368,9 @@ export function parseUtterance(input: string) {
 
   const perUnitCue =
     /\b(?:el|la)\s+(kilo|kg|libra|lb|unidad)\b/.test(text) ||
-    /\bcada\s+(?:un[oa]|kilo|kg|libra|lb)\b/.test(text);
+    /\bcada\s+(?:un[oa]|kilo|kg|libra|lb)\b/.test(text) ||
+    /\/\s*(kg|kilo|lb|libra)\b/.test(text) ||
+    /\bpor\s+(kg|kilo|lb|libra)\b/.test(text);
   const totalCue = /\ben total\b/.test(text) || /\bpor\b/.test(text);
   const discountHit = text.match(/\bdescuento(?:\s+de)?\s+(\d{1,3}(?:\.\d{3})+|\d+)(?:\s*mil)?/);
   const discount = discountHit ? parseMoneyToken(discountHit[1], /\bmil\b/.test(discountHit[0])) : null;
@@ -274,7 +382,7 @@ export function parseUtterance(input: string) {
 
   const price = moneys.length ? moneys[moneys.length - 1] : null;
   if (price) {
-    const priceUnit = text.match(/\b(?:(?:el|la)|cada)\s+(kilo|kg|libra|lb)\b/);
+    const priceUnit = text.match(/\b(?:(?:el|la)|cada|por)\s+(kilo|kg|libra|lb)\b/) || text.match(/\/\s*(kg|kilo|lb|libra)\b/);
     const discrete = ['und', 'paq', 'bolsa', 'cubeta', 'botella', 'lata'].includes(sale.unit);
     if (!price.mil && price.amount > 0 && price.amount < 100) {
       needsConfirm = true;
@@ -320,16 +428,30 @@ export function parseUtterance(input: string) {
     }
   }
 
+  if (amount != null && amount <= 0) {
+    return { intent: 'invalid' as const, confidence: 1, raw, reason: 'Ese precio no cuadra. No cambié el carrito.' };
+  }
+
   if (discount && amount != null && amount > discount) amount = amount - discount;
   else if (discount && (amount == null || amount <= discount)) {
     amount = null;
   }
 
-  const name = stripName(
+  let name = stripName(
     text,
     sale.raw,
     moneys.map((m) => m.raw),
   );
+  if (sale.raw) name = name.replace(new RegExp(`^${String(sale.qty).replace('.', '[.,]')}\\b`), '').trim() || name;
+  const sizeAt = sale.raw ? text.indexOf(sale.raw) : -1;
+  const nameAt = name && name !== 'producto' ? text.indexOf(name.split(' ')[0]) : -1;
+  const measured = sale.unit === 'g' || sale.unit === 'kg' || sale.unit === 'ml' || sale.unit === 'lt' || sale.unit === 'lb';
+  if (measured && sizeAt > 0 && nameAt >= 0 && nameAt < sizeAt && !name.includes(String(sale.qty))) {
+    name = `${name} ${sale.qty} ${sale.unit}`.trim();
+  }
+  if (sale.packQty && sale.packUnit && !name.includes(String(sale.packQty))) {
+    name = `${name} ${sale.packQty} ${sale.packUnit}`.trim();
+  }
   const category = categorizeProduct(name);
   const item: ParsedItem = {
     name,

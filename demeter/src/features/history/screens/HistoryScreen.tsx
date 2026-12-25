@@ -206,11 +206,13 @@ function tripTotalDisplay(t: Trip) {
   return Number(t.receipt?.ticketTotal) || tripLineTotal(t);
 }
 
-function tripDate(iso: string) {
+function tripDate(trip: { closedAt?: string | null; createdAt: string }) {
+  const iso = trip.closedAt || trip.createdAt;
   return new Date(iso).toLocaleDateString('es-CO', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
+    timeZone: 'America/Bogota',
   });
 }
 
@@ -230,7 +232,7 @@ function TripCard({ trip: t, onPress }: { trip: Trip; onPress: () => void }) {
     >
       <View style={styles.row}>
         <Text style={styles.store}>{t.storeName || 'MercApp'}</Text>
-        <Text style={styles.muted}>{tripDate(t.createdAt)}</Text>
+        <Text style={styles.muted}>{tripDate(t)}</Text>
       </View>
       <Text style={styles.amount}>{formatCop(total)}</Text>
       {Number.isFinite(ticket) && ticket > 0 && ticket !== cart ? (
@@ -304,7 +306,7 @@ function TripDetail({
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={styles.detailStore}>{t.storeName || 'MercApp'}</Text>
-          <Text style={styles.muted}>{tripDate(t.createdAt)}</Text>
+          <Text style={styles.muted}>{tripDate(t)}</Text>
         </View>
       </View>
 
