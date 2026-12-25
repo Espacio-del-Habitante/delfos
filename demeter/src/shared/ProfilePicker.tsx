@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet } from 'react-native';
-import { colors, type } from '../../../shared/theme';
-import { ProfileSelector } from '../../../shared/ui';
-import { SHOP_PROFILES, type ShopProfileId } from '../../../domain/shopProfiles';
+import { colors, type } from './theme';
+import { ProfileSelector } from './ui';
+import { SHOP_PROFILES, type ShopProfileId } from '../domain/shopProfiles';
 
 type Props = {
   value: ShopProfileId;

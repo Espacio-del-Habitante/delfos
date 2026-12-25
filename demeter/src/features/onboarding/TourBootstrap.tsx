@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '../../services/tourStorage';
 import { useTourPersistence } from '@wrack/react-native-tour-guide';
 import type { BottomNavId } from '../../shared/BottomNav';
 import { buildMercappTourSteps, MERCAPP_TOUR_ID, mercappTourConfig } from './mercappTour';

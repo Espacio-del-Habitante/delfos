@@ -14,16 +14,18 @@ App.tsx
         │       ItemEditSheet          # qty/precio/foto + búsqueda
         │       InAppBrowser           # cards de precios
         │       VerticalWheel
-        │       ProfilePicker
         ├── features/recipes/          # propuestas de recetas (IA bajo demanda / local)
         ├── features/history/          # lista + detalle “Qué compramos” + sync lote
         ├── features/stats/            # resumen, ideal mensual, categorías, sparks
-        └── features/settings/         # perfil, backup, Delfos, IA
+        ├── features/settings/         # perfil, backup, Delfos, IA
+        └── features/onboarding/       # splash y recorrido
               │
               ▼
-        services/   store, speech, recipes, backup, priceSearch, webSearch, ai*, syncDelfos
-        domain/     parseUtterance, categories, units, stats, shopProfiles, recipes
-        shared/     theme, ui, uiCopy, format, BottomNav (safe-area + dock helpers)
+        services/   store, speech, recipes, backup, priceSearch, webSearch, aiComplete, secureSecrets, syncDelfos
+        domain/     parseUtterance, money, dates, units, stats, cartLine, recipes, aiPrompts
+        shared/     theme, ui, uiCopy, alerts, AlertHost, ProfilePicker, format, BottomNav
+
+Más detalle: `docs/ARCHITECTURE.md`, `docs/SYSTEM_DESIGN.md`, `docs/AI_ARCHITECTURE.md`, `docs/DESIGN_SYSTEM.md`, `docs/adr/`.
 ```
 
 ## Capas
@@ -124,4 +126,4 @@ App.tsx
 cd demeter && npm run check
 ```
 
-Cubre: `parseUtterance`, `historySuggest`, `stats` (incl. ideal mensual), `tripTotal`, `priceSearch`, `webSearch`, `syncDelfos` + `tsc --noEmit`.
+Cubre dominio, store, formato, tema, alertas, prompts de IA y `tsc --noEmit`. La lista viva está en `package.json`.

@@ -35,6 +35,7 @@ export const uiCopy = {
   startCta: '¡Empezar!',
   tripStats: 'Cómo va esta compra',
   editBudget: 'Cambiar presupuesto de esta compra',
+  closeAlert: 'Cerrar aviso',
   noPrice: 'sin precio',
   reviewQty: 'revisar cantidad',
   nav: {

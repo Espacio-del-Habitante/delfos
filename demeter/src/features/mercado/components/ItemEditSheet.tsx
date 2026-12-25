@@ -23,6 +23,7 @@ import {
   suggestMassCoerce,
 } from '../../../domain/units';
 import { formatCop, formatQty } from '../../../shared/format';
+import { lineSubtotal } from '../../../domain/money';
 import { fetchPriceQuotes, googlePriceUrl, type PriceQuote } from '../../../services/priceSearch';
 import { pickProductPhoto } from '../../../services/pickPhoto';
 import {
@@ -213,7 +214,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     Number.isFinite(unitRateNum) &&
     unitRateNum > 0 &&
     qty > 0
-      ? Math.round(unitRateNum * qty)
+      ? lineSubtotal(qty, unitRateNum)
       : amountNum != null && Number.isFinite(amountNum) && amountNum > 0
         ? amountNum
         : null;
@@ -250,7 +251,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
 
   function syncTotalFromRate(q: number, rate: number | null) {
     if (rate == null || !Number.isFinite(rate) || rate <= 0 || q <= 0) return;
-    setAmountDigits(String(Math.round(rate * q)));
+    setAmountDigits(String(lineSubtotal(q, rate)));
   }
 
   function applyQty(n: number) {

@@ -24,7 +24,7 @@ import { shopProfileMeta } from '../../../domain/shopProfiles';
 import { formatCop } from '../../../shared/format';
 import { aiReady } from '../../../services/aiComplete';
 import { friendlyError } from '../../../shared/appError';
-import { AppToast } from '../../../shared/AppToast';
+import { showAlert } from '../../../shared/alerts';
 import { InfoModal } from '../../../shared/InfoModal';
 import { RecipeDetailSheet } from '../components/RecipeDetailSheet';
 
@@ -34,8 +34,6 @@ export function RecipesScreen() {
   const [busy, setBusy] = useState(false);
   const [recipes, setRecipes] = useState<RecipeIdea[]>([]);
   const [source, setSource] = useState<'ai' | 'local' | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const [toastTone, setToastTone] = useState<'info' | 'warn' | 'error'>('info');
   const [info, setInfo] = useState<{ title: string; body: string } | null>(null);
   const [selected, setSelected] = useState<RecipeIdea | null>(null);
 
@@ -47,8 +45,7 @@ export function RecipesScreen() {
   const meta = shopProfileMeta(profile);
 
   const showToast = useCallback((msg: string, tone: 'info' | 'warn' | 'error' = 'info') => {
-    setToastTone(tone);
-    setToast(msg);
+    showAlert(msg, tone);
   }, []);
 
   const run = useCallback(async () => {
@@ -79,8 +76,6 @@ export function RecipesScreen() {
         Ideas para cocinar con lo que llevas en el carrito. Toca una receta y te
         contamos el paso a paso.
       </Text>
-
-      <AppToast inline message={toast} tone={toastTone} onHide={() => setToast(null)} />
 
       <ScrollView
         contentContainerStyle={{

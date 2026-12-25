@@ -14,7 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { colors, radius, space, field, type, card } from '../../../shared/theme';
-import { AppToast } from '../../../shared/AppToast';
+import { showAlert } from '../../../shared/alerts';
 import { navPillTop } from '../../../shared/BottomNav';
 import {
   AI_PROVIDERS,
@@ -45,7 +45,7 @@ import {
   restoreBackupFromText,
   shareOrDownloadBackup,
 } from '../../../services/backup';
-import { ProfilePicker } from '../../mercado/components/ProfilePicker';
+import { ProfilePicker } from '../../../shared/ProfilePicker';
 import type { ShopProfileId } from '../../../domain/shopProfiles';
 import { friendlyError } from '../../../shared/appError';
 
@@ -72,7 +72,6 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testMsg, setTestMsg] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
   const [customCats, setCustomCats] = useState(getCustomCategories());
   const [newCatLabel, setNewCatLabel] = useState('');
   const [newCatEmoji, setNewCatEmoji] = useState('🧺');
@@ -97,7 +96,7 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
   }, []);
 
   const showToast = useCallback((msg: string) => {
-    setToast(msg);
+    showAlert(msg);
   }, []);
 
   const refreshModels = useCallback(async (cfg: AiSettings) => {
@@ -210,8 +209,6 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
         <Text style={styles.title}>Ajustes</Text>
         <View style={{ width: 40 }} />
       </View>
-
-      <AppToast inline message={toast} onHide={() => setToast(null)} />
 
       <ScrollView
         contentContainerStyle={[styles.body, { paddingBottom: 16 }]}
@@ -469,7 +466,7 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
                   setNewCatLabel('');
                   showToast('Categoría lista');
                 } catch (e: any) {
-                  showToast(e?.message || 'No pudimos crear esa categoría');
+                  showToast(friendlyError(e, 'No pudimos crear esa categoría'));
                 }
               })();
             }}

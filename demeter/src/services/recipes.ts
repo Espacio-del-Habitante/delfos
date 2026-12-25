@@ -1,11 +1,11 @@
 import {
   parseRecipesJson,
-  recipesAiPrompt,
   recipesFromCart,
   type RecipeIdea,
 } from '../domain/recipes';
 import { normalizeShopProfile, type ShopProfileId } from '../domain/shopProfiles';
 import { friendlyError, friendlyNotice } from '../shared/appError';
+import { buildRecipesPrompt } from '../domain/aiPrompts';
 import { aiReady, completeJson } from './aiComplete';
 import { attachRecipeImages } from './recipeImages';
 import { getAiSettings, getActiveTrip, getState } from './store';
@@ -49,7 +49,7 @@ export async function proposeRecipes(opts?: {
 
   if (aiReady(ai)) {
     try {
-      const raw = await completeJson(ai, recipesAiPrompt(items, profile));
+      const raw = await completeJson(ai, buildRecipesPrompt(items, profile));
       const parsed = parseRecipesJson(raw);
       if (parsed.length) {
         recipes = parsed;

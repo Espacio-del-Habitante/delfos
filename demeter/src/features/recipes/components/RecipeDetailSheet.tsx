@@ -10,7 +10,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, space, type, card } from '../../../shared/theme';
 import { floatingDockBottom } from '../../../shared/BottomNav';
-import type { RecipeIdea } from '../../../services/recipes';
+import type { RecipeIdea } from '../../../domain/recipes';
 
 type Props = {
   recipe: RecipeIdea | null;

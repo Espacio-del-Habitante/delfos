@@ -1,8 +1,13 @@
 # Changelog MercApp
 
-## Avisos y presupuesto de cada mercado 2026-12-24
+## Alertas generales y ajustes de arquitectura 2026-12-24
 
-- Los avisos usan un color sólido, verde o rojo, sin punto ni fondo pastel. Se cierran solos o al tocarlos, y quedan en el flujo de la pantalla para no tapar el total, el carrito ni las acciones.
+- Hay un solo sistema de alertas para toda la app. El aviso aparece encima de la pantalla, se cierra solo y también con la X.
+- Los avisos usan un color sólido, verde o rojo, sin punto ni fondo pastel.
+- El total de un mercado y la conciliación de la factura salen de la misma función de dominio. El prompt de precios vive en el registro de prompts, y la respuesta se valida antes de usarla.
+- `ProfilePicker` quedó en `shared/`, porque lo usan Mercado y Ajustes.
+
+## Avisos y presupuesto de cada mercado 2026-12-24
 - Al empezar un mercado se puede elegir su presupuesto. Ajustes guarda solo el monto sugerido.
 - Con el mercado abierto, tocar la tarjeta de presupuesto sigue permitiendo cambiarlo. El cambio se guarda al confirmar o al salir del campo.
 - En Mercado, las tarjetas del resumen, la lista del carrito, las ideas y la barra de acciones comparten el mismo margen horizontal.

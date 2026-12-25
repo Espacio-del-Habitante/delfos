@@ -1,7 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { uid, todayIso } from '../shared/format';
 import { DEFAULT_AI, type AiSettings } from './aiSettings';
-import { DEFAULT_STATS_WIDGETS, normalizeStatsWidgets } from '../domain/stats';
+import {
+  DEFAULT_STATS_WIDGETS,
+  normalizeStatsWidgets,
+  tripLineTotal,
+  tripReconcile as reconcileTrip,
+} from '../domain/stats';
 import { formatQty } from '../shared/format';
 import { slugCategory, type CategoryDef } from '../domain/categories';
 import {
@@ -15,7 +20,7 @@ import {
   writeAiApiKey,
 } from './secureSecrets';
 import { roundCop } from '../domain/money';
-import { monthKeyBogota } from '../domain/dates';
+import { monthKeyBogota, previousMonthKey } from '../domain/dates';
 import { suggestMassCoerce } from '../domain/units';
 
 const KEY = 'demeter_mercado_v1';
@@ -544,14 +549,11 @@ export async function removeItem(itemId: string) {
 }
 
 export function tripTotal(trip: Trip | null) {
-  return (trip?.items || []).reduce((s, i) => s + (Number(i.amount) || 0), 0);
+  return tripLineTotal(trip);
 }
 
 export function tripReconcile(trip: Trip | null) {
-  const cart = tripTotal(trip);
-  const ticketN = Number(trip?.receipt?.ticketTotal);
-  const ticket = Number.isFinite(ticketN) && ticketN > 0 ? ticketN : null;
-  return { cart, ticket, paid: ticket ?? cart, gap: ticket == null ? 0 : ticket - cart };
+  return reconcileTrip(trip);
 }
 
 /** Cerrar solo tiene sentido con al menos un producto. */
@@ -677,9 +679,7 @@ function isLastCalendarMonth(iso: string) {
   const key = monthKeyBogota(iso);
   const nowKey = monthKeyBogota(new Date());
   if (!key || !nowKey) return false;
-  const [y, m] = nowKey.split('-').map(Number);
-  const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
-  return key === prev;
+  return key === previousMonthKey(nowKey);
 }
 
 export type HistorySuggestion = {

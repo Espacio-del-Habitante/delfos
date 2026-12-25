@@ -31,7 +31,7 @@ import {
   SummaryCard,
 } from '../../../shared/ui';
 import { uiCopy } from '../../../shared/uiCopy';
-import { AppToast } from '../../../shared/AppToast';
+import { showAlert } from '../../../shared/alerts';
 import { shopProfileMeta } from '../../../domain/shopProfiles';
 import { formatCop, formatQty, formatUnit } from '../../../shared/format';
 import { categoryMeta, mergeCategories } from '../../../domain/categories';
@@ -64,7 +64,7 @@ import {
   type HistorySuggestion,
 } from '../../../services/store';
 import { profileBuySuggestions } from '../../../domain/profileSuggest';
-import { ProfilePicker } from '../components/ProfilePicker';
+import { ProfilePicker } from '../../../shared/ProfilePicker';
 import { friendlyError } from '../../../shared/appError';
 import { textMatches } from '../../../shared/searchText';
 import {
@@ -150,8 +150,6 @@ export function MercadoScreen({ onOpenSettings }: Props) {
   const [draft, setDraft] = useState('');
   const [listening, setListening] = useState(false);
   const micPulse = useRef(new Animated.Value(0)).current;
-  const [toast, setToast] = useState<string | null>(null);
-  const [toastTone, setToastTone] = useState<'info' | 'warn' | 'error'>('info');
   const [startBudget, setStartBudget] = useState('');
   const [editItem, setEditItem] = useState<CartItem | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -180,8 +178,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
   const applyingRef = useRef(false);
 
   const showToast = useCallback((msg: string, tone: 'info' | 'warn' | 'error' = 'info') => {
-    setToastTone(tone);
-    setToast(msg);
+    showAlert(msg, tone);
   }, []);
 
   const applyTextRef = useRef<(text: string) => Promise<void>>(async () => {});
@@ -816,13 +813,6 @@ export function MercadoScreen({ onOpenSettings }: Props) {
           }}
         />
       </View>
-
-      <AppToast
-        inline
-        message={toast}
-        tone={toastTone}
-        onHide={() => setToast(null)}
-      />
 
       {!trip ? (
         <EmptyState

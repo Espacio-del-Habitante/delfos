@@ -8,6 +8,7 @@ import { SettingsScreen } from '../features/settings/screens/SettingsScreen';
 import { BottomNav, type BottomNavId } from '../shared/BottomNav';
 import { TourBootstrap } from '../features/onboarding/TourBootstrap';
 import { colors } from '../shared/theme';
+import { AlertHost } from '../shared/AlertHost';
 
 export function AppRoot() {
   const [tab, setTab] = useState<BottomNavId>('mercado');
@@ -28,6 +29,7 @@ export function AppRoot() {
       </View>
       <BottomNav active={tab} onChange={setTab} />
       <TourBootstrap go={setTab} forceToken={tourForce} />
+      <AlertHost />
     </View>
   );
 }
