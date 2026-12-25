@@ -1,0 +1,188 @@
+{
+  "eggExact": "Historial Tus compras finalizadas quedan guardadas en este teléfono. Abrir mercado nuevo Nada con ese nombre Prueba otra palabra o limpia la búsqueda. Mercado Recetas Historial Estadísticas Ajustes Compra guardada en este teléfono ×",
+  "eggLoose": "Historial Tus compras finalizadas quedan guardadas en este teléfono. Abrir mercado nuevo MercApp 20 de ene de 2027 $106.000 3 productos · finalizada 🥩 Proteína $84.000 🫘 Granos $22.000 MercApp 12 de ene de 2027 $40.400 2 productos · finalizada 🥩 Proteína $18.000 🧃 Bebidas $22.400 MercApp 10 de d",
+  "historyShot": "docs/e2e-acceptance/e2e-15-historial.png",
+  "prices": "Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Presupuesto mensual $150.000 · te quedan $150.000 Frente al mes anterior -$106.000 · -100% · este mes todavía no termina ¿En qué gastaste? Detallado $346.776 Detallado $346.776 Proteína 77% Granos 12% Bebidas 6% Lácteos 4% Gasto mensual 133110 88740 44370 0 108 mil 133 mil 106 mil dic ene feb TU RITMO Tu mercado habitual Estimado con lo que sueles comprar: cada cuánto lo llevas, cuánto llevas y el último precio. Es una guía, no un presupuesto fijo. $217.643 9 productos · 3 meses de muestra huevos x 2,7 cubetas · unas 1,3 veces al mes $51.300 pechuga pollo 2 kilos $46.000 lomo cerdo 1,1 kilos $27.918 cafe 425 gramos $22.525 arroz kg 1 paquete $22.000 mozzarella 1 unidad $13.950 chorizo 1 unidad $12.250 tocineta 1 unidad $10.950 salchicha 1 unidad $10.750 Cambios de precio Precio por unidad comparado con la compra anterior. huevos x Subió $1.000 por cubeta · 5,6% $19.000 pechuga pollo Bajó $1.000 por kilo · -4,2% $23.000 arroz kg Subió $1.300 por paquete · 6,3% $22.000 Mercado Recetas Historial Estadísticas Ajustes",
+  "pricesShot": "docs/e2e-acceptance/e2e-15-precios-abajo.png",
+  "ideal": "Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Presupuesto mensual $150.000 · te quedan $150.000 Frente al mes anterior -$106.000 · -100% · este mes todavía no termina ¿En qué gastaste? Detallado $346.776 Detallado $346.776 Proteína 77% Granos 12% Bebidas 6% Lácteos 4% Gasto mensual 133110 88740 44370 0 108 mil 133 mil 106 mil dic ene feb TU RITMO Tu mercado habitual Estimado con lo que sueles comprar: cada cuánto lo llevas, cuánto llevas y el último precio. Es una guía, no un presupuesto fijo. $217.643 9 productos · 3 meses de muestra huevos x 2,7 cubetas · unas 1,3 veces al mes $51.300 pechuga pollo 2 kilos $46.000 lomo cerdo 1,1 kilos $27.918 cafe 425 gramos $22.525 arroz kg 1 paquete $22.000 mozzarella 1 unidad $13.950 chorizo 1 unidad $12.250 tocineta 1 unidad $10.950 salchicha 1 unidad $10.750 Cambios de precio Precio por unidad comparado con la compra anterior. huevos x Subió $1.000 por cubeta · 5,6% $19.000 pechuga pollo Bajó $1.000 por kilo · -4,2% $23.000 arroz kg Subió $1.300 por paquete · 6,3% $22.000 Mercado Recetas Historial Estadísticas Ajustes",
+  "idealShot": "docs/e2e-acceptance/e2e-17-3meses.png",
+  "openTrip": {
+    "status": "open",
+    "total": 50000
+  },
+  "historyCards": 4,
+  "e19open": {
+    "validPaid": 346776,
+    "openStatus": "open",
+    "openTotal": 50000,
+    "shows346": true,
+    "text": "Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Presupuesto mensual $150.000 · te quedan $150.000 Frente al mes anterior -$106.000 · -100% · este mes todavía no termina ¿En qué gastaste? Detallado $346."
+  },
+  "e19": {
+    "validPaid": 346776,
+    "validCount": 4,
+    "open": [
+      {
+        "status": "open",
+        "total": 0
+      }
+    ],
+    "flags": [
+      {
+        "voided": true,
+        "test": false,
+        "total": 10000
+      },
+      {
+        "voided": false,
+        "test": true,
+        "total": 25000
+      },
+      {
+        "voided": true,
+        "test": false,
+        "total": 50000
+      }
+    ],
+    "shows346": true,
+    "text": "Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Presupuesto mensual $150.000 · te quedan $150.000 Frente al mes anterior -$106.000 · -100% · este mes todavía no termina ¿En qué gastaste? Detallado $346.776 Detallado $346.776 Proteína 77% Gran",
+    "shot": "docs/e2e-acceptance/e2e-19-exclusiones.png"
+  },
+  "e20": {
+    "voided": true,
+    "janPaid": 92700,
+    "janCount": 1,
+    "allPaid": 306376,
+    "text": "Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Presupuesto mensual $150.000 · te quedan $150.000 Frente al mes anterior -$106.000 · -100% · este mes todavía no termina ¿En qué gastaste? Detallado $306.376 Detallado $306.376 Proteína 82% Granos 14% Lácteos 5% Gasto mensual 107680 71786 35893 0 108 mil 93 mil 106 mil dic ene feb TU RITMO Tu ",
+    "shot": "docs/e2e-acceptance/e2e-20-anulacion.png"
+  },
+  "cafe": "Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Si quieres, pon un presupuesto del mes en Ajustes. Frente al mes anterior -$38.000 · -100% · este mes todavía no termina ¿En qué gastaste? Detallado $58.000 Detallado $58.000 Bebidas 100% Gasto mensual 38010 25340 12670 0 20 mil 38 mil ene feb TU RITMO Tu mercado habitual Estimado con lo que sueles comprar: cada cuánto lo llevas, cuánto llevas y el último precio. Es una guía, no un presupuesto fijo. Hacen falta compras de al menos 3 meses. Ahora hay 2. Cambios de precio Precio por unidad comparado con la compra anterior. cafe Bajó $2.000 por kilo · -5% $38.000 Mercado Recetas Historial Estadísticas Ajustes",
+  "cafeShot": "docs/e2e-acceptance/e2e-16-cafe-abajo.png",
+  "two": "Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $33.000 1 compra finalizada · el mes todavía no termina Si quieres, pon un presupuesto del mes en Ajustes. Frente al mes anterior +$0 · 0% · este mes todavía no termina ¿En qué gastaste? Detallado $66.000 Detallado $66.000 Proteína 100% Gasto mensual 36300.0 24200.0 12100.0 0.0 33 mil 33 mil dic ene TU RITMO Tu mercado habitual Estimado con lo que sueles comprar: cada cuánto lo llevas, cuánto llevas y el último precio. Es una guía, no un presupuesto fijo. Hacen falta compras de al menos 3 meses. Ahora hay 2. Cambios de precio Precio por unidad comparado con la compra anterior. huevos El precio no cambió $16.500 Mercado Recetas Historial Estadísticas Ajustes Compra guardada en este teléfono ×",
+  "twoShot": "docs/e2e-acceptance/e2e-17-2meses-abajo.png",
+  "e22": {
+    "first": "2027-01-01T05:00:02.910Z",
+    "stamps": [
+      "2027-01-01T05:00:04.446Z",
+      "2027-01-01T05:00:02.910Z"
+    ],
+    "march": "Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Si quieres, pon un presupuesto del mes en Ajustes. ¿En qué gastaste? Detallado $9.000 Detallado $9.000 Harinas 56% Lácteos 44% Gasto mensual Con compras d",
+    "jan": "Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $9.000 2 compras finalizadas · el mes todavía no termina Si quieres, pon un presupuesto del mes en Ajustes. ¿En qué gastaste? Detallado $9.000 Detallado $9.000 Harinas 56% Lácteos 44% Gasto mensual Con compr",
+    "dec": "Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Si quieres, pon un presupuesto del mes en Ajustes. ¿En qué gastaste? Detallado $9.000 Detallado $9.000 Harinas 56% Lácteos 44% Gasto mensual Con compras d",
+    "shot": "docs/e2e-acceptance/e2e-22-fechas.png"
+  },
+  "f": [
+    {
+      "width": 320,
+      "addMs": 573,
+      "editMs": 369,
+      "clicksToAdd": 5,
+      "budget": true,
+      "edited": true,
+      "technical": false,
+      "sizes": [
+        {
+          "label": "Mercado",
+          "w": 58,
+          "h": 52
+        },
+        {
+          "label": "Recetas",
+          "w": 58,
+          "h": 52
+        },
+        {
+          "label": "Historial",
+          "w": 58,
+          "h": 52
+        },
+        {
+          "label": "Estadísticas",
+          "w": 58,
+          "h": 52
+        },
+        {
+          "label": "Ajustes",
+          "w": 58,
+          "h": 52
+        }
+      ],
+      "shot": "docs/e2e-acceptance/e2e-f-320.png"
+    },
+    {
+      "width": 375,
+      "addMs": 539,
+      "editMs": 340,
+      "clicksToAdd": 5,
+      "budget": true,
+      "edited": true,
+      "technical": false,
+      "sizes": [
+        {
+          "label": "Mercado",
+          "w": 69,
+          "h": 52
+        },
+        {
+          "label": "Recetas",
+          "w": 69,
+          "h": 52
+        },
+        {
+          "label": "Historial",
+          "w": 69,
+          "h": 52
+        },
+        {
+          "label": "Estadísticas",
+          "w": 69,
+          "h": 52
+        },
+        {
+          "label": "Ajustes",
+          "w": 69,
+          "h": 52
+        }
+      ],
+      "shot": "docs/e2e-acceptance/e2e-f-375.png"
+    },
+    {
+      "width": 430,
+      "addMs": 538,
+      "editMs": 338,
+      "clicksToAdd": 5,
+      "budget": true,
+      "edited": true,
+      "technical": false,
+      "sizes": [
+        {
+          "label": "Mercado",
+          "w": 80,
+          "h": 52
+        },
+        {
+          "label": "Recetas",
+          "w": 80,
+          "h": 52
+        },
+        {
+          "label": "Historial",
+          "w": 80,
+          "h": 52
+        },
+        {
+          "label": "Estadísticas",
+          "w": 80,
+          "h": 52
+        },
+        {
+          "label": "Ajustes",
+          "w": 80,
+          "h": 52
+        }
+      ],
+      "shot": "docs/e2e-acceptance/e2e-f-430.png"
+    }
+  ],
+  "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByText('producto 50').first()\n\n    at /agent/repos/delfos/demeter/scripts/e2e-followup.mjs:375:49"
+}

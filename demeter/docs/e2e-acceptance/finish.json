@@ -1,0 +1,318 @@
+{
+  "e22": {
+    "closed": [
+      {
+        "closedAt": "2027-01-01T05:00:00.000Z",
+        "createdAt": "2027-01-01T04:59:59.000Z",
+        "ticket": 4000
+      },
+      {
+        "closedAt": "2027-01-01T04:59:59.000Z",
+        "createdAt": "2026-12-25T01:52:20.651Z",
+        "ticket": 5000
+      }
+    ],
+    "dec": "Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $5.000 1 compra finalizada · el mes todavía no termina Si quieres, pon un presupuesto del mes en Ajustes. ¿En qué gastaste? Detallado $9.000 Detallado $9.000 Harinas 56% Lácteos 44% Gasto mensual 5010 3340 1670 0 5 mil 4 mil dic ene TU RITMO Tu mercado habitual Estimado con lo que sueles comprar: cada cuánto lo llevas, cuánto llevas y el último ",
+    "jan": "Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $4.000 1 compra finalizada · el mes todavía no termina Si quieres, pon un presupuesto del mes en Ajustes. Frente al mes anterior -$1.000 · -20% · este mes todavía no termina ¿En qué gastaste? Detallado $9.000 Detallado $9.000 Harinas 56% Lácteos 44% Gasto mensual 5010 3340 1670 0 5 mil 4 mil dic ene TU RITMO Tu mercado habitual Estimado con lo q",
+    "feb": "Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Si quieres, pon un presupuesto del mes en Ajustes. Frente al mes anterior -$4.000 · -100% · este mes todavía no termina ¿En qué gastaste? Detallado $9.000 Detallado $9.000 Harinas 56% Lácteos 44% Gasto mensual 5010 3340 1670 0 5 mil 4 mil dic ene TU RITMO Tu mercado habitual Estimado con lo qu",
+    "mar": "Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Si quieres, pon un presupuesto del mes en Ajustes. ¿En qué gastaste? Detallado $9.000 Detallado $9.000 Harinas 56% Lácteos 44% Gasto mensual 5010 3340 1670 0 5 mil 4 mil dic ene TU RITMO Tu mercado habitual Estimado con lo que sueles comprar: cada cuánto lo llevas, cuánto llevas y el último pr",
+    "history": "Historial Tus compras finalizadas quedan guardadas en este teléfono. Abrir mercado nuevo MercApp 31 de dic de 2026 $4.000 1 producto · finalizada 🥛 Lácteos $4.000 MercApp 24 de dic de 2026 $5.000 1 producto · finalizada 🍞 Harinas $5.000 Mercado Recetas Historial Estadísticas Ajustes",
+    "shots": [
+      "docs/e2e-acceptance/e2e-22-diciembre.png",
+      "docs/e2e-acceptance/e2e-22-enero.png",
+      "docs/e2e-acceptance/e2e-22-febrero.png",
+      "docs/e2e-acceptance/e2e-22-marzo.png"
+    ]
+  },
+  "commands": [
+    "node scripts/e2e-finish.mjs",
+    "node scripts/e2e-rest.mjs"
+  ],
+  "fifty": {
+    "count": 50,
+    "names": [
+      "itemaa",
+      "itemab",
+      "itemac",
+      "itemad",
+      "itemae",
+      "itemaf",
+      "itemag",
+      "itemah",
+      "itemai",
+      "itemaj",
+      "itemak",
+      "itemal",
+      "itemam",
+      "iteman",
+      "itemao",
+      "itemap",
+      "itemaq",
+      "itemar",
+      "itemas",
+      "itemat",
+      "itemau",
+      "itemav",
+      "itemaw",
+      "itemax",
+      "itemay",
+      "itemaz",
+      "itemba",
+      "itembb",
+      "itembc",
+      "itembd",
+      "itembe",
+      "itembf",
+      "itembg",
+      "itembh",
+      "itembi",
+      "itembj",
+      "itembk",
+      "itembl",
+      "itembm",
+      "itembn",
+      "itembo",
+      "itembp",
+      "itembq",
+      "itembr",
+      "itembs",
+      "itembt",
+      "itembu",
+      "itembv",
+      "itembw",
+      "itembx"
+    ],
+    "seen": true,
+    "after": 49,
+    "stillThere": false,
+    "reloaded": 49,
+    "ms": 24750,
+    "shot": "docs/e2e-acceptance/e2e-f-50.png"
+  },
+  "ux": [
+    {
+      "width": 320,
+      "addMs": 451,
+      "editMs": 792,
+      "budgetMs": 2,
+      "closeMs": 801,
+      "monthMs": 411,
+      "budgetVisible": true,
+      "edited": true,
+      "closed": 1,
+      "technical": false,
+      "closeVisibleWithComposer": false,
+      "sizes": {
+        "Agregar producto": {
+          "w": 127,
+          "h": 48
+        },
+        "Cerrar compra": {
+          "w": 121,
+          "h": 48
+        },
+        "Mercado": {
+          "w": 58,
+          "h": 52
+        },
+        "Recetas": {
+          "w": 58,
+          "h": 52
+        },
+        "Historial": {
+          "w": 58,
+          "h": 52
+        },
+        "Estadísticas": {
+          "w": 58,
+          "h": 52
+        },
+        "Ajustes": {
+          "w": 58,
+          "h": 52
+        }
+      },
+      "contrast": {
+        "sample": {
+          "color": "rgb(0, 0, 0)",
+          "bg": "rgba(28, 117, 76, 0.12)",
+          "text": "Te quedan $188.000"
+        },
+        "ratio": 3.7
+      },
+      "previousMonthControl": false,
+      "stats": "Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $12.000 1 compra finalizada · el mes todavía no termina Si quieres, pon un presupuesto ",
+      "shot": "docs/e2e-acceptance/e2e-f-320-cierre.png"
+    },
+    {
+      "width": 375,
+      "addMs": 460,
+      "editMs": 769,
+      "budgetMs": 2,
+      "closeMs": 879,
+      "monthMs": 410,
+      "budgetVisible": true,
+      "edited": true,
+      "closed": 1,
+      "technical": false,
+      "closeVisibleWithComposer": false,
+      "sizes": {
+        "Agregar producto": {
+          "w": 182,
+          "h": 48
+        },
+        "Cerrar compra": {
+          "w": 121,
+          "h": 48
+        },
+        "Mercado": {
+          "w": 69,
+          "h": 52
+        },
+        "Recetas": {
+          "w": 69,
+          "h": 52
+        },
+        "Historial": {
+          "w": 69,
+          "h": 52
+        },
+        "Estadísticas": {
+          "w": 69,
+          "h": 52
+        },
+        "Ajustes": {
+          "w": 69,
+          "h": 52
+        }
+      },
+      "contrast": {
+        "sample": {
+          "color": "rgb(0, 0, 0)",
+          "bg": "rgba(28, 117, 76, 0.12)",
+          "text": "Te quedan $188.000"
+        },
+        "ratio": 3.7
+      },
+      "previousMonthControl": false,
+      "stats": "Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $12.000 1 compra finalizada · el mes todavía no termina Si quieres, pon un presupuesto ",
+      "shot": "docs/e2e-acceptance/e2e-f-375-cierre.png"
+    },
+    {
+      "width": 430,
+      "addMs": 443,
+      "editMs": 823,
+      "budgetMs": 2,
+      "closeMs": 877,
+      "monthMs": 390,
+      "budgetVisible": true,
+      "edited": true,
+      "closed": 1,
+      "technical": false,
+      "closeVisibleWithComposer": false,
+      "sizes": {
+        "Agregar producto": {
+          "w": 237,
+          "h": 48
+        },
+        "Cerrar compra": {
+          "w": 121,
+          "h": 48
+        },
+        "Mercado": {
+          "w": 80,
+          "h": 52
+        },
+        "Recetas": {
+          "w": 80,
+          "h": 52
+        },
+        "Historial": {
+          "w": 80,
+          "h": 52
+        },
+        "Estadísticas": {
+          "w": 80,
+          "h": 52
+        },
+        "Ajustes": {
+          "w": 80,
+          "h": 52
+        }
+      },
+      "contrast": {
+        "sample": {
+          "color": "rgb(0, 0, 0)",
+          "bg": "rgba(28, 117, 76, 0.12)",
+          "text": "Te quedan $188.000"
+        },
+        "ratio": 3.7
+      },
+      "previousMonthControl": false,
+      "stats": "Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $12.000 1 compra finalizada · el mes todavía no termina Si quieres, pon un presupuesto ",
+      "shot": "docs/e2e-acceptance/e2e-f-430-cierre.png"
+    }
+  ],
+  "offline": {
+    "names": [
+      "papa",
+      "leche"
+    ],
+    "total": 12000,
+    "offlineError": null,
+    "text": "MercApp 💪 Fitness 🎉 Divertido 🧪 Excéntrico Vas llevando $12.000 Presupuesto $200.000 6% utilizado Productos 2 en tu carrito Te quedan $188.000 Cómo va esta compra Carrito Quitar 🥛 leche 1 unidad $4.000 Quitar 🥬 papa 1 unidad $8.000 Ide",
+    "shot": "docs/e2e-acceptance/e2e-g-offline.png"
+  },
+  "llm": {
+    "amount": 15000,
+    "text": "Recetas Ideas para cocinar con lo que llevas en el carrito. Toca una receta y te contamos el paso a paso. Perfil · 💪 Fitness 1 producto en el carrito · $15.000 La ayuda automática está lista. Pide ideas cuando quieras. ¿Qué cocino? Ideas caseras del carrito · con foto Tazón de pollo y verduras 25 min · Proteína fácil Completo y ligero: proteína magra con ve",
+    "shot": "docs/e2e-acceptance/e2e-g-llm.png"
+  },
+  "llmBad": {
+    "amount": 15000,
+    "text": "Recetas Ideas para cocinar con lo que llevas en el carrito. Toca una receta y te contamos el paso a paso. Perfil · 💪 Fitness 1 producto en el carrito · $15.000 La ayuda automática está lista. Pide ideas cuando quieras. ¿Qué cocino? Ideas caseras del carrito · con foto Tazón de pollo y verduras 25 min · Proteína fácil ",
+    "shot": "docs/e2e-acceptance/e2e-g-llm-invalido.png"
+  },
+  "timeout": {
+    "ms": 90737,
+    "amount": 15000,
+    "text": "Recetas Ideas para cocinar con lo que llevas en el carrito. Toca una receta y te contamos el paso a paso. Perfil · 💪 Fitness 1 producto en el carrito · $15.000 La ayuda automática está lista. Pide ideas cuando quieras. ¿Qué cocino? Ideas caseras del carrito · con foto Tazón de pollo y verduras 25 min · Proteína fácil ",
+    "shot": "docs/e2e-acceptance/e2e-g-timeout.png"
+  },
+  "crash": {
+    "name": "papa",
+    "total": 8000,
+    "text": "MercApp 💪 Fitness 🎉 Divertido 🧪 Excéntrico Vas llevando $8.000 Presupuesto $200.000 4% utilizado Productos 1 en tu carrito Te quedan $192.000 Cómo va esta compra Carrito Quitar ",
+    "shot": "docs/e2e-acceptance/e2e-g-cierre.png"
+  },
+  "dbl": {
+    "items": [
+      {
+        "name": "papa",
+        "qty": 1,
+        "amount": 8000
+      }
+    ],
+    "closed": 1,
+    "tickets": [
+      8000
+    ],
+    "shot": "docs/e2e-acceptance/e2e-g-doble.png"
+  },
+  "backup": {
+    "name": "papa",
+    "amount": 8000,
+    "text": "Ajustes RECORRIDO Un recorrido corto por MercApp: carrito, recetas, historial y estadísticas. Ver el recorrido otra vez MERCADO Presupuesto sugerido Se propone al empezar. En cada mercado puedes cambiarlo. El del mes va aparte. Presupuesto del mes Tus compras quedan en este teléfono. La foto de la factura es opcional. ",
+    "shot": "docs/e2e-acceptance/e2e-g-backup.png"
+  },
+  "invalid": {
+    "qty": 3,
+    "amountAfterQty": 24000,
+    "sheetStillOpen": false,
+    "qtyMessage": "MercApp 💪 Fitness 🎉 Divertido 🧪 Excéntrico Vas llevando $24.000 Presupuesto $200.000 12% utilizado Productos 1 en tu carrito Te quedan $176.000 Cómo va esta compra Carrito Quitar 🥬 papa 3 unidades $24.000 Ideas para tu mercado Según tu ",
+    "priceAmount": null,
+    "priceQty": 3,
+    "text": "MercApp 💪 Fitness 🎉 Divertido 🧪 Excéntrico Vas llevando $0 Presupuesto $200.000 0% utilizado Productos 1 en tu carrito Te quedan $200.000 Carrito Quitar 🥬 papa 3 unidades sin precio Ideas para tu mercado Según tu perfil Fitness ⌄ Cerrar",
+    "shot": "docs/e2e-acceptance/e2e-g-invalido.png"
+  }
+}

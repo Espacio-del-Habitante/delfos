@@ -1,0 +1,39 @@
+{
+  "decDetail": "‹ MercApp 10 de dic de 2026 PAGASTE $107.676 No contar en los números Anular compra 6 productos · finalizada Lo que llevaste 🥩 huevos x 2 cubetas · Proteína $33.000 🥩 tocineta 1 unidad · Proteína $10.950 🥩 chorizo 1 unidad · Proteína $12.250 🥩 salchicha 1 unidad · Proteína $10.750 🥛 mozzarella 1 unidad · Lácteos $13.950 🥩 lomo cerdo 1,055 kilos · Proteína $26.776 Mercado Recetas Historial Es",
+  "openBeforeReload": {
+    "status": "open",
+    "total": 50000
+  },
+  "openAfterReload": {
+    "status": "open",
+    "total": 50000
+  },
+  "validPaid": 346776,
+  "validCount": 4,
+  "flags": [
+    {
+      "status": "open",
+      "voided": false,
+      "test": false,
+      "total": 50000,
+      "ticket": null
+    },
+    {
+      "status": "closed",
+      "voided": true,
+      "test": false,
+      "total": 10000,
+      "ticket": 10000
+    },
+    {
+      "status": "closed",
+      "voided": false,
+      "test": true,
+      "total": 25000,
+      "ticket": 25000
+    }
+  ],
+  "shows346": true,
+  "text": "Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Presupuesto mensual $150.000 · te quedan $150.000 Frente al mes anterior -$106.000 · -100% · este mes todavía no termina ¿En qué gastaste? Detallado $346.776 Detallado $346.776 Proteína 77% Granos 12% Bebidas 6% Lácteos 4% Gasto mensu",
+  "shot": "docs/e2e-acceptance/e2e-19-exclusiones.png"
+}

@@ -1,0 +1,262 @@
+{
+  "summary": {
+    "total": 24,
+    "executed": 21,
+    "pass": 8,
+    "fail": 13,
+    "blocked": 3,
+    "approvalPct": 33.33
+  },
+  "results": [
+    {
+      "id": "E2E-01",
+      "scenario": "Crear y registrar un mercado real",
+      "expected": "6 productos, total $391.700, disponible $8.300, 97,925% usado. Cada acumulado visible.",
+      "obtained": "carne 10 kg a 30000 el kilo → 300000 visible=true | cubeta de huevos x30 2 cubetas a 10500 cada una → 321000 visible=true | arroz de 5 kg 2 bolsas a 20700 cada una → 362400 visible=true | queso 500 g a 20000 el kilo → 372400 visible=true | yogur 4 unidades a 2500 cada uno → 382400 visible=true | agua 600 ml 6 unidades a 1550 cada una → 391700 visible=true. productos=6 total=391700 pct=98 texto disponible=true",
+      "status": "FAIL",
+      "evidence": "docs/e2e-acceptance/e2e-01-carrito.png"
+    },
+    {
+      "id": "E2E-02",
+      "scenario": "Superar el presupuesto",
+      "expected": "7 productos, total $414.100, exceso $14.100, 103,525%, mensaje con el exceso.",
+      "obtained": "productos=7 total=414100 pct=104 mensaje=true",
+      "status": "FAIL",
+      "evidence": "docs/e2e-acceptance/e2e-02-exceso.png"
+    },
+    {
+      "id": "E2E-03",
+      "scenario": "Eliminar y corregir productos",
+      "expected": "Quitar café vuelve a $391.700. Huevos a 3: $402.200 y exceso $2.200. Volver a 2: $391.700. Sin duplicados.",
+      "obtained": "quitar=true editar=true restaurar=true items=6 nombres=carne,huevos x,arroz kg,queso,yogur,agua",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/e2e-03-correccion.png"
+    },
+    {
+      "id": "E2E-04",
+      "scenario": "Persistencia durante la compra",
+      "expected": "Tras recargar: 6 productos, total $391.700, presupuesto $400.000.",
+      "obtained": "productos=6 total=391700 presupuesto=400000 cantidades=carne:10kg,huevos x:2cubeta,arroz kg:2bolsa,queso:500g,yogur:4und,agua:6und",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/e2e-04-persistencia.png"
+    },
+    {
+      "id": "E2E-05",
+      "scenario": "Finalización de compra",
+      "expected": "Una compra cerrada de $391.700, diferencia $0, 6 productos, carrito nuevo vacío, sin duplicar al intentar cerrar otra vez.",
+      "obtained": "cerradas=1 detalle=true carritoNuevo=true segundoCierreBloqueado=true sigueUna=true historial=true",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/e2e-05-historial.png"
+    },
+    {
+      "id": "E2E-06",
+      "scenario": "Interpretación de entradas reales",
+      "expected": "Las 8 frases dejan el subtotal pedido, con cantidad, unidad y precio.",
+      "obtained": "Diez kilos de carne a treinta mil el kilo → delta=0 item=carne treinta mil 10kg null aviso=false | Dos cubetas de treinta huevos a diez mil quinientos cada una → delta=0 item=treinta huevos diez mil quinientos 2cubeta null aviso=false | Dos cubetas por treinta mil en total → delta=0 item=treinta mil 2cubeta null aviso=false | Kilo y medio de pollo a veinticuatro mil el kilo → delta=0 item=pollo veinticuatro mil 1.5kg null aviso=false | Kilo y medio de pollo por treinta y seis mil → delta=0 item=pollo treinta mil 1.5kg null aviso=false | 750 gramos de carne a $32.000/kg → delta=32000 item=carne /kg 750g 32000 aviso=false | Dos bolsas de arroz de 5 kg a $20.700 cada una → delta=41400 item=arroz kg 2bolsa 41400 aviso=false | Tres paquetes de pasta por doce mil en total → delta=0 item=pasta doce mil 3paq null aviso=false",
+      "status": "FAIL",
+      "evidence": "docs/e2e-acceptance/e2e-06-lenguaje.png"
+    },
+    {
+      "id": "E2E-06V",
+      "scenario": "Dictado por voz de las entradas reales",
+      "expected": "Las mismas frases dictadas producen los mismos subtotales.",
+      "obtained": "El botón de dictado está visible, pero este entorno no puede inyectar un dictado de voz controlado.",
+      "status": "BLOCKED",
+      "evidence": "docs/e2e-acceptance/e2e-06-voz.png"
+    },
+    {
+      "id": "E2E-07",
+      "scenario": "Entradas ambiguas",
+      "expected": "Pide aclaración y no crea un registro incorrecto sin confirmación.",
+      "obtained": "Diez kilos de carne por treinta mil → items 0->1 pidióAclaración=false | Dos leches por ocho mil quinientos → items 1->2 pidióAclaración=false | Dos paquetes de arroz a veinte → items 2->3 pidióAclaración=false",
+      "status": "FAIL",
+      "evidence": "docs/e2e-acceptance/e2e-07-ambiguas.png"
+    },
+    {
+      "id": "E2E-08",
+      "scenario": "Productos por peso",
+      "expected": "Subtotales $26.776, $61.169 y $39.398. Total $127.343. Decimales no se leen como miles de kilos.",
+      "obtained": "lomo cerdo 1.055kg 26776 | bola negra 1.53kg 61169 | ampolleta 1.095kg 39398 total=127343",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/e2e-08-peso.png"
+    },
+    {
+      "id": "E2E-09",
+      "scenario": "Mercado de diciembre",
+      "expected": "Compra cerrada por $107.676 con los 6 productos.",
+      "obtained": "total=107676 items=huevos x:33000, tocineta:10950, chorizo:12250, salchicha:10750, mozzarella:13950, lomo cerdo:26776 closedAt=2026-12-10T17:00:07.187Z",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/e2e-09-diciembre.png"
+    },
+    {
+      "id": "E2E-10",
+      "scenario": "Mercados de enero",
+      "expected": "Dos compras cerradas: $92.700 y $40.400.",
+      "obtained": "2027-01-20T17:00:05.088Z 40400 ticket=40400 | 2027-01-12T17:00:05.575Z 92700 ticket=92700",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/e2e-10-enero.png"
+    },
+    {
+      "id": "E2E-11",
+      "scenario": "Mercado de febrero",
+      "expected": "Una compra cerrada por $106.000.",
+      "obtained": "2027-02-14T17:00:05.619Z 106000",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/e2e-11-febrero.png"
+    },
+    {
+      "id": "E2E-12",
+      "scenario": "Validación del resumen mensual",
+      "expected": "Al elegir cada mes: diciembre 1 compra $107.676 disponible $42.324 71,784%; enero 2 compras $133.100 disponible $16.900 88,733%; febrero 1 compra $106.000 disponible $44.000 70,667%. Acumulado $346.776.",
+      "obtained": "selector de meses visible=false. Texto: Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Presupuesto mensual $150.000 · te quedan $150.000 Frente al mes anterior -$106.000 · -100% · este mes todavía no termina ¿En qué gastaste? Detallado $346.776 Detallado $346.776 Proteína 77% Granos 12% Bebidas 6% Lácteos 4% Gasto mensual 133110 88740 44370 0 108 mil 133 mil 106 mil dic ene feb TU RITMO Tu mercado habitual Estimado con lo que sueles comprar: cada cuánto lo llevas, cuánto llevas y el último precio. Es una guía, no un presupuesto fijo. $217.643 9 productos · 3 meses de muestra huevos x 2,7 cubetas · unas 1,3 veces al mes $51.300 pechuga pollo 2 kilos $46.",
+      "status": "FAIL",
+      "evidence": "docs/e2e-acceptance/e2e-12-resumen.png"
+    },
+    {
+      "id": "E2E-13",
+      "scenario": "Evolución del gasto",
+      "expected": "Gráfica: diciembre $107.676, enero $133.100, febrero $106.000. Dic→ene +$25.424 (23,61%). Ene→feb −$27.100 (20,36%).",
+      "obtained": "Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Presupuesto mensual $150.000 · te quedan $150.000 Frente al mes anterior -$106.000 · -100% · este mes todavía no termina ¿En qué gastaste? Detallado $346.776 Detallado $346.776 Proteína 77% Granos 12% Bebidas 6% Lácteos 4% Gasto mensual 133110 88740 44370 0 108 mil 133 mil 106 mil dic ene feb TU RITMO Tu mercado habitual Estimado con lo que sueles comprar: cada cuánto lo llevas, cuánto llevas y el último precio. Es una guía, no un presupuesto fijo. $217.643 9 productos · 3 meses de muestra huevos x 2,7 cubetas · unas 1,3 veces al mes $51.300 pechuga pollo 2 kilos $46.000 lomo cerdo 1,1 kilos $27.918 cafe 425 gramos $22.525 arroz kg 1 paquete $22.000 mozzarella 1 uni",
+      "status": "FAIL",
+      "evidence": "docs/e2e-acceptance/e2e-13-evolucion.png"
+    },
+    {
+      "id": "E2E-14",
+      "scenario": "Distribución por categorías",
+      "expected": "Proteína $267.726, lácteos $13.950, granos $42.700, bebidas $22.400. Suma $346.776. Porcentajes del periodo elegido.",
+      "obtained": "$267.726:false $13.950:true $42.700:false $22.400:false $346.776:true texto=Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Presupuesto mensual $150.000 · te quedan $150.000 Frente al mes anterior -$106.000 · -100% · este mes todavía no termina ¿En qué gastaste? Detallado $346.776 Detallado $346.776 Proteína 77% Granos 12% Bebidas 6% Lácteos 4% Gasto mensual 133110 88740 44370 0 108 mil 133 mil 106 mil dic ene feb TU RITMO Tu mercado habitual Estimado con lo que sueles comprar: cada cuánto lo ",
+      "status": "FAIL",
+      "evidence": "docs/e2e-acceptance/e2e-14-categorias.png"
+    },
+    {
+      "id": "E2E-15",
+      "scenario": "Historial de precios",
+      "expected": "Huevos $16.500, $18.000 y $19.000 por cubeta. Subidas 9,09%, 5,56% y 15,15%. Pechuga $24.000/kg a $23.000/kg: −4,17%.",
+      "obtained": "búsqueda exacta encontró algo=false búsqueda huevos=false precios=Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Presupuesto mensual $150.000 · te quedan $150.000 Frente al mes anterior -$106.000 · -100% · este mes todavía no termina ¿En qué gastaste? Detallado $346.776 Detallado $346.776 Proteína 77% Granos 12% Bebidas 6% Lácteos 4% Gasto mensual 133110 88740 44370 0 108 mil 133 mil 106 mil dic ene feb TU RITMO Tu mercado habitual Estimado con lo que sueles comprar: cada cuánto lo ",
+      "status": "FAIL",
+      "evidence": "docs/e2e-acceptance/e2e-15-precios.png"
+    },
+    {
+      "id": "E2E-17",
+      "scenario": "Canasta habitual",
+      "expected": "Con 1 mes no presenta un hábito consolidado. Con 2, la muestra es limitada. Con 3, huevos en 3/3, pechuga en 2/3 y arroz en 2/3.",
+      "obtained": "1 mes: Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $33.000 1 compra finalizada · el mes todavía no termina Si quieres, pon un presupuesto del mes en Ajustes. ¿En qué gastaste? Detallado $33.000 Deta || 2 meses: Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $33.000 1 compra finalizada · el mes todavía no termina Si quieres, pon un presupuesto del mes en Ajustes. Frente al mes anterior +$0 · 0% · este m || 3 meses: Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Presupuesto mensual $150.000 · te quedan $150.000 Frente al mes anterior -$106.000 · -100% · este mes todavía no termina ¿En qué gastaste? Detallado $346.",
+      "status": "FAIL",
+      "evidence": "docs/e2e-acceptance/e2e-17-canasta.png, docs/e2e-acceptance/e2e-17-1mes.png, docs/e2e-acceptance/e2e-17-2meses.png"
+    },
+    {
+      "id": "E2E-16",
+      "scenario": "Comparación entre presentaciones",
+      "expected": "Café 500 g = $40.000/kg y café 1 kg = $38.000/kg. Variación −5%.",
+      "obtained": "historial=[{\"date\":\"2027-01-08T17:00:04.812Z\",\"unitPrice\":40,\"qty\":500,\"unit\":\"g\",\"amount\":20000,\"tripId\":\"trip_myn8qh2l_jbmpw\",\"packQty\":null,\"packUnit\":null},{\"date\":\"2027-02-08T17:00:04.553Z\",\"unitPrice\":38000,\"qty\":1,\"unit\":\"kg\",\"amount\":38000,\"tripId\":\"trip_myn8qhxz_ypoeq\",\"packQty\":null,\"packUnit\":null}] pantalla=Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Si quieres, pon un presupuesto del mes en Ajustes. Frente al mes anterior -$38.000 · -100% · este mes todavía no termina ¿En qué gastaste? Detallado $58.000 Detallado $58.000 Bebidas 100% Gasto mensual 38010 25340 12670 0 20 mil 38 mil ene feb TU RITMO Tu mercado habitual E",
+      "status": "FAIL",
+      "evidence": "docs/e2e-acceptance/e2e-16-cafe.png"
+    },
+    {
+      "id": "E2E-18",
+      "scenario": "Conciliación",
+      "expected": "Gasto real $110.000, detallado $107.676, diferencia $2.324 visible y fuera de las categorías.",
+      "obtained": "detallado=107676 ticket=110000 detalle=‹ MercApp 18 de dic de 2026 PAGASTE $110.000 Factura $110.000 · detallado $107.676 · diferencia $2.324 No contar en los números Anular compra 1 producto · finalizada Lo que llevaste 🧺 mercado detallado 1 unidad · Otros $107.676 Mercado Recetas Historial Estadísticas Ajustes Comp stats=Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $110.000 1 compra finalizada · el mes todavía no termina Si quieres, pon un presupuesto del mes en Ajustes. Hay $2.324 de diferencia entre las facturas y lo detallado. Esa diferencia no se reparte entre cate",
+      "status": "PASS",
+      "evidence": "docs/e2e-acceptance/e2e-18-conciliacion.png"
+    },
+    {
+      "id": "E2E-19",
+      "scenario": "Exclusión de compras inválidas",
+      "expected": "Con una abierta de $50.000, una de prueba de $25.000 y una anulada de $10.000, el gasto histórico sigue en $346.776.",
+      "obtained": "gasto válido persistido=396776 compras válidas=5 pantalla muestra 346776=false texto=Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Presupuesto mensual $150.000 · te quedan $150.000 Frente al mes anterior -$156.000 · -100% · este mes todavía no termina ¿En qué gastaste? Detallado $396.776 Detallado $396.776 Proteína 67% Otros 13% Granos 11% Bebidas 6% Lácteos 4% G",
+      "status": "FAIL",
+      "evidence": "docs/e2e-acceptance/e2e-19-exclusiones.png"
+    },
+    {
+      "id": "E2E-20",
+      "scenario": "Actualización después de eliminar una compra",
+      "expected": "Enero queda en $92.700, disponible $57.300, 1 compra. Acumulado $306.376. Historial, categorías, indicadores y gráfica se recalculan.",
+      "obtained": "anulada=true enero persistido=92700 compras enero=1 acumulado persistido=356376 pantalla enero=false acumulado visible=false texto=Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Presupuesto mensual $150.000 · te quedan $150.000 Frente al mes anterior -$156.000 · -100% · este mes todavía no termina ¿En qué gastaste? Detallado $356.376 Detallado $356.376 Proteína 70% Otros 14% Granos 12% Lácteos 4% Gasto mensua",
+      "status": "FAIL",
+      "evidence": "docs/e2e-acceptance/e2e-20-anulacion.png"
+    },
+    {
+      "id": "E2E-21",
+      "scenario": "Restauración del respaldo histórico",
+      "expected": "1 compra cerrada, 35 productos, ticket $651.960, detallado $532.673, diferencia $119.287. Reimportar no duplica.",
+      "obtained": "No está el archivo real mercapp-backup-2026-12-05.json. Solo existe una reconstrucción, que no sustituye el respaldo pedido.",
+      "status": "BLOCKED",
+      "evidence": "fixtures/mercapp-backup-2026-12-05.reconstruction.json"
+    },
+    {
+      "id": "E2E-22",
+      "scenario": "Límites de fechas",
+      "expected": "2027-01-01T04:59:59Z cae en diciembre y 2027-01-01T05:00:00Z en enero. Un mes vacío y el mes en curso no se presentan como tendencia comprobada.",
+      "obtained": "cierres=2027-01-01T05:00:04.568Z, 2027-01-01T05:00:03.752Z marzo=Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Si quieres, pon un presupuesto del mes en Ajustes. ¿En qué gastaste? Detallado $9.000 Detallado $9.000 Harinas 56% Lácteos 44% Gasto mensual Con compras d enero=Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $9.000 2 compras finalizadas · el mes todavía no termina Si quieres, pon un presupuesto del mes en Ajustes. ¿En qué gastaste? Detallado $9.000 Detallado $9.000 Harinas 56% Lácteos 44% Gasto mensual Con compr | diciembreGuardado=false eneroGuardado=false mesVacío=true mesEnCurso=true",
+      "status": "FAIL",
+      "evidence": "docs/e2e-acceptance/e2e-22-fechas.png"
+    },
+    {
+      "id": "E2E-RUN",
+      "scenario": "Ejecución de la suite",
+      "expected": "La suite termina sin abortar.",
+      "obtained": "locator.boundingBox: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: 'Historial' })\n\n    at /agent/repos/delfos/demeter/scripts/e2e-acceptance.mjs:927:65",
+      "status": "BLOCKED",
+      "evidence": "log de ejecución"
+    }
+  ],
+  "bugs": [
+    {
+      "severity": "media",
+      "title": "El porcentaje de presupuesto se redondea",
+      "detail": "La tarjeta muestra 98% y el criterio pide 97,925%."
+    },
+    {
+      "severity": "alta",
+      "title": "Varias frases reales no se registran con el subtotal esperado",
+      "detail": "Diez kilos de carne a treinta mil el kilo → delta=0 item=carne treinta mil 10kg null aviso=false | Dos cubetas de treinta huevos a diez mil quinientos cada una → delta=0 item=treinta huevos diez mil quinientos 2cubeta null aviso=false | Dos cubetas por treinta mil en total → delta=0 item=treinta mil 2cubeta null aviso=false | Kilo y medio de pollo a veinticuatro mil el kilo → delta=0 item=pollo veinticuatro mil 1.5kg null aviso=false | Kilo y medio de pollo por treinta y seis mil → delta=0 item=pollo treinta mil 1.5kg null aviso=false | 750 gramos de carne a $32.000/kg → delta=32000 item=carne /kg 750g 32000 aviso=false | Dos bolsas de arroz de 5 kg a $20.700 cada una → delta=41400 item=arroz kg 2bolsa 41400 aviso=false | Tres paquetes de pasta por doce mil en total → delta=0 item=pasta doce mil 3paq null aviso=false"
+    },
+    {
+      "severity": "alta",
+      "title": "Una entrada ambigua se guardó o no pidió aclaración",
+      "detail": "Diez kilos de carne por treinta mil → items 0->1 pidióAclaración=false | Dos leches por ocho mil quinientos → items 1->2 pidióAclaración=false | Dos paquetes de arroz a veinte → items 2->3 pidióAclaración=false"
+    },
+    {
+      "severity": "alta",
+      "title": "Estadísticas no deja elegir el mes",
+      "detail": "La pantalla resume el mes del reloj. En marzo de 2027 no se pueden abrir diciembre, enero y febrero con compras, gasto, disponible y porcentaje."
+    },
+    {
+      "severity": "media",
+      "title": "La evolución mensual no muestra las variaciones pedidas",
+      "detail": "La gráfica redondea a miles y el resumen solo compara el mes del reloj con el anterior."
+    },
+    {
+      "severity": "alta",
+      "title": "No hay consulta de precio unitario por mes",
+      "detail": "Cambios de precio compara la última compra con la anterior y no muestra la serie mensual pedida."
+    },
+    {
+      "severity": "media",
+      "title": "La canasta habitual no sigue el criterio de 1, 2 y 3 meses",
+      "detail": "1 mes: Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $33.000 1 compra finalizada · el mes todavía no termina Si quieres, pon un presupuesto del mes en Ajustes. ¿En qué gastaste? Detallado $33.000 Deta || 2 meses: Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $33.000 1 compra finalizada · el mes todavía no termina Si quieres, pon un presupuesto "
+    },
+    {
+      "severity": "alta",
+      "title": "No compara el café de 500 g con el de 1 kg en precio por kilo",
+      "detail": "Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Si quieres, pon un presupuesto del mes en Ajustes. Frente al mes anterior -$38.000 · -100% · este mes todavía no t"
+    },
+    {
+      "severity": "crítica",
+      "title": "Una compra abierta, de prueba o anulada entró al gasto válido",
+      "detail": "válido=396776"
+    },
+    {
+      "severity": "crítica",
+      "title": "Anular la compra de enero no recalculó el gasto",
+      "detail": "enero=92700 acumulado=356376"
+    },
+    {
+      "severity": "alta",
+      "title": "Los límites de mes o el mes en curso no se pueden verificar en la pantalla",
+      "detail": "cierres=2027-01-01T05:00:04.568Z, 2027-01-01T05:00:03.752Z marzo=Estadísticas Solo cuentan las compras finalizadas. Personalizar Este mes $0 0 compras finalizadas · el mes todavía no termina Si quieres, pon un presupuesto del mes en Ajustes. ¿En qué gastaste? Detallado $9.000 Detallado $9.000 Harina"
+    }
+  ],
+  "commands": []
+}
