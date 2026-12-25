@@ -951,38 +951,40 @@ export function MercadoScreen({ onOpenSettings }: Props) {
             const pack = item.packQty ? ` · ${item.packQty} ${item.packUnit || 'unidad'} cada uno` : '';
             const review = item.needsReview ? ` · ${uiCopy.reviewQty}` : '';
             return (
-              <SwipeableRow
-                flush
-                corner={edge}
-                open={swipeOpenId === item.id}
-                onOpenChange={(open) => setSwipeOpenId(open ? item.id : null)}
-                onPress={() => setEditItem(item)}
-                onDelete={() => {
-                  const go = () => {
-                    void removeItem(item.id).then(() => {
-                      setSwipeOpenId(null);
-                      showToast(`Quité ${item.name}`);
-                    });
-                  };
-                  if (Platform.OS === 'web') {
-                    if (typeof window === 'undefined' || window.confirm(`¿Quitar ${item.name} del carrito?`)) go();
-                    return;
-                  }
-                  Alert.alert('Quitar producto', `¿Quitar ${item.name} del carrito?`, [
-                    { text: 'Mejor no', style: 'cancel', onPress: () => setSwipeOpenId(null) },
-                    { text: 'Quitar', style: 'destructive', onPress: go },
-                  ]);
-                }}
-              >
-                <ProductRow
-                  icon={meta.emoji}
-                  name={item.name}
-                  meta={`${formatQty(item.qty, item.unit)}${review}${pack}`}
-                  amount={item.amount == null ? uiCopy.noPrice : formatCop(item.amount)}
-                  missing={item.amount == null}
-                  edge={edge}
-                />
-              </SwipeableRow>
+              <View style={styles.cartRow}>
+                <SwipeableRow
+                  flush
+                  corner={edge}
+                  open={swipeOpenId === item.id}
+                  onOpenChange={(open) => setSwipeOpenId(open ? item.id : null)}
+                  onPress={() => setEditItem(item)}
+                  onDelete={() => {
+                    const go = () => {
+                      void removeItem(item.id).then(() => {
+                        setSwipeOpenId(null);
+                        showToast(`Quité ${item.name}`);
+                      });
+                    };
+                    if (Platform.OS === 'web') {
+                      if (typeof window === 'undefined' || window.confirm(`¿Quitar ${item.name} del carrito?`)) go();
+                      return;
+                    }
+                    Alert.alert('Quitar producto', `¿Quitar ${item.name} del carrito?`, [
+                      { text: 'Mejor no', style: 'cancel', onPress: () => setSwipeOpenId(null) },
+                      { text: 'Quitar', style: 'destructive', onPress: go },
+                    ]);
+                  }}
+                >
+                  <ProductRow
+                    icon={meta.emoji}
+                    name={item.name}
+                    meta={`${formatQty(item.qty, item.unit)}${review}${pack}`}
+                    amount={item.amount == null ? uiCopy.noPrice : formatCop(item.amount)}
+                    missing={item.amount == null}
+                    edge={edge}
+                  />
+                </SwipeableRow>
+              </View>
             );
           }}
         />
@@ -995,8 +997,8 @@ export function MercadoScreen({ onOpenSettings }: Props) {
             styles.dock,
             {
               bottom: floatingDockBottom(insets.bottom),
-              left: Math.max(12, insets.left),
-              right: Math.max(12, insets.right),
+              left: Math.max(space.lg, insets.left),
+              right: Math.max(space.lg, insets.right),
             },
           ]}
         >
@@ -1398,7 +1400,8 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_700Bold',
     fontWeight: '700',
   },
-  list: { paddingHorizontal: space.lg, gap: 0 },
+  list: { gap: 0 },
+  cartRow: { marginHorizontal: space.lg },
   card: {
     ...card(),
   },

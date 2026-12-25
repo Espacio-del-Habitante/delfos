@@ -5,6 +5,7 @@
 - Los avisos usan una sola tarjeta clara, se cierran solos o al tocarlos, y quedan en el flujo de la pantalla para no tapar el total, el carrito ni las acciones.
 - Al empezar un mercado se puede elegir su presupuesto. Ajustes guarda solo el monto sugerido.
 - Con el mercado abierto, tocar la tarjeta de presupuesto sigue permitiendo cambiarlo. El cambio se guarda al confirmar o al salir del campo.
+- En Mercado, las tarjetas del resumen, la lista del carrito, las ideas y la barra de acciones comparten el mismo margen horizontal.
 
 ## Renovación visual Bento Verde 2026-12-24
 
