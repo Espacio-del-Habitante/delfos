@@ -15,19 +15,19 @@ export const SHOP_PROFILES: ShopProfile[] = [
     id: 'fitness',
     label: 'Fitness',
     chip: '💪 Fitness',
-    blurb: 'Modo saludable: proteína, fibra y cero drama en la cocina.',
+    blurb: 'Compras pensadas para comer más sano: proteína, fibra y cocina sencilla.',
   },
   {
     id: 'divertido',
     label: 'Divertido',
     chip: '🎉 Divertido',
-    blurb: 'Modo antojo: chucherías, peli y permiso de picar rico.',
+    blurb: 'Compras para antojos: pasabocas, película y algo rico para picar.',
   },
   {
     id: 'excentrico',
     label: 'Excéntrico',
     chip: '🧪 Excéntrico',
-    blurb: 'Modo chef curioso: ingredientes raritos y giros con punch.',
+    blurb: 'Compras para probar ingredientes distintos y recetas con más sabor.',
   },
 ];
 
@@ -50,27 +50,27 @@ export const PROFILE_BUY_HINTS: Record<
   Array<{ name: string; qty: number; unit: string; category: string; why: string }>
 > = {
   fitness: [
-    { name: 'pechuga de pollo', qty: 1, unit: 'kg', category: 'proteina', why: 'Proteína fácil, cero drama' },
+    { name: 'pechuga de pollo', qty: 1, unit: 'kg', category: 'proteina', why: 'Proteína fácil de cocinar' },
     { name: 'huevos', qty: 1, unit: 'paq', category: 'proteina', why: 'Salvan cualquier cena' },
     { name: 'avena', qty: 1, unit: 'und', category: 'granos', why: 'Energía que dura' },
-    { name: 'yogur griego', qty: 1, unit: 'und', category: 'lacteos', why: 'Snack con músculo' },
-    { name: 'espinaca', qty: 1, unit: 'paq', category: 'verduras', why: 'Verde listo pa’ saltear' },
-    { name: 'plátano', qty: 6, unit: 'und', category: 'frutas', why: 'Post-gym amigable' },
+    { name: 'yogur griego', qty: 1, unit: 'und', category: 'lacteos', why: 'Yogur con proteína' },
+    { name: 'espinaca', qty: 1, unit: 'paq', category: 'verduras', why: 'Lista para saltear' },
+    { name: 'plátano', qty: 6, unit: 'und', category: 'frutas', why: 'Fácil después de hacer ejercicio' },
   ],
   divertido: [
     { name: 'papas de paquete', qty: 1, unit: 'und', category: 'otros', why: 'Crujiente sin pensarlo' },
-    { name: 'gaseosa', qty: 1, unit: 'und', category: 'bebidas', why: 'Plan peli activado' },
+    { name: 'gaseosa', qty: 1, unit: 'und', category: 'bebidas', why: 'Para ver película' },
     { name: 'chocolate', qty: 1, unit: 'und', category: 'otros', why: 'El antojo clásico' },
     { name: 'helado', qty: 1, unit: 'und', category: 'lacteos', why: 'Postre en 2 minutos' },
-    { name: 'nachos', qty: 1, unit: 'und', category: 'otros', why: 'Pa’ compartir y reír' },
-    { name: 'gomitas', qty: 1, unit: 'und', category: 'otros', why: 'Chuchería de bolsillo' },
+    { name: 'nachos', qty: 1, unit: 'und', category: 'otros', why: 'Para compartir' },
+    { name: 'gomitas', qty: 1, unit: 'und', category: 'otros', why: 'Dulce de bolsillo' },
   ],
   excentrico: [
-    { name: 'pasta miso', qty: 1, unit: 'und', category: 'otros', why: 'Umami al instante' },
-    { name: 'tahini', qty: 1, unit: 'und', category: 'otros', why: 'Hummus con estilo' },
+    { name: 'pasta miso', qty: 1, unit: 'und', category: 'otros', why: 'Sabor fuerte, listo ya' },
+    { name: 'tahini', qty: 1, unit: 'und', category: 'otros', why: 'Para untar' },
     { name: 'kimchi', qty: 1, unit: 'und', category: 'verduras', why: 'Fermento con carácter' },
     { name: 'alga nori', qty: 1, unit: 'paq', category: 'otros', why: 'Rollitos caseros' },
-    { name: 'sumac', qty: 1, unit: 'und', category: 'otros', why: 'Ácido floral wow' },
-    { name: 'leche de coco', qty: 1, unit: 'und', category: 'otros', why: 'Curry o postre' },
+    { name: 'sumac', qty: 1, unit: 'und', category: 'otros', why: 'Toque ácido' },
+    { name: 'leche de coco', qty: 1, unit: 'und', category: 'otros', why: 'Para curry o postre' },
   ],
 };

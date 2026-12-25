@@ -2,7 +2,7 @@
 
 export function friendlyError(
   err: unknown,
-  fallback = 'Uy, algo se torció. Prueba otra vez.',
+  fallback = 'No pudimos completar eso. Inténtalo de nuevo.',
 ): string {
   const msg = String(
     err && typeof err === 'object' && 'message' in err
@@ -13,25 +13,25 @@ export function friendlyError(
   if (!msg) return fallback;
 
   if (/failed to fetch|network request failed|load failed|net::|econnrefused|cors/i.test(msg)) {
-    return 'Sin señal con el servicio. Mira tu red o la URL en Ajustes.';
+    return 'No hay conexión con el servicio. Revisa tu red o la dirección del servicio. Tus compras siguen guardadas en este teléfono.';
   }
   if (/timeout|timed out|aborted/i.test(msg)) {
-    return 'Se demoró demasiado. Dale otra pasada.';
+    return 'Se demoró demasiado. Inténtalo de nuevo.';
   }
   if (/api key|falta api|unauthorized|401/i.test(msg)) {
-    return 'Falta (o falló) la API key. Revísala en Ajustes.';
+    return 'Falta la clave de acceso o no es válida. Revísala en Ajustes.';
   }
   if (/403|forbidden/i.test(msg)) {
-    return 'Ese servicio dijo “no” (permisos).';
+    return 'El servicio no dio permiso. Revisa la configuración en Ajustes.';
   }
   if (/404|not found/i.test(msg)) {
-    return 'No encontramos eso por ningún lado.';
+    return 'No encontramos esa información. Inténtalo de nuevo.';
   }
   if (/5\d\d|internal server|bad gateway/i.test(msg)) {
-    return 'El servicio está de malas hoy. Intenta en un rato.';
+    return 'El servicio no respondió bien. Inténtalo en un rato.';
   }
   if (/json|unexpected token|syntaxerror/i.test(msg)) {
-    return 'Esa respuesta vino rara. Prueba de nuevo.';
+    return 'La respuesta no se pudo leer. Inténtalo de nuevo.';
   }
 
   // Mensajes cortos en español / ya amigables: se quedan.
@@ -43,7 +43,7 @@ export function friendlyError(
 }
 
 export function friendlyNotice(kind: 'ai-fallback' | 'empty-cart' | 'offline-ok'): string {
-  if (kind === 'ai-fallback') return 'La IA no contestó · te dejamos ideas caseras';
-  if (kind === 'empty-cart') return 'Primero suma algo al carrito y luego cocinamos ideas';
-  return 'Listo · seguimos offline sin drama';
+  if (kind === 'ai-fallback') return 'La ayuda automática no respondió. Te dejamos ideas caseras.';
+  if (kind === 'empty-cart') return 'Primero agrega productos al carrito y luego pide ideas.';
+  return 'Sin conexión. Puedes seguir registrando el mercado en este teléfono.';
 }

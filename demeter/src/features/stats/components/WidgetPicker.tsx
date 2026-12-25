@@ -19,8 +19,8 @@ export function WidgetPicker({ selected, onChange }: Props) {
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.title}>Tus gadgets</Text>
-      <Text style={styles.sub}>Enciende solo lo que te importa ver.</Text>
+      <Text style={styles.title}>Qué quieres ver</Text>
+      <Text style={styles.sub}>Deja prendido solo lo que te sirve.</Text>
       <View style={styles.grid}>
         {STATS_WIDGETS.map((w) => {
           const on = selected.includes(w.id);
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.border,
     gap: 6,
-    shadowColor: '#0f172a',
+    shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.06,
     shadowRadius: 14,
@@ -84,8 +84,8 @@ const styles = StyleSheet.create({
   },
   cardPressed: {
     transform: [{ scale: 0.97 }],
-    backgroundColor: '#eef2f0',
-    borderColor: '#c5d0ca',
+    backgroundColor: colors.bg,
+    borderColor: colors.border,
   },
   cardOnPressed: {
     transform: [{ scale: 0.97 }],
@@ -102,20 +102,20 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: '#9ca3af',
+    borderColor: colors.muted,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surface,
   },
   radioOn: {
-    borderColor: '#fff',
+    borderColor: colors.surface,
     backgroundColor: colors.primaryDark,
   },
   radioDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
   cardLabel: {
     flex: 1,
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.text,
   },
-  cardLabelOn: { color: '#fff' },
+  cardLabelOn: { color: colors.surface },
   cardBlurb: {
     fontFamily: 'Inter_400Regular',
     fontSize: 11,
@@ -131,5 +131,5 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     paddingLeft: 28,
   },
-  cardBlurbOn: { color: '#dcfce7' },
+  cardBlurbOn: { color: colors.primarySoft },
 });

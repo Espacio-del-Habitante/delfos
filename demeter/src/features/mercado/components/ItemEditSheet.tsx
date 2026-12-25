@@ -11,6 +11,7 @@ import {
   Platform,
   ActivityIndicator,
   Image,
+  Alert,
 } from 'react-native';
 import { colors, radius, space, field, type, card } from '../../../shared/theme';
 import { categoryMeta, mergeCategories } from '../../../domain/categories';
@@ -22,6 +23,7 @@ import {
   suggestMassCoerce,
 } from '../../../domain/units';
 import { formatCop, formatQty } from '../../../shared/format';
+import { lineSubtotal } from '../../../domain/money';
 import { fetchPriceQuotes, googlePriceUrl, type PriceQuote } from '../../../services/priceSearch';
 import { pickProductPhoto } from '../../../services/pickPhoto';
 import {
@@ -61,9 +63,14 @@ function formatAmountInput(raw: string) {
 }
 
 function unitShortLabel(u: string) {
-  if (u === 'lt' || u === 'l') return 'lt';
-  if (u === 'gr') return 'g';
-  return u || 'und';
+  if (u === 'lt' || u === 'l') return 'litro';
+  if (u === 'gr' || u === 'g') return 'gramo';
+  if (u === 'kg') return 'kilo';
+  if (u === 'lb') return 'libra';
+  if (u === 'ml') return 'mililitro';
+  if (u === 'und') return 'unidad';
+  if (u === 'paq') return 'paquete';
+  return u || 'unidad';
 }
 
 function normalizeQty(n: number) {
@@ -74,7 +81,7 @@ function normalizeQty(n: number) {
 function formatQtyText(n: number) {
   const q = normalizeQty(n);
   if (q == null) return '';
-  return String(q);
+  return q.toLocaleString('es-CO', { maximumFractionDigits: 3 });
 }
 
 /** Limpia tipeo de cantidad sin tumbar "1," / "0." a mitad de escribir. */
@@ -172,11 +179,11 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     setCategory(item.category || 'otros');
     const amt = item.amount != null ? Math.round(Number(item.amount)) : null;
     setAmountDigits(amt != null && Number.isFinite(amt) ? String(amt) : '');
-    const rate =
-      amt != null && Number.isFinite(amt) && q > 0 ? Math.round(amt / q) : null;
+    const rate = amt != null && Number.isFinite(amt) && q > 0 ? amt / q : null;
     unitRateRef.current = rate;
-    setUnitDigits(rate != null ? String(rate) : '');
-    setPriceMode('unit');
+    setUnitDigits(rate != null ? String(Math.round(rate)) : '');
+    // Abrir en total conserva el monto guardado; el modo unidad recalcula al editar.
+    setPriceMode('total');
     setPhotoDataUrl(item.photoDataUrl || null);
     setPriceQuotes([]);
     setPriceError(null);
@@ -207,7 +214,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     Number.isFinite(unitRateNum) &&
     unitRateNum > 0 &&
     qty > 0
-      ? Math.round(unitRateNum * qty)
+      ? lineSubtotal(qty, unitRateNum)
       : amountNum != null && Number.isFinite(amountNum) && amountNum > 0
         ? amountNum
         : null;
@@ -218,7 +225,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
         ? Math.round(unitRateNum)
         : Math.round(liveTotal / qty);
     if (!Number.isFinite(rate) || rate <= 0) return null;
-    const qtyBit = formatQty(qty, unitLabel);
+    const qtyBit = formatQty(qty, unit);
     return `${qtyBit} × ${formatCop(rate)} = ${formatCop(liveTotal)}`;
   }, [liveTotal, qty, unitLabel, unitRateNum]);
   const priceHint = useMemo(() => {
@@ -228,11 +235,11 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     const lines = [`${formatCop(perUnit)} / ${unitLabel}`];
     if (MASS_UNITS.has(unit) && unit !== 'lb') {
       const perLb = unitPriceAs(liveTotal, qty, unit, 'lb');
-      if (perLb != null) lines.push(`${formatCop(perLb)} / lb`);
+      if (perLb != null) lines.push(`${formatCop(perLb)} / libra`);
     }
     if (VOLUME_UNITS.has(unit) && unit !== 'lt') {
       const perLt = unitPriceAs(liveTotal, qty, unit, 'lt');
-      if (perLt != null) lines.push(`${formatCop(perLt)} / lt`);
+      if (perLt != null) lines.push(`${formatCop(perLt)} / litro`);
     }
     return lines.join(' · ');
   }, [liveTotal, qty, unit, unitLabel, priceMode, priceEquation]);
@@ -244,7 +251,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
 
   function syncTotalFromRate(q: number, rate: number | null) {
     if (rate == null || !Number.isFinite(rate) || rate <= 0 || q <= 0) return;
-    setAmountDigits(String(Math.round(rate * q)));
+    setAmountDigits(String(lineSubtotal(q, rate)));
   }
 
   function applyQty(n: number) {
@@ -294,8 +301,12 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     setMassDecision('accept');
     setQty(massPrompt.to);
     setQtyText(formatQtyText(massPrompt.to));
-    if (unitRateRef.current != null) {
-      syncTotalFromRate(massPrompt.to, unitRateRef.current);
+    // El total pagado no cambia: solo se corrige la lectura de la báscula.
+    const paid = amountDigits ? Number(amountDigits) : null;
+    if (paid != null && Number.isFinite(paid) && massPrompt.to > 0) {
+      const nextRate = paid / massPrompt.to;
+      unitRateRef.current = nextRate;
+      setUnitDigits(String(Math.round(nextRate)));
     }
     setMassPrompt(null);
   }
@@ -379,8 +390,14 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
           : raw;
     let amt = amountDigits ? Number(amountDigits) : null;
     const rate = unitRateRef.current;
-    // Modo "por unidad": el total siempre sale de rate × qty (evita guardar solo el $/kg).
-    if (priceMode === 'unit' && rate != null && Number.isFinite(rate) && rate > 0 && q > 0) {
+    const openedQty = normalizeQty(Number(item!.qty)) || 1;
+    const openedAmt = item!.amount != null ? Math.round(Number(item!.amount)) : null;
+    const qtyChanged = q !== openedQty;
+    // Modo "por unidad": el total sale de rate × qty solo si el usuario editó precio o cantidad.
+    const priceUntouched = openedAmt != null && amountDigits === String(openedAmt);
+    if (!qtyChanged && priceUntouched) {
+      amt = openedAmt;
+    } else if (priceMode === 'unit' && rate != null && Number.isFinite(rate) && rate > 0 && q > 0) {
       amt = Math.round(rate * q);
     } else if (liveTotal != null && Number.isFinite(liveTotal)) {
       amt = liveTotal;
@@ -521,7 +538,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                         inputMode="decimal"
                         selectTextOnFocus
                         placeholder={MASS_UNITS.has(unit) ? '1,055' : undefined}
-                        placeholderTextColor="rgba(17, 24, 39, 0.25)"
+                        placeholderTextColor={colors.placeholder}
                         accessibilityLabel="Cantidad (admite decimales)"
                       />
                     }
@@ -534,7 +551,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                     items={[...UNITS]}
                     index={unitIndex}
                     onChangeIndex={onUnitWheel}
-                    labelOf={(u) => u.id.toUpperCase()}
+                    labelOf={(u) => unitShortLabel(u.id)}
                   />
                 </View>
               </View>
@@ -619,15 +636,15 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                 </Pressable>
               </View>
               <View style={styles.priceBox}>
-                <Text style={styles.priceCurrency}>COP</Text>
+                <Text style={styles.priceCurrency}>$</Text>
                 {priceMode === 'unit' ? (
                   <TextInput
                     style={styles.priceInput}
                     value={unitPriceDisplay}
                     onChangeText={onUnitPriceType}
                     keyboardType="number-pad"
-                    placeholder={`precio / ${unitLabel}`}
-                    placeholderTextColor="rgba(17, 24, 39, 0.25)"
+                    placeholder={`precio por ${unitLabel}`}
+                    placeholderTextColor={colors.placeholder}
                     accessibilityLabel={`Precio por ${unitLabel}`}
                   />
                 ) : (
@@ -636,8 +653,8 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                     value={amountDisplay}
                     onChangeText={onAmountType}
                     keyboardType="number-pad"
-                    placeholder="total"
-                    placeholderTextColor="rgba(17, 24, 39, 0.25)"
+                    placeholder="total pagado"
+                    placeholderTextColor={colors.placeholder}
                     accessibilityLabel="Precio total"
                   />
                 )}
@@ -651,8 +668,8 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                 ) : !priceEquation ? (
                   <Text style={styles.unitPriceHintMuted}>
                     {priceMode === 'unit'
-                      ? `Pon cuánto vale 1 ${unitLabel}; verás qty × precio = total.`
-                      : 'Pon el total; si subes la cantidad, recalculamos.'}
+                      ? `Escribe cuánto vale 1 ${unitLabel}. El total sale de cantidad por precio.`
+                      : 'Escribe el total pagado. Si cambias la cantidad, recalculamos.'}
                   </Text>
                 ) : null}
               </View>
@@ -663,7 +680,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                   onPress={() => void onPhotoAndSearch()}
                 >
                   <Text style={styles.photoBtnTxt}>
-                    {photoDataUrl ? 'Otra foto y buscar' : 'Foto + buscar precios'}
+                    {photoDataUrl ? 'Tomar otra foto y buscar' : 'Foto y buscar precios'}
                   </Text>
                 </Pressable>
                 {photoDataUrl ? (
@@ -680,14 +697,14 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                 }}
               >
                 <Text style={styles.extrasToggleTxt}>
-                  {extrasOpen ? '▾' : '▸'}  ¿Cuánto cuesta afuera?
+                    {extrasOpen ? '▾' : '▸'}  Comparar precios en tiendas
                 </Text>
               </Pressable>
 
               {extrasOpen && (
                 <View style={styles.priceSearch} accessibilityLabel="Comparar precios">
                   <View style={styles.priceSearchHead}>
-                    <Text style={styles.priceSearchTitle}>Precios en la calle</Text>
+                    <Text style={styles.priceSearchTitle}>Precios en otras tiendas</Text>
                     <Pressable
                       onPress={() => void loadPrices()}
                       disabled={priceLoading || !name.trim()}
@@ -738,7 +755,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                                 <>
                                   <Text style={styles.quoteApprox}>
                                     aprox. {formatCop(q.approx)}
-                                    {hint ? ` · pack ${hint.packLabel}` : ''}
+                                    {hint ? ` · empaque ${hint.packLabel}` : ''}
                                   </Text>
                                   {hint ? (
                                     <Text style={styles.quoteUnit}>
@@ -747,7 +764,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                                     </Text>
                                   ) : (
                                     <Text style={styles.muted}>
-                                      Sin empaque claro · no comparamos por unidad
+                                      No está claro el tamaño del empaque. No comparamos el precio por unidad.
                                     </Text>
                                   )}
                                 </>
@@ -786,7 +803,23 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
             </ScrollView>
 
             <View style={styles.footer}>
-              <Pressable onPress={() => onRemove(item.id)} hitSlop={8}>
+              <Pressable
+                onPress={() => {
+                  if (Platform.OS === 'web') {
+                    if (typeof window === 'undefined' || window.confirm(`¿Quitar ${item.name} del carrito?`)) {
+                      onRemove(item.id);
+                    }
+                    return;
+                  }
+                  Alert.alert('Quitar producto', `¿Quitar ${item.name} del carrito?`, [
+                    { text: 'Cancelar', style: 'cancel' },
+                    { text: 'Quitar', style: 'destructive', onPress: () => onRemove(item.id) },
+                  ]);
+                }}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={`Quitar ${item.name}`}
+              >
                 <Text style={styles.remove}>Quitar</Text>
               </Pressable>
               <Pressable
@@ -823,7 +856,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(15, 23, 42, 0.35)',
+    backgroundColor: colors.overlay,
   },
   sheetWrap: { justifyContent: 'flex-end' },
   sheet: {
@@ -834,7 +867,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.lg,
     maxHeight: '90%',
     paddingBottom: space.md,
-    shadowColor: '#0f172a',
+    shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: -8 },
     shadowOpacity: 0.12,
     shadowRadius: 24,
@@ -845,7 +878,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(15, 23, 42, 0.16)',
+    backgroundColor: colors.handle,
     marginTop: 10,
     marginBottom: 2,
   },
@@ -917,7 +950,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     marginTop: 4,
   },
-  catRow: { gap: 8, paddingVertical: 2 },
+  catRow: { gap: 8, paddingVertical: 2, paddingRight: 16 },
   catChip: {
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -927,7 +960,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   catChipOn: {
-    backgroundColor: 'rgba(27,122,74,0.12)',
+    backgroundColor: colors.primarySoft,
     borderColor: colors.primary,
   },
   catChipTxt: {
@@ -958,7 +991,7 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   massBox: {
-    backgroundColor: 'rgba(27, 122, 74, 0.08)',
+    backgroundColor: colors.primarySoft,
     borderRadius: radius.sm,
     padding: 12,
     marginBottom: space.md,
@@ -978,7 +1011,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   massBtnPrimaryTxt: {
-    color: '#fff',
+    color: colors.surface,
     fontFamily: 'Inter_700Bold',
     fontSize: 13,
   },
@@ -1011,11 +1044,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.bg,
     borderWidth: 1,
-    borderColor: 'rgba(15, 23, 42, 0.08)',
+    borderColor: colors.border,
   },
   priceModeChipOn: {
-    backgroundColor: 'rgba(27,122,74,0.12)',
-    borderColor: 'rgba(27,122,74,0.35)',
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primaryLine,
   },
   priceModeChipTxt: {
     fontSize: 13,
@@ -1086,7 +1119,7 @@ const styles = StyleSheet.create({
     color: colors.primaryDark,
     fontFamily: 'Inter_600SemiBold',
     fontSize: 12,
-    backgroundColor: 'rgba(27,122,74,0.08)',
+    backgroundColor: colors.primarySoft,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
@@ -1119,7 +1152,7 @@ const styles = StyleSheet.create({
   },
   quoteActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   useBtn: {
-    backgroundColor: 'rgba(27,122,74,0.12)',
+    backgroundColor: colors.primarySoft,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 10,
@@ -1132,7 +1165,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     alignItems: 'center',
   },
-  googleBtnTxt: { color: '#fff', fontWeight: '700', fontFamily: 'Inter_700Bold' },
+  googleBtnTxt: { color: colors.surface, fontWeight: '700', fontFamily: 'Inter_700Bold' },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1161,7 +1194,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   primaryTxt: {
-    color: '#fff',
+    color: colors.surface,
     fontWeight: '700',
     fontSize: 16,
     fontFamily: 'Inter_700Bold',

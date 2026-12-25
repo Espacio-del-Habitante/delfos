@@ -9,20 +9,20 @@ export const MERCAPP_TOUR_ID = 'mercapp-welcome-v3';
 
 export const mercappTourTheme = createTheme({
   tooltipStyles: {
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.surface,
     titleColor: colors.text,
     descriptionColor: colors.muted,
-    buttonTextColor: '#ffffff',
+    buttonTextColor: colors.surface,
     primaryButtonColor: colors.primary,
-    secondaryButtonColor: '#ffffff',
+    secondaryButtonColor: colors.surface,
     skipButtonColor: colors.muted,
     borderRadius: 28,
   },
   spotlightStyles: {
-    overlayColor: '#0c1a12',
+    overlayColor: colors.primaryDark,
     overlayOpacity: 0.78,
     enablePulse: true,
-    pulseColor: '#86efac',
+    pulseColor: colors.brandSecondary,
     pulseWidth: 2,
     pulseDuration: 1600,
   },
@@ -67,7 +67,7 @@ export function buildMercappTourSteps(go: (tab: BottomNavId) => void): TourStep[
       id: 'carrito',
       targetId: 'tour-start',
       title: 'El carrito',
-      description: 'Dale a Empezar y suma con el mic o el teclado. El total se mueve solito.',
+      description: 'Toca Empezar y anota con el micrófono o el teclado. El total se actualiza solo.',
       targetStyle: { borderRadius: 999 },
       tooltipPosition: 'bottom',
     },
@@ -75,7 +75,7 @@ export function buildMercappTourSteps(go: (tab: BottomNavId) => void): TourStep[
       id: 'nav-recetas',
       targetId: 'tour-nav-recetas',
       title: 'Recetas',
-      description: 'Con lo del carrito te sugerimos qué cocinar — cuando tú digas, con o sin IA.',
+      description: 'Con lo del carrito te sugerimos qué cocinar, cuando tú lo pidas.',
       targetStyle: { borderRadius: 22 },
       tooltipPosition: 'top',
       before: async () => {
@@ -98,8 +98,8 @@ export function buildMercappTourSteps(go: (tab: BottomNavId) => void): TourStep[
     {
       id: 'nav-stats',
       targetId: 'tour-nav-stats',
-      title: 'Números',
-      description: 'Mira en qué se te va la plata: proteína, harinas y compañía, clarito.',
+      title: 'Estadísticas',
+      description: 'Mira en qué se te va la plata: carnes, harinas y lo demás.',
       targetStyle: { borderRadius: 22 },
       tooltipPosition: 'top',
       before: async () => {
@@ -110,8 +110,8 @@ export function buildMercappTourSteps(go: (tab: BottomNavId) => void): TourStep[
     {
       id: 'gadgets',
       targetId: 'tour-gadgets',
-      title: 'Gadgets',
-      description: 'Arma tu panel: donut, barras, ritmo mensual… solo lo que te importa.',
+      title: 'Personalizar',
+      description: 'Elige qué quieres ver: en qué gastaste, el gasto del mes o tu mercado habitual.',
       targetStyle: { borderRadius: 999 },
       tooltipPosition: 'bottom',
     },
@@ -119,7 +119,7 @@ export function buildMercappTourSteps(go: (tab: BottomNavId) => void): TourStep[
       id: 'nav-ajustes',
       targetId: 'tour-nav-ajustes',
       title: 'Ajustes',
-      description: 'Presupuesto, perfil, IA y backup. Tus datos se quedan en el teléfono.',
+      description: 'Presupuesto, tipo de compra, ayuda automática y copia de seguridad. Tus datos se quedan en el teléfono.',
       targetStyle: { borderRadius: 22 },
       tooltipPosition: 'top',
       before: async () => {

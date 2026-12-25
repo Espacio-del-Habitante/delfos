@@ -1,5 +1,6 @@
 import { extractCopPrices, median } from './priceSearch';
-import { aiReady, completeJson } from './aiComplete';
+import { buildPriceCardsPrompt, parseSearchCardsJson } from '../domain/aiPrompts';
+import { aiReady, completeJson, stripJsonFence } from './aiComplete';
 import { getAiSettings } from './store';
 import { effectiveProvider, type AiSettings } from './aiSettings';
 
@@ -154,31 +155,15 @@ async function organizeWithAi(
     snippet: h.snippet,
     approx: h.approx,
   }));
-  const prompt = `Eres un asistente de mercado en Colombia.
-Producto buscado: "${query}"
-Resultados crudos:
-${JSON.stringify(compact)}
-
-Devuelve SOLO un JSON con esta forma:
-{"cards":[{"i":0,"title":"nombre corto del producto","store":"D1","price":9200,"summary":"frase humana sin urls ni dominios"}]}
-
-Reglas:
-- Máximo 6 cards, solo ofertas útiles de supermercado/precio.
-- price en COP entero o null si no hay monto claro.
-- summary máximo 90 caracteres, español, sin URLs ni hostnames.
-- title corto (sin SEO basura).
-- Usa el índice i del resultado original.`;
+  const prompt = buildPriceCardsPrompt(query, compact);
 
   try {
     const raw = await completeJson(ai, prompt);
-    const parsed = JSON.parse(raw) as {
-      cards?: Array<{ i?: number; title?: string; store?: string; price?: number | null; summary?: string }>;
-    };
-    const cards = Array.isArray(parsed.cards) ? parsed.cards : [];
+    const cards = parseSearchCardsJson(stripJsonFence(raw));
     if (!cards.length) return null;
     const out: SearchHit[] = [];
     for (const c of cards) {
-      const base = hits[Number(c.i)] || hits[0];
+      const base = hits[c.i];
       if (!base) continue;
       const price = c.price != null && Number.isFinite(Number(c.price)) ? Number(c.price) : base.approx;
       const summary = cleanSnippet(c.summary || base.snippet, base.hostname, c.store || base.store);

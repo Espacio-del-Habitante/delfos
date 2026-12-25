@@ -14,7 +14,7 @@ function recipesFromCart(items) {
   if (has('pollo') || has('pechuga')) {
     return [
       {
-        title: 'Bowl de pollo y verduras',
+        title: 'Tazón de pollo y verduras',
         uses: items.map((i) => i.name),
         emoji: '🥗',
         description: 'Alto en proteína',

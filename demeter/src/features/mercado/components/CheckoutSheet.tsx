@@ -54,7 +54,7 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
 
   const ticketN = Number(String(ticket).replace(/\D/g, '')) || null;
   const diff = ticketCartDiff(ticketN, cart);
-  const risky = ticketGapRisky(ticketN, cart);
+  const risky = ticketGapRisky(ticketN, cart) || (diff != null && diff !== 0);
 
   useEffect(() => {
     setGapAck(false);
@@ -67,10 +67,11 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
 
   async function finish() {
     if (!trip.items?.length) {
-      setErr('El carrito está vacío · suma algo primero');
+      setErr('El carrito está vacío. Agrega un producto primero.');
       return;
     }
-    if (risky && !gapAck) {
+    if (busy) return;
+    if ((risky || (diff != null && diff !== 0)) && !gapAck) {
       setGapAck(true);
       setErr(null);
       return;
@@ -83,12 +84,12 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
       await startTrip({ budget: getState().settings.budgetDefault });
       onDone(
         featureEnabled('delfosSync')
-          ? 'Compra guardada · a Delfos cuando quieras (Historial o Ajustes)'
+          ? 'Compra guardada. Puedes enviarla a Delfos desde Historial o Ajustes.'
           : 'Compra guardada en este teléfono',
       );
       onClose();
     } catch (e: unknown) {
-      setErr(friendlyError(e, 'No pudimos cerrar la compra. Dale otra pasada.'));
+      setErr(friendlyError(e, 'No pudimos cerrar la compra. Inténtalo de nuevo.'));
     } finally {
       setBusy(false);
     }
@@ -115,11 +116,11 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
           >
             <Text style={styles.title}>Cerrar la compra</Text>
             <Text style={styles.muted}>
-              Vas en {formatCop(cart)} · {trip.items.length} ítem
+              Llevas {formatCop(cart)} · {trip.items.length} producto
               {trip.items.length === 1 ? '' : 's'}
             </Text>
             {!trip.items.length ? (
-              <Text style={styles.err}>El carrito está vacío · suma algo antes.</Text>
+              <Text style={styles.err}>El carrito está vacío. Agrega un producto antes de cerrar.</Text>
             ) : null}
 
             <Text style={styles.label}>Foto de la factura</Text>
@@ -139,35 +140,36 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
               ) : null}
             </View>
 
-            <Text style={styles.label}>Total de caja (opcional)</Text>
+            <Text style={styles.label}>Total de la factura (opcional)</Text>
             <TextInput
               style={styles.input}
               value={ticket}
               onChangeText={(t) => setTicket(t.replace(/[^\d]/g, ''))}
               keyboardType="number-pad"
-              placeholder="lo que marcó la caja"
+              placeholder="Lo que marcó la caja"
               placeholderTextColor={colors.muted}
             />
             {diff != null && (
-              <Text style={[styles.muted, risky && styles.diffWarn]}>
-                Diff {diff >= 0 ? '+' : ''}
-                {formatCop(diff)} vs carrito
-                {risky ? ' · hueco grande' : ''}
+              <Text style={[styles.muted, (risky || diff !== 0) && styles.diffWarn]}>
+                Lo detallado suma {formatCop(cart)}. La factura dice {formatCop(ticketN || 0)}. La diferencia es{' '}
+                {formatCop(diff)}.
               </Text>
             )}
 
             {risky && (
               <View style={styles.gapBox} accessibilityLiveRegion="polite">
                 <Text style={styles.gapTitle}>
-                  {gapAck ? '¿Cerrar con este hueco?' : 'Revisa antes de cerrar'}
+                  {gapAck ? '¿Cerrar con esta diferencia?' : 'Revisa antes de cerrar'}
                 </Text>
                 <Text style={styles.gapBody}>
-                  La caja marca {formatCop(ticketN || 0)} y el carrito {formatCop(cart)}. Suele ser
-                  un ítem faltante, qty mal (ej. 1530 kg) o un pack×2 con precio de uno.
+                  La factura dice {formatCop(ticketN || 0)} y lo detallado suma {formatCop(cart)}.
+                  {diff != null && diff < 0
+                    ? ' La factura quedó por debajo de lo que registraste. Esa diferencia no se reparte entre productos.'
+                    : ' Suele pasar si falta un producto, si la cantidad quedó mal (por ejemplo 1530 kilos) o si un paquete de 2 quedó con el precio de uno.'}
                 </Text>
                 {!gapAck ? (
                   <Text style={styles.gapHint}>
-                    Toca otra vez “Cerrar igual” si ya lo chequeaste.
+                    Si ya lo revisaste, toca otra vez “Listo, cerrar compra”.
                   </Text>
                 ) : null}
               </View>
@@ -187,18 +189,18 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
               accessibilityRole="button"
               accessibilityLabel={
                 risky && gapAck
-                  ? 'Cerrar igual con el hueco'
+                  ? 'Cerrar de todas formas con la diferencia'
                   : risky
-                    ? 'Hay un hueco grande; confirmar otra vez para cerrar'
-                    : 'Cerrar y guardar mercado'
+                    ? 'Hay una diferencia grande. Confirma otra vez para cerrar'
+                    : 'Cerrar y guardar la compra'
               }
               accessibilityState={{ disabled: busy || !trip.items.length }}
             >
               {busy ? (
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color={colors.surface} />
               ) : (
                 <Text style={styles.btnPrimaryTxt}>
-                  {risky && gapAck ? 'Cerrar igual' : 'Listo, cerrar compra'}
+                  {risky && gapAck ? 'Cerrar de todas formas' : 'Listo, cerrar compra'}
                 </Text>
               )}
             </Pressable>
@@ -211,8 +213,7 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
 
             {featureEnabled('delfosSync') ? (
               <Text style={styles.hint}>
-                Mandar a Delfos es aparte: acumula meses y envía el lote desde Historial o Ajustes
-                cuando quieras.
+                Enviar a Delfos es un paso aparte. Puedes juntar varios meses y mandarlos desde Historial o Ajustes.
               </Text>
             ) : (
               <Text style={styles.hint}>
@@ -233,8 +234,8 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end' },
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(15,23,42,0.35)',
+    ...StyleSheet.absoluteFill,
+    backgroundColor: colors.overlay,
   },
   sheet: {
     ...card(),
@@ -257,7 +258,7 @@ const styles = StyleSheet.create({
   photoBtnTxt: { fontFamily: 'Inter_600SemiBold', color: colors.primary, fontSize: 14 },
   photoThumb: { width: 52, height: 52, borderRadius: 12, backgroundColor: colors.bg },
   gapBox: {
-    backgroundColor: 'rgba(239, 68, 68, 0.08)',
+    backgroundColor: colors.errorBg,
     borderRadius: radius.sm,
     padding: 12,
     gap: 4,
@@ -274,7 +275,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   btnWarn: { backgroundColor: colors.danger },
-  btnPrimaryTxt: { color: '#fff', fontFamily: 'Inter_700Bold', fontSize: 15 },
+  btnPrimaryTxt: { color: colors.surface, fontFamily: 'Inter_700Bold', fontSize: 15 },
   hint: { ...type.label, textAlign: 'center' },
   cancel: { alignItems: 'center', paddingVertical: 8 },
   cancelTxt: { color: colors.muted, fontFamily: 'Inter_600SemiBold' },

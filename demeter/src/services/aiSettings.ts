@@ -24,7 +24,7 @@ export type AiProviderOption = {
 export const AI_PROVIDERS: AiProviderOption[] = [
   {
     id: 'local',
-    label: 'Ollama (local)',
+    label: 'Ollama en este equipo',
     suggested_text_model: 'llama3.2',
     suggested_vision_model: 'llava',
     default_base_url: 'http://127.0.0.1:11434',
@@ -40,7 +40,7 @@ export const AI_PROVIDERS: AiProviderOption[] = [
   },
   {
     id: 'compatible',
-    label: 'OpenAI-compatible (OpenRouter / Groq)',
+    label: 'Otro servicio (OpenRouter o Groq)',
     suggested_text_model: 'openai/gpt-4o-mini',
     suggested_vision_model: 'openai/gpt-4o-mini',
     default_base_url: 'https://openrouter.ai/api/v1',
@@ -93,7 +93,7 @@ export async function listAiModels(ai: AiSettings): Promise<{ models: string[]; 
       return { models, source: 'ollama' };
     }
     if (provider === 'gemini') {
-      if (!ai.api_key.trim()) return { models: [meta.suggested_text_model], source: 'suggested', error: 'Falta API key' };
+      if (!ai.api_key.trim()) return { models: [meta.suggested_text_model], source: 'suggested', error: 'Falta la clave de acceso' };
       const res = await withTimeout(
         fetch(`${base}/models`, {
           headers: { 'x-goog-api-key': ai.api_key.trim(), Accept: 'application/json' },
@@ -109,7 +109,7 @@ export async function listAiModels(ai: AiSettings): Promise<{ models: string[]; 
     }
     // compatible
     if (!ai.api_key.trim()) {
-      return { models: [meta.suggested_text_model], source: 'suggested', error: 'Falta API key' };
+      return { models: [meta.suggested_text_model], source: 'suggested', error: 'Falta la clave de acceso' };
     }
     const res = await withTimeout(
       fetch(`${base}/models`, {
@@ -149,7 +149,7 @@ export async function testAiConnection(
       };
     }
     if (provider === 'gemini') {
-      if (!ai.api_key.trim()) throw new Error('Falta API key de Gemini');
+      if (!ai.api_key.trim()) throw new Error('Falta la clave de acceso de Gemini');
       const res = await withTimeout(
         fetch(`${base}/models`, {
           headers: { 'x-goog-api-key': ai.api_key.trim(), Accept: 'application/json' },
@@ -159,7 +159,7 @@ export async function testAiConnection(
       if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
       return { ok: true, provider, detail: 'Gemini responde' };
     }
-    if (!ai.api_key.trim()) throw new Error('Falta API key');
+    if (!ai.api_key.trim()) throw new Error('Falta la clave de acceso');
     const res = await withTimeout(
       fetch(`${base}/models`, {
         headers: { Authorization: `Bearer ${ai.api_key.trim()}`, Accept: 'application/json' },

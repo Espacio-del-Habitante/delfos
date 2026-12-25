@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
   PanResponder,
@@ -19,14 +19,18 @@ type Props = {
   /** Solo una fila abierta a la vez. */
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Filas del carrito agrupado: sin radio propio. */
+  flush?: boolean;
+  corner?: 'only' | 'first' | 'middle' | 'last';
 };
 
 /** Deslizar a la izquierda → revela Quitar. Sin deps nuevas (PanResponder). */
-export function SwipeableRow({ children, onDelete, onPress, open, onOpenChange }: Props) {
+export function SwipeableRow({ children, onDelete, onPress, open, onOpenChange, flush, corner }: Props) {
   const x = useRef(new Animated.Value(0)).current;
   const openRef = useRef(open);
   openRef.current = open;
   const startX = useRef(0);
+  const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
     Animated.spring(x, {
@@ -42,6 +46,7 @@ export function SwipeableRow({ children, onDelete, onPress, open, onOpenChange }
       onMoveShouldSetPanResponder: (_, g) =>
         Math.abs(g.dx) > 6 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
       onPanResponderGrant: () => {
+        setDragging(true);
         x.stopAnimation((v) => {
           startX.current = typeof v === 'number' ? v : openRef.current ? -ACTION : 0;
         });
@@ -53,6 +58,7 @@ export function SwipeableRow({ children, onDelete, onPress, open, onOpenChange }
       onPanResponderRelease: (_, g) => {
         const projected = startX.current + g.dx + g.vx * 40;
         const shouldOpen = projected < -OPEN_AT || g.vx < -0.55;
+        setDragging(false);
         onOpenChange(shouldOpen);
         Animated.spring(x, {
           toValue: shouldOpen ? -ACTION : 0,
@@ -62,6 +68,7 @@ export function SwipeableRow({ children, onDelete, onPress, open, onOpenChange }
         }).start();
       },
       onPanResponderTerminate: () => {
+        setDragging(false);
         Animated.spring(x, {
           toValue: openRef.current ? -ACTION : 0,
           useNativeDriver: true,
@@ -73,8 +80,17 @@ export function SwipeableRow({ children, onDelete, onPress, open, onOpenChange }
   ).current;
 
   return (
-    <View style={styles.wrap}>
-      <View style={styles.actions} pointerEvents={open ? 'auto' : 'none'}>
+    <View
+      style={[
+        styles.wrap,
+        flush && styles.flush,
+        corner === 'only' && styles.cornerOnly,
+        corner === 'first' && styles.cornerFirst,
+        corner === 'last' && styles.cornerLast,
+        { width: '100%' },
+      ]}
+    >
+      <View style={[styles.actions, !open && !dragging && styles.actionsHidden]} pointerEvents={open ? 'auto' : 'none'}>
         <Pressable
           style={({ pressed }) => [styles.deleteBtn, pressed && { opacity: 0.88 }]}
           onPress={onDelete}
@@ -85,7 +101,7 @@ export function SwipeableRow({ children, onDelete, onPress, open, onOpenChange }
         </Pressable>
       </View>
       <Animated.View
-        style={{ transform: [{ translateX: x }] }}
+        style={{ width: '100%', transform: [{ translateX: x }] }}
         {...pan.panHandlers}
       >
         <Pressable
@@ -110,6 +126,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderRadius: radius.md,
   },
+  flush: { borderRadius: 0 },
+  cornerOnly: { borderRadius: radius.xl },
+  cornerFirst: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl },
+  cornerLast: { borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl },
+  actionsHidden: { opacity: 0 },
   actions: {
     ...StyleSheet.absoluteFill,
     alignItems: 'flex-end',
@@ -125,7 +146,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   deleteTxt: {
-    color: '#fff',
+    color: colors.onPrimary,
     fontFamily: 'Inter_700Bold',
     fontSize: 13,
   },

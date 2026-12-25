@@ -1,0 +1,16 @@
+{
+  "note": "Fixture sintético TC-07. Independiente del historial real. Presupuesto mensual 150000.",
+  "monthlyBudget": 150000,
+  "trips": [
+    { "id": "dec", "status": "closed", "closedAt": "2026-12-15T17:00:00.000Z", "receipt": { "ticketTotal": 107676 }, "items": [{ "amount": 107676, "category": "otros" }] },
+    { "id": "jan1", "status": "closed", "closedAt": "2027-01-10T17:00:00.000Z", "receipt": { "ticketTotal": 92700 }, "items": [{ "amount": 92700, "category": "otros" }] },
+    { "id": "jan2", "status": "closed", "closedAt": "2027-01-20T17:00:00.000Z", "receipt": { "ticketTotal": 40400 }, "items": [{ "amount": 40400, "category": "otros" }] },
+    { "id": "feb", "status": "closed", "closedAt": "2027-02-10T17:00:00.000Z", "receipt": { "ticketTotal": 106000 }, "items": [{ "amount": 106000, "category": "otros" }] }
+  ],
+  "expected": {
+    "2026-12": { "purchases": 1, "paid": 107676, "available": 42324 },
+    "2027-01": { "purchases": 2, "paid": 133100, "available": 16900 },
+    "2027-02": { "purchases": 1, "paid": 106000, "available": 44000 },
+    "accumulated": 346776
+  }
+}

@@ -98,7 +98,7 @@ async function main() {
     ];
 
     for (const u of utterances) {
-      await page.getByLabel('Agregar ítem').click({ force: true }).catch(() => {});
+      await page.getByLabel('Agregar producto').click({ force: true }).catch(() => {});
       await page.waitForTimeout(250);
       const input = page.locator('input').first();
       if (!(await input.count())) {
@@ -126,7 +126,7 @@ async function main() {
     step('hints de perfil visibles (si aplica)', true, hints ? 'sí' : 'aún no / filtrados');
 
     // Tabs random spam
-    const tabs = ['Mercado', 'Recetas', 'Historial', 'Stats', 'Ajustes'];
+    const tabs = ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Ajustes'];
     for (let i = 0; i < 12; i++) {
       const tab = pick(tabs);
       await page.getByRole('tab', { name: tab }).click({ force: true }).catch(() => {});
@@ -157,16 +157,16 @@ async function main() {
     // Ajustes: backup basura
     await page.getByRole('tab', { name: 'Ajustes' }).click({ force: true });
     await page.waitForTimeout(500);
-    await page.getByText(/Pegar JSON/i).scrollIntoViewIfNeeded().catch(() => {});
+    await page.getByText(/Pegar copia|Pegar JSON/i).scrollIntoViewIfNeeded().catch(() => {});
     const paste = page.getByPlaceholder(/version/i);
     if (await paste.count()) {
       await paste.fill('{not json');
-      await page.getByText(/Restaurar desde texto/i).click({ force: true });
+      await page.getByText(/Recuperar desde el texto/i).click({ force: true });
       await page.waitForTimeout(500);
       const t = await page.evaluate(() => document.body.innerText);
       step('backup JSON inválido controlado', /inválido|No se pudo|JSON/i.test(t) && !/Failed to fetch/i.test(t));
       await paste.fill(JSON.stringify({ app: 'other', state: {} }));
-      await page.getByText(/Restaurar desde texto/i).click({ force: true });
+      await page.getByText(/Recuperar desde el texto/i).click({ force: true });
       await page.waitForTimeout(500);
       const t2 = await page.evaluate(() => document.body.innerText);
       step('backup app≠mercapp rechazado', /MercApp|No se pudo|backup/i.test(t2));
@@ -179,7 +179,7 @@ async function main() {
     await page.waitForTimeout(400);
     step('historial usuario nuevo no crash', true);
 
-    await page.getByRole('tab', { name: /Stats|Estad/i }).click({ force: true });
+    await page.getByRole('tab', { name: /Números|Stats|Estad/i }).click({ force: true });
     await page.waitForTimeout(400);
     step('stats usuario nuevo no crash', true);
 

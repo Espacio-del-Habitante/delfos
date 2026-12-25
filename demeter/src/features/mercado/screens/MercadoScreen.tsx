@@ -9,15 +9,37 @@ import {
   ActivityIndicator,
   Animated,
   Image,
+  Alert,
+  Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { TourTarget } from '@wrack/react-native-tour-guide';
 import { colors, radius, space, card, field, type } from '../../../shared/theme';
-import { formatCop, formatQty } from '../../../shared/format';
+import {
+  BentoGrid,
+  BudgetCard,
+  BudgetIndicator,
+  Button,
+  EmptyState,
+  ExpandableSection,
+  IconButton,
+  Input,
+  ProductCountCard,
+  ProductRow,
+  SummaryCard,
+} from '../../../shared/ui';
+import { uiCopy } from '../../../shared/uiCopy';
+import { showAlert } from '../../../shared/alerts';
+import { shopProfileMeta } from '../../../domain/shopProfiles';
+import { formatCop, formatQty, formatUnit } from '../../../shared/format';
 import { categoryMeta, mergeCategories } from '../../../domain/categories';
 import { parseUtterance, findItemMatches } from '../../../domain/parseUtterance';
 import { categoryBars, categoryBreakdown, shareBlurb } from '../../../domain/stats';
+import { budgetUsage, formatUsedPct } from '../../../domain/money';
+import { revisedLine } from '../../../domain/cartLine';
+import { lineFromSpokenUnitPrice, suggestMassCoerce } from '../../../domain/units';
 import {
   initStore,
   subscribe,
@@ -27,6 +49,7 @@ import {
   startTrip,
   addItem,
   updateItem,
+  updateActiveTripBudget,
   removeItem,
   tripTotal,
   findCartItemByName,
@@ -41,8 +64,7 @@ import {
   type HistorySuggestion,
 } from '../../../services/store';
 import { profileBuySuggestions } from '../../../domain/profileSuggest';
-import { shopProfileMeta } from '../../../domain/shopProfiles';
-import { ProfilePicker } from '../components/ProfilePicker';
+import { ProfilePicker } from '../../../shared/ProfilePicker';
 import { friendlyError } from '../../../shared/appError';
 import { textMatches } from '../../../shared/searchText';
 import {
@@ -57,7 +79,6 @@ import { TripStatsSheet } from '../components/TripStatsSheet';
 import { SwipeableRow } from '../components/SwipeableRow';
 import {
   FAB_SIZE,
-  contentBottomPad,
   floatingDockBottom,
 } from '../../../shared/BottomNav';
 
@@ -66,7 +87,7 @@ const MIC_URI =
   'data:image/svg+xml,' +
   encodeURIComponent(
     // translate(0,0.5): el mic es más pesado arriba; un pelín abajo se ve centrado.
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0 0.5)"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0"/><line x1="12" y1="17" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></g></svg>',
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${colors.onPrimary}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0 0.5)"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0"/><line x1="12" y1="17" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></g></svg>`,
   );
 
 function MicGlyph() {
@@ -80,7 +101,7 @@ function MicGlyph() {
   );
 }
 
-function StopGlyph({ color = '#fff' }: { color?: string }) {
+function StopGlyph({ color = colors.onPrimary }: { color?: string }) {
   return <View style={[glyph.stop, { backgroundColor: color }]} accessibilityElementsHidden />;
 }
 
@@ -122,32 +143,50 @@ type Props = { onOpenSettings?: () => void };
 
 export function MercadoScreen({ onOpenSettings }: Props) {
   const insets = useSafeAreaInsets();
+  const { height: winH } = useWindowDimensions();
+  const compact = winH < 700;
   const [ready, setReady] = useState(false);
   const [tick, setTick] = useState(0);
   const [draft, setDraft] = useState('');
   const [listening, setListening] = useState(false);
   const micPulse = useRef(new Animated.Value(0)).current;
-  const [toast, setToast] = useState<string | null>(null);
+  const [startBudget, setStartBudget] = useState('');
   const [editItem, setEditItem] = useState<CartItem | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [budgetEdit, setBudgetEdit] = useState<string | null>(null);
+  const budgetEditRef = useRef<string | null>(null);
   const [tripStatsOpen, setTripStatsOpen] = useState(false);
   const [swipeOpenId, setSwipeOpenId] = useState<string | null>(null);
   const [trackOpen, setTrackOpen] = useState(false);
   const [trackQuery, setTrackQuery] = useState('');
+  const [pendingAsk, setPendingAsk] = useState<string | null>(null);
+  const [pendingIntent, setPendingIntent] = useState<'add' | 'update' | 'remove' | 'repeat'>('add');
+  const [pendingItem, setPendingItem] = useState<{
+    name: string;
+    qty: number;
+    unit: string;
+    amount: number | null;
+    category: string;
+    unitPrice?: number | null;
+    packQty?: number;
+    packUnit?: string;
+  } | null>(null);
   // RN tipado de TextInput cambia por SDK; solo necesitamos .focus()
   const draftRef = useRef<any>(null);
   const trackRef = useRef<any>(null);
+  const applyingRef = useRef(false);
 
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 2200);
+  const showToast = useCallback((msg: string, tone: 'info' | 'warn' | 'error' = 'info') => {
+    showAlert(msg, tone);
   }, []);
 
   const applyTextRef = useRef<(text: string) => Promise<void>>(async () => {});
 
   useEffect(() => {
-    void initStore().then(() => setReady(true));
+    void initStore()
+      .then(() => setReady(true))
+      .catch((e: unknown) => showToast(friendlyError(e, 'No pudimos leer tus datos')));
     return subscribe(() => setTick((n) => n + 1));
   }, []);
 
@@ -170,10 +209,11 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     if (code === 'aborted') return;
     showToast(
       code === 'not-allowed'
-        ? 'El micrófono está bloqueado · dale permiso'
+        ? 'El micrófono está bloqueado. Activa el permiso y vuelve a intentar.'
         : code === 'no-speech'
-          ? 'No te oí · prueba otra vez o escribe'
-          : 'Dictado no disponible · escribe aquí',
+          ? 'No te oí. Prueba otra vez o escríbelo.'
+          : 'No se pudo dictar. Escríbelo aquí.',
+      'warn',
     );
   });
 
@@ -184,13 +224,19 @@ export function MercadoScreen({ onOpenSettings }: Props) {
 
   const total = tripTotal(trip);
   const budget = Number(trip?.budget) || 0;
-  const pct = budget > 0 ? Math.min(100, Math.round((total / budget) * 100)) : 0;
-  const over = budget > 0 && total > budget;
+  const usage = budgetUsage(total, budget);
+  const pct = usage.usedPct;
+  const over = usage.over;
 
   const shopProfile = useMemo(() => {
     void tick;
     return getShopProfile();
   }, [tick]);
+
+  useEffect(() => {
+    if (!ready || trip) return;
+    setStartBudget(String(getState().settings.budgetDefault || ''));
+  }, [ready, trip]);
 
   const habits = useMemo(() => {
     tick;
@@ -239,6 +285,11 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       category: string;
       qtyExplicit?: boolean;
       amountExplicit?: boolean;
+      unitPrice?: number | null;
+      packQty?: number;
+      packUnit?: string;
+      needsConfirm?: boolean;
+      confirmReason?: string;
     },
     opts?: { fromHabit?: boolean },
   ) {
@@ -268,17 +319,41 @@ export function MercadoScreen({ onOpenSettings }: Props) {
 
     const qty = Number(item.qty) || 1;
     const unit = item.unit || 'und';
+    const mass = suggestMassCoerce(qty, unit);
+    if (mass) {
+      showToast(`¿${mass.from} ${formatUnit(unit, mass.from)} eran ${mass.to} ${formatUnit(unit, mass.to)}? Ábrelo y confirma la cantidad.`);
+    }
     const existing = findCartItemByName(item.name);
     if (existing) {
       const sameUnit = (existing.unit || 'und') === unit;
-      const nextQty = sameUnit ? Number(existing.qty) + qty : qty;
+      if (!sameUnit) {
+        await addItem({
+          name: item.name,
+          qty,
+          unit,
+          amount: item.amount ?? null,
+          category: item.category || existing.category || 'otros',
+          unitPrice: item.unitPrice ?? null,
+          packQty: item.packQty ?? null,
+          packUnit: item.packUnit ?? null,
+        });
+        showToast(`Agregué ${item.name}`);
+        return;
+      }
+      const nextQty = Number(existing.qty) + qty;
+      const nextAmount =
+        item.amount != null && existing.amount != null
+          ? Number(existing.amount) + Number(item.amount)
+          : item.amount ?? existing.amount;
       await updateItem(existing.id, {
         qty: nextQty,
-        unit: sameUnit ? existing.unit : unit,
-        amount: item.amount ?? existing.amount,
+        unit: existing.unit,
+        amount: nextAmount,
         category: existing.category || item.category,
+        packQty: item.packQty ?? existing.packQty,
+        packUnit: item.packUnit ?? existing.packUnit,
       });
-      showToast(`Otra vez · ${existing.name}`);
+      showToast(`Sumé otra vez ${existing.name}`);
     } else {
       await addItem({
         name: item.name,
@@ -286,16 +361,64 @@ export function MercadoScreen({ onOpenSettings }: Props) {
         unit,
         amount: item.amount ?? null,
         category: item.category || 'otros',
+        unitPrice: item.unitPrice ?? null,
+        packQty: item.packQty ?? null,
+        packUnit: item.packUnit ?? null,
       });
-      if (habit && (bare || opts?.fromHabit)) showToast(`${habit.label}`);
-      else showToast(`Listo · sumé ${item.name}`);
+      if (habit && (bare || opts?.fromHabit)) showToast(`Agregué ${item.name} · ${habit.label}`);
+      else showToast(`Agregué ${item.name}`);
     }
   }
 
+  async function settlePending(
+    item: {
+      name: string;
+      qty: number;
+      unit: string;
+      amount: number | null;
+      category: string;
+      unitPrice?: number | null;
+      packQty?: number;
+      packUnit?: string;
+    },
+    amount: number | null,
+    intent: 'add' | 'update' | 'remove' | 'repeat',
+    unitPrice?: number,
+  ) {
+    if (intent === 'update') {
+      const tripNow = getActiveTrip();
+      const match =
+        item.name === 'producto' && tripNow?.items.length
+          ? tripNow.items[tripNow.items.length - 1]
+          : tripNow
+            ? findItemMatches(tripNow.items, item.name)[0]
+            : null;
+      if (match) {
+        await updateItem(match.id, { qty: item.qty, unit: item.unit, amount, unitPrice: unitPrice ?? null });
+        showToast(`Actualicé ${match.name}`);
+        return;
+      }
+    }
+    await commitAdd({
+      ...item,
+      amount,
+      unitPrice: unitPrice ?? item.unitPrice ?? null,
+      qtyExplicit: true,
+      amountExplicit: true,
+    });
+  }
+
   async function applyText(text: string) {
+    if (applyingRef.current) return;
+    applyingRef.current = true;
+    try {
     const parsed = parseUtterance(text);
     if (parsed.intent === 'unknown' || parsed.confidence < 0.35) {
-      showToast('No te pillé. Prueba: “papa 8 mil”');
+      showToast('No entendí ese producto. Prueba así: “papa 8 mil”', 'warn');
+      return;
+    }
+    if (parsed.item?.name && !/[a-záéíóúñü]/i.test(parsed.item.name)) {
+      showToast('No entendí ese producto. Escribe el nombre, por ejemplo “papa 8 mil”.', 'warn');
       return;
     }
     if (parsed.intent === 'checkout') {
@@ -303,11 +426,44 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       return;
     }
     if (parsed.intent === 'sync') {
-      showToast('Sync con Delfos llega en una próxima versión');
+      showToast('El envío a Delfos todavía no está disponible');
       return;
     }
 
     const t = await ensureTrip();
+
+    if (parsed.intent === 'update' && /\bmarca\b/.test(text.toLowerCase()) && parsed.item?.amount == null) {
+      showToast('Dime el nombre nuevo. No cambio la marca solo.');
+      return;
+    }
+
+    if (parsed.item?.needsConfirm) {
+      setPendingAsk(parsed.item.confirmReason || 'Confirma cantidad y precio antes de sumar.');
+      setPendingItem(parsed.item);
+      setPendingIntent(parsed.intent === 'update' ? 'update' : 'add');
+      setDraft(text);
+      return;
+    }
+    setPendingAsk(null);
+    setPendingItem(null);
+
+    if (parsed.intent === 'repeat' && parsed.item) {
+      const prev = findCartItemByName(parsed.item.name) || findItemMatches(t.items, parsed.item.name)[0];
+      if (!prev) {
+        showToast('No encontré ese producto para volver a comprarlo');
+        return;
+      }
+      await commitAdd({
+        name: prev.name,
+        qty: prev.qty,
+        unit: prev.unit,
+        amount: prev.amount,
+        category: prev.category,
+        qtyExplicit: true,
+        amountExplicit: prev.amount != null,
+      });
+      return;
+    }
 
     if (parsed.intent === 'add' && parsed.item) {
       await commitAdd(parsed.item);
@@ -315,7 +471,14 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     }
 
     if (!parsed.item) return;
-    const matches = findItemMatches(t.items, parsed.item.name);
+    const sameUnit =
+      parsed.item.name === 'producto'
+        ? t.items.filter((it) => it.unit === parsed.item!.unit)
+        : [];
+    const matches =
+      parsed.item.name === 'producto' && t.items.length
+        ? [sameUnit.length ? sameUnit[sameUnit.length - 1] : t.items[t.items.length - 1]]
+        : findItemMatches(t.items, parsed.item.name);
     if (!matches.length) {
       if (parsed.intent === 'update') {
         await commitAdd(parsed.item);
@@ -327,15 +490,19 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     const m = matches[0];
     if (parsed.intent === 'remove') {
       await removeItem(m.id);
-      showToast('Fuera del carrito');
+      showToast('Lo quité del carrito');
       return;
     }
+    const next = revisedLine(m, parsed.item);
     await updateItem(m.id, {
-      qty: parsed.item.qty ?? m.qty,
-      unit: parsed.item.unit || m.unit,
-      amount: parsed.item.amount ?? m.amount,
+      qty: next.qty,
+      unit: parsed.item.unit && parsed.item.qtyExplicit ? parsed.item.unit : m.unit,
+      amount: next.amount,
     });
-    showToast(`Actualizado · ${m.name}`);
+    showToast(`Actualicé ${m.name}`);
+    } finally {
+      applyingRef.current = false;
+    }
   }
 
   applyTextRef.current = applyText;
@@ -381,7 +548,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     try {
       setComposerOpen(true);
       if (!speechAvailable()) {
-        showToast('El mic no está disponible · escribe aquí');
+        showToast('El micrófono no está disponible. Escríbelo aquí.');
         setTimeout(() => draftRef.current?.focus(), 80);
         return;
       }
@@ -389,26 +556,44 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       showToast('Te escucho…');
       await startListening('es-CO');
     } catch (e: unknown) {
-      showToast(friendlyError(e, 'El mic se puso tímido. Escribe o reintenta.'));
+      showToast(friendlyError(e, 'No pudimos usar el micrófono. Escríbelo o inténtalo otra vez.'));
       setListening(false);
     }
   }
 
+  function commitTripBudget() {
+    const raw = budgetEditRef.current;
+    if (raw == null) return;
+    budgetEditRef.current = null;
+    setBudgetEdit(null);
+    const n = Number(String(raw).replace(/\D/g, ''));
+    if (!Number.isFinite(n) || n < 0) return;
+    const current = Number(getActiveTrip()?.budget) || 0;
+    void updateActiveTripBudget(n).then(() => {
+      if (n !== current) showToast('Presupuesto actualizado');
+    });
+  }
+
   async function onStart() {
-    await startTrip({ budget: getState().settings.budgetDefault });
-    showToast('¡Mercado abierto! A sumar');
+    const raw = String(startBudget).replace(/\D/g, '');
+    const budget = raw ? Number(raw) : getState().settings.budgetDefault;
+    await startTrip({ budget });
+    showToast('Mercado abierto. Ya puedes agregar productos.');
   }
 
   function onFinish() {
     const t = getActiveTrip();
     if (!t?.items?.length) {
-      showToast('Suma algo antes de cerrar · el carrito está vacío');
+      showToast('Agrega al menos un producto antes de cerrar la compra');
       return;
     }
     setCheckoutOpen(true);
   }
 
   async function quickHabit(h: HistorySuggestion) {
+    if (applyingRef.current) return;
+    applyingRef.current = true;
+    try {
     await commitAdd(
       {
         name: h.name,
@@ -421,6 +606,9 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       },
       { fromHabit: true },
     );
+    } finally {
+      applyingRef.current = false;
+    }
   }
 
   async function quickProfileHint(h: {
@@ -430,6 +618,9 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     amount: number | null;
     category: string;
   }) {
+    if (applyingRef.current) return;
+    applyingRef.current = true;
+    try {
     await commitAdd(
       {
         name: h.name,
@@ -442,7 +633,10 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       },
       { fromHabit: true },
     );
-    showToast(`Sumé · ${shopProfileMeta(shopProfile).label}`);
+    showToast(`Agregué ${h.name}`);
+    } finally {
+      applyingRef.current = false;
+    }
   }
 
   if (!ready) {
@@ -458,22 +652,135 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     ? allItems.filter((it) => textMatches(it.name || '', trackQuery))
     : allItems;
 
+  const suggestionInner =
+    !!habits.length || !!profileHints.length ? (
+      <View>
+        {!!habits.length && (
+          <>
+            <Text style={styles.chipsLabel}>
+              {habits.some((h) => h.source === 'last-month') ? uiCopy.habitsLastMonth : uiCopy.habitsAgain}
+            </Text>
+            <View style={styles.chipsRow}>
+              {habits.map((h) => {
+                const meta = categoryMeta(h.category, liveCats.catalog);
+                return (
+                  <Pressable
+                    key={h.name}
+                    style={({ pressed }) => [styles.habitCard, pressed && { transform: [{ scale: 0.985 }] }]}
+                    onPress={() => void quickHabit(h)}
+                  >
+                    <Text style={styles.habitEmoji}>{meta.emoji}</Text>
+                    <View style={styles.habitBody}>
+                      <Text style={styles.habitName} numberOfLines={1}>
+                        {h.name}
+                      </Text>
+                      <Text style={styles.habitMeta} numberOfLines={1}>
+                        {formatQty(h.qty, h.unit)}
+                      </Text>
+                      {h.amount != null && (
+                        <Text style={styles.habitAmt} numberOfLines={1}>
+                          {formatCop(h.amount)}
+                        </Text>
+                      )}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        )}
+        {!!profileHints.length && (
+          <>
+            {habits.length ? (
+              <Text style={[styles.chipsLabel, { marginTop: 10 }]}>{uiCopy.ideasForTrip}</Text>
+            ) : null}
+            <View style={styles.chipsRow}>
+              {profileHints.map((h) => {
+                const meta = categoryMeta(h.category, liveCats.catalog);
+                return (
+                  <Pressable
+                    key={`hint-${h.name}`}
+                    style={({ pressed }) => [
+                      styles.habitCard,
+                      styles.hintCard,
+                      pressed && { transform: [{ scale: 0.985 }] },
+                    ]}
+                    onPress={() => void quickProfileHint(h)}
+                  >
+                    <Text style={styles.habitEmoji}>{meta.emoji}</Text>
+                    <View style={styles.habitBody}>
+                      <Text style={styles.habitName} numberOfLines={1}>
+                        {h.name}
+                      </Text>
+                      <Text style={styles.habitMeta} numberOfLines={1}>
+                        {h.why}
+                      </Text>
+                      <Text style={styles.habitAmt} numberOfLines={1}>
+                        {formatQty(h.qty, h.unit)}
+                        {h.amount != null ? ` · ${formatCop(h.amount)}` : ''}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        )}
+      </View>
+    ) : null;
+
+  const suggestionBlock = suggestionInner ? (
+    <ExpandableSection
+      title={uiCopy.ideasTitle}
+      subtitle={uiCopy.ideasProfile(shopProfileMeta(shopProfile).label)}
+    >
+      {suggestionInner}
+    </ExpandableSection>
+  ) : null;
+
+  const budgetMessage =
+    budget <= 0
+      ? uiCopy.budgetNone
+      : over
+        ? uiCopy.budgetOver(formatCop(usage.excess))
+        : pct >= 80
+          ? uiCopy.budgetLow(formatCop(usage.remaining))
+          : uiCopy.budgetLeft(formatCop(usage.remaining));
+  const budgetTone = budget <= 0 ? 'none' : over ? 'over' : pct >= 80 ? 'low' : 'ok';
+
   return (
-    <View style={[styles.root, { paddingTop: insets.top + 8 }]}>
+    <View
+      style={[
+        styles.root,
+        {
+          paddingTop: insets.top + (compact ? 4 : 8),
+          paddingBottom: trip
+            ? floatingDockBottom(insets.bottom) + (composerOpen ? 188 : FAB_SIZE + 36)
+            : 0,
+        },
+      ]}
+    >
       <StatusBar style="dark" />
 
       <View style={styles.brandRow}>
         <TourTarget id="tour-brand" style={styles.brandTour}>
-          <Image
-            source={require('../../../../assets/mercapp-logo.png')}
-            style={styles.brandLogo}
-            resizeMode="contain"
-            accessibilityLabel="MercApp"
-          />
+          <View style={styles.brandLockup} accessibilityLabel={uiCopy.brand}>
+            <View style={styles.brandMarkWrap}>
+              <Image
+                source={require('../../../../assets/mercapp-mark.png')}
+                style={styles.brandMark}
+                resizeMode="contain"
+              />
+            </View>
+            <Text style={styles.brandWord}>
+              <Text style={styles.brandMerc}>Merc</Text>
+              <Text style={styles.brandApp}>App</Text>
+            </Text>
+          </View>
         </TourTarget>
         <View style={{ flex: 1 }} />
         {!!trip && (
-          <Pressable
+          <IconButton
             onPress={() => {
               setTrackOpen((v) => {
                 const next = !v;
@@ -482,27 +789,16 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                 return next;
               });
             }}
-            style={({ pressed }) => [
-              styles.headerBtn,
-              trackOpen && styles.headerBtnOn,
-              pressed && { transform: [{ scale: 0.97 }] },
-            ]}
-            accessibilityLabel="Rastrear producto en el carrito"
-            accessibilityRole="button"
-            accessibilityState={{ selected: trackOpen }}
+            accessibilityLabel={uiCopy.searchCart}
+            selected={trackOpen}
           >
             <HeaderGlyph paths={SEARCH_PATH} active={trackOpen} />
-          </Pressable>
+          </IconButton>
         )}
         {onOpenSettings && (
-          <Pressable
-            onPress={onOpenSettings}
-            style={({ pressed }) => [styles.headerBtn, pressed && { transform: [{ scale: 0.97 }] }]}
-            accessibilityLabel="Ajustes"
-            accessibilityRole="button"
-          >
+          <IconButton onPress={onOpenSettings} accessibilityLabel={uiCopy.settings}>
             <HeaderGlyph paths={GEAR_PATH} />
-          </Pressable>
+          </IconButton>
         )}
       </View>
 
@@ -519,222 +815,166 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       </View>
 
       {!trip ? (
-        <View style={[styles.card, styles.center, { margin: space.lg, padding: space.xl }]}>
-          <Text style={styles.emptyIcon}>🛒</Text>
-          <Text style={styles.emptyTitle}>¿Listos para el mercado?</Text>
-          <Text style={styles.emptyText}>Abre uno y vamos sumando en el carrito.</Text>
-          <TourTarget id="tour-start" style={styles.primaryBtn}>
-            <Pressable
-              style={({ pressed }) => [styles.primaryBtn, pressed && { transform: [{ scale: 0.97 }] }]}
-              onPress={onStart}
-            >
-              <Text style={styles.primaryBtnTxt}>¡Empezar!</Text>
-            </Pressable>
-          </TourTarget>
-        </View>
+        <EmptyState
+          icon="🛒"
+          title={uiCopy.startTitle}
+          text={uiCopy.startText}
+          action={
+            <View style={styles.startBudget}>
+              <Text style={styles.startBudgetLabel}>{uiCopy.startBudget}</Text>
+              <Input
+                value={startBudget ? Number(startBudget).toLocaleString('es-CO') : ''}
+                onChangeText={(t) => setStartBudget(t.replace(/[^\d]/g, ''))}
+                keyboardType="number-pad"
+                placeholder="200.000"
+                accessibilityLabel={uiCopy.startBudget}
+                returnKeyType="done"
+                onSubmitEditing={() => void onStart()}
+              />
+              <Text style={styles.startBudgetHint}>{uiCopy.startBudgetHint}</Text>
+              <TourTarget id="tour-start">
+                <Button label={uiCopy.startCta} onPress={() => void onStart()} />
+              </TourTarget>
+            </View>
+          }
+        />
       ) : (
         <FlatList
           style={styles.listFlex}
           data={items}
           keyExtractor={(it) => it.id}
-          contentContainerStyle={[
-            styles.list,
-            { paddingBottom: contentBottomPad(insets.bottom, FAB_SIZE + 28) },
-          ]}
+          contentContainerStyle={[styles.list, { paddingBottom: 16 }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
             <View>
-              <View style={styles.hero}>
-                <Text style={styles.heroLabel}>Vas llevando</Text>
-                <Text style={styles.heroAmount}>{formatCop(total)}</Text>
-                <View style={styles.heroStats}>
-                  <View>
-                    <Text style={styles.heroStatLabel}>Presupuesto</Text>
-                    <Text style={styles.heroStatValue}>{formatCop(budget)}</Text>
-                  </View>
-                  <View>
-                    <Text style={styles.heroStatLabel}>Ítems</Text>
-                    <Text style={styles.heroStatValue}>{trip.items.length}</Text>
-                  </View>
+              <BentoGrid>
+                <SummaryCard label={uiCopy.totalLabel} amount={formatCop(total)} />
+                <View style={styles.bentoRow}>
+                  <BudgetCard
+                    label={uiCopy.budgetLabel}
+                    amount={
+                      budgetEdit == null ? (
+                        formatCop(budget)
+                      ) : (
+                        <TextInput
+                          value={budgetEdit}
+                          onChangeText={(t) => {
+                            budgetEditRef.current = t;
+                            setBudgetEdit(t);
+                          }}
+                          keyboardType="number-pad"
+                          selectTextOnFocus
+                          autoFocus
+                          onSubmitEditing={commitTripBudget}
+                          onBlur={commitTripBudget}
+                          style={styles.budgetInput}
+                        />
+                      )
+                    }
+                    usedLabel={budget > 0 ? uiCopy.budgetUsed(formatUsedPct(pct)) : uiCopy.budgetNone}
+                    pct={budget > 0 ? pct : 0}
+                    over={over}
+                    onPress={() => {
+                      const next = String(budget || '');
+                      budgetEditRef.current = next;
+                      setBudgetEdit(next);
+                    }}
+                    editing={budgetEdit != null}
+                  />
+                  <ProductCountCard
+                    label={uiCopy.productsLabel}
+                    count={trip.items.length}
+                    hint={uiCopy.productsInCart}
+                  />
                 </View>
-                <View style={styles.heroFooter}>
-                  <Text style={styles.heroStatus}>
-                    {over ? 'Uy, te pasaste' : 'Vas bien con el presupuesto'}
-                  </Text>
-                  <View style={styles.pill}>
-                    <Text style={styles.pillTxt}>{pct}% usado</Text>
-                  </View>
-                </View>
-                {budget > 0 && (
-                  <View style={styles.budgetBar}>
-                    <View
-                      style={[styles.budgetFill, { width: `${pct}%` }, over && styles.budgetOver]}
-                    />
-                  </View>
-                )}
-              </View>
+              </BentoGrid>
+              <BudgetIndicator text={budgetMessage} tone={budgetTone} />
 
-              {liveCats.bars.length > 0 && (
+              {liveCats.bars.length > 0 && !compact && (
                 <View style={styles.statsBtnRow}>
                   <Pressable
                     onPress={() => setTripStatsOpen(true)}
                     style={({ pressed }) => [styles.statsBtn, pressed && { opacity: 0.75 }]}
                     accessibilityRole="button"
-                    accessibilityLabel="Ver estadísticas de este mercado"
+                    accessibilityLabel="Ver cómo va esta compra"
                   >
-                    <Text style={styles.statsBtnTxt}>Cómo va este mercado</Text>
+                    <Text style={styles.statsBtnTxt}>{uiCopy.tripStats}</Text>
                   </Pressable>
                 </View>
               )}
 
-              {(!!habits.length || !!profileHints.length) && (
-                <View style={styles.chipsBlock}>
-                  {!!habits.length && (
-                    <>
-                      <Text style={styles.chipsLabel}>
-                        {habits.some((h) => h.source === 'last-month')
-                          ? 'Como el mes pasado'
-                          : 'Repetir'}
-                      </Text>
-                      <View style={styles.chipsRow}>
-                        {habits.map((h) => {
-                          const meta = categoryMeta(h.category, liveCats.catalog);
-                          return (
-                            <Pressable
-                              key={h.name}
-                              style={({ pressed }) => [
-                                styles.habitCard,
-                                pressed && { transform: [{ scale: 0.985 }] },
-                              ]}
-                              onPress={() => void quickHabit(h)}
-                            >
-                              <Text style={styles.habitEmoji}>{meta.emoji}</Text>
-                              <View style={styles.habitBody}>
-                                <Text style={styles.habitName} numberOfLines={1}>
-                                  {h.name}
-                                </Text>
-                                <Text style={styles.habitMeta} numberOfLines={1}>
-                                  {h.qty} {h.unit}
-                                </Text>
-                                {h.amount != null && (
-                                  <Text style={styles.habitAmt} numberOfLines={1}>
-                                    {formatCop(h.amount)}
-                                  </Text>
-                                )}
-                              </View>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                    </>
-                  )}
-
-                  {!!profileHints.length && (
-                    <>
-                      <Text style={[styles.chipsLabel, habits.length ? { marginTop: 10 } : null]}>
-                        Tip · {shopProfileMeta(shopProfile).label}
-                      </Text>
-                      <View style={styles.chipsRow}>
-                        {profileHints.map((h) => {
-                          const meta = categoryMeta(h.category, liveCats.catalog);
-                          return (
-                            <Pressable
-                              key={`hint-${h.name}`}
-                              style={({ pressed }) => [
-                                styles.habitCard,
-                                styles.hintCard,
-                                pressed && { transform: [{ scale: 0.985 }] },
-                              ]}
-                              onPress={() => void quickProfileHint(h)}
-                            >
-                              <Text style={styles.habitEmoji}>{meta.emoji}</Text>
-                              <View style={styles.habitBody}>
-                                <Text style={styles.habitName} numberOfLines={1}>
-                                  {h.name}
-                                </Text>
-                                <Text style={styles.habitMeta} numberOfLines={1}>
-                                  {h.why}
-                                </Text>
-                                <Text style={styles.habitAmt} numberOfLines={1}>
-                                  {h.qty} {h.unit}
-                                  {h.amount != null ? ` · ${formatCop(h.amount)}` : ''}
-                                </Text>
-                              </View>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                    </>
-                  )}
-                </View>
-              )}
-
               {trackOpen && (
-                <TextInput
-                  ref={trackRef}
+                <Input
+                  inputRef={trackRef}
                   style={styles.trackInput}
                   value={trackQuery}
                   onChangeText={setTrackQuery}
-                  placeholder="Rastrear un pedido…"
-                  placeholderTextColor={colors.muted}
+                  placeholder={uiCopy.searchPlaceholder}
                   autoCapitalize="none"
                   autoCorrect={false}
                   clearButtonMode="while-editing"
-                  accessibilityLabel="Buscar producto en el carrito"
+                  accessibilityLabel={uiCopy.searchPlaceholder}
                 />
               )}
               {allItems.length > 0 ? (
                 <Text style={styles.listTitle}>
                   {trackQuery.trim()
-                    ? `Encontré ${items.length} de ${allItems.length}`
-                    : 'En el carrito'}
+                    ? uiCopy.cartSearchCount(items.length, allItems.length)
+                    : uiCopy.cartTitle}
                 </Text>
               ) : null}
             </View>
           }
+          ListFooterComponent={suggestionBlock ?? undefined}
           ListEmptyComponent={
-            <View style={[styles.card, styles.center, { padding: space.lg }]}>
-              <Text style={styles.emptyIcon}>🧺</Text>
-              <Text style={styles.emptyTitle}>
-                {trackQuery.trim() ? 'No está en el carrito' : 'Carrito en cero'}
-              </Text>
-              <Text style={styles.emptyText}>
-                {trackQuery.trim()
-                  ? 'Prueba otro nombre o limpia la búsqueda.'
-                  : 'Toca + para escribir o dictar lo que llevas.'}
-              </Text>
-            </View>
+            <EmptyState
+              icon="🧺"
+              title={trackQuery.trim() ? uiCopy.emptySearchTitle : uiCopy.emptyCartTitle}
+              text={trackQuery.trim() ? uiCopy.emptySearchText : uiCopy.emptyCartText}
+            />
           }
-          renderItem={({ item }) => {
+          renderItem={({ item, index }) => {
             const meta = categoryMeta(item.category, liveCats.catalog);
+            const edge =
+              items.length === 1 ? 'only' : index === 0 ? 'first' : index === items.length - 1 ? 'last' : 'middle';
+            const pack = item.packQty ? ` · ${item.packQty} ${item.packUnit || 'unidad'} cada uno` : '';
+            const review = item.needsReview ? ` · ${uiCopy.reviewQty}` : '';
             return (
-              <SwipeableRow
-                open={swipeOpenId === item.id}
-                onOpenChange={(open) => setSwipeOpenId(open ? item.id : null)}
-                onPress={() => setEditItem(item)}
-                onDelete={() => {
-                  void removeItem(item.id).then(() => {
-                    setSwipeOpenId(null);
-                    showToast(`Quité ${item.name}`);
-                  });
-                }}
-              >
-                <View style={styles.item}>
-                  <Text style={styles.itemEmoji}>{meta.emoji}</Text>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={styles.itemName} numberOfLines={1}>
-                      {item.name}
-                    </Text>
-                    <Text style={styles.itemMeta} numberOfLines={1}>
-                      {formatQty(item.qty, item.unit)} · {meta.label}
-                    </Text>
-                  </View>
-                  <Text style={[styles.itemAmt, item.amount == null && styles.itemAmtMissing]}>
-                    {item.amount == null ? 'sin precio' : formatCop(item.amount)}
-                  </Text>
-                </View>
-              </SwipeableRow>
+              <View style={styles.cartRow}>
+                <SwipeableRow
+                  flush
+                  corner={edge}
+                  open={swipeOpenId === item.id}
+                  onOpenChange={(open) => setSwipeOpenId(open ? item.id : null)}
+                  onPress={() => setEditItem(item)}
+                  onDelete={() => {
+                    const go = () => {
+                      void removeItem(item.id).then(() => {
+                        setSwipeOpenId(null);
+                        showToast(`Quité ${item.name}`);
+                      });
+                    };
+                    if (Platform.OS === 'web') {
+                      if (typeof window === 'undefined' || window.confirm(`¿Quitar ${item.name} del carrito?`)) go();
+                      return;
+                    }
+                    Alert.alert('Quitar producto', `¿Quitar ${item.name} del carrito?`, [
+                      { text: 'Mejor no', style: 'cancel', onPress: () => setSwipeOpenId(null) },
+                      { text: 'Quitar', style: 'destructive', onPress: go },
+                    ]);
+                  }}
+                >
+                  <ProductRow
+                    icon={meta.emoji}
+                    name={item.name}
+                    meta={`${formatQty(item.qty, item.unit)}${review}${pack}`}
+                    amount={item.amount == null ? uiCopy.noPrice : formatCop(item.amount)}
+                    missing={item.amount == null}
+                    edge={edge}
+                  />
+                </SwipeableRow>
+              </View>
             );
           }}
         />
@@ -747,11 +987,77 @@ export function MercadoScreen({ onOpenSettings }: Props) {
             styles.dock,
             {
               bottom: floatingDockBottom(insets.bottom),
-              left: Math.max(12, insets.left),
-              right: Math.max(12, insets.right),
+              left: Math.max(space.lg, insets.left),
+              right: Math.max(space.lg, insets.right),
             },
           ]}
         >
+          {pendingAsk && pendingItem ? (
+            <View style={styles.confirmCard}>
+              <Text style={styles.confirmAsk}>{pendingAsk}</Text>
+              <View style={styles.confirmRow}>
+                <Pressable
+                  onPress={() => {
+                    if (applyingRef.current) return;
+                    const item = pendingItem;
+                    setPendingAsk(null);
+                    setPendingItem(null);
+                    setDraft('');
+                    const low = item.amount != null && item.amount > 0 && item.amount < 100;
+                    const amount = low ? Number(item.amount) * 1000 : item.amount;
+                    applyingRef.current = true;
+                    void settlePending(item, amount, pendingIntent).finally(() => {
+                      applyingRef.current = false;
+                    });
+                  }}
+                  style={({ pressed }) => [styles.confirmBtn, pressed && { opacity: 0.85 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel="El precio era el total"
+                >
+                  <Text style={styles.confirmBtnTxt}>
+                    {pendingItem.amount != null && pendingItem.amount < 100
+                      ? `${pendingItem.amount} mil en total`
+                      : 'Era el total'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    if (applyingRef.current) return;
+                    const item = pendingItem;
+                    const raw = Number(item.amount) || 0;
+                    const unitPrice = raw > 0 && raw < 100 ? raw * 1000 : raw;
+                    setPendingAsk(null);
+                    setPendingItem(null);
+                    setDraft('');
+                    applyingRef.current = true;
+                    void settlePending(
+                      item,
+                      lineFromSpokenUnitPrice(Number(item.qty) || 1, item.unit, unitPrice),
+                      pendingIntent,
+                      unitPrice,
+                    ).finally(() => {
+                      applyingRef.current = false;
+                    });
+                  }}
+                  style={({ pressed }) => [styles.confirmBtn, pressed && { opacity: 0.85 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel="El precio era de cada uno"
+                >
+                  <Text style={styles.confirmBtnTxt}>
+                    {pendingItem.unit === 'lb'
+                      ? 'Era la libra'
+                      : pendingItem.unit === 'kg' || pendingItem.unit === 'g'
+                        ? 'Era el kilo'
+                        : pendingItem.unit === 'lt' || pendingItem.unit === 'ml'
+                          ? 'Era el litro'
+                          : pendingItem.amount != null && pendingItem.amount < 100
+                            ? `${pendingItem.amount} mil cada uno`
+                            : 'Era cada uno'}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
           {composerOpen ? (
             <View style={styles.composer}>
               <View style={styles.composerRow}>
@@ -768,7 +1074,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                   style={styles.composerInput}
                   value={draft}
                   onChangeText={setDraft}
-                  placeholder={listening ? 'Te escucho…' : 'Ej: papa 8 mil · Enter'}
+                  placeholder={listening ? 'Te escucho…' : 'Ej: papa 8 mil'}
                   placeholderTextColor={colors.muted}
                   returnKeyType="done"
                   onSubmitEditing={() => void submitDraft()}
@@ -816,36 +1122,22 @@ export function MercadoScreen({ onOpenSettings }: Props) {
             </View>
           ) : (
             <View style={styles.fabRow}>
-              <Pressable
+              <Button
+                label={uiCopy.closeTrip}
+                variant="ghost"
                 onPress={onFinish}
                 disabled={!trip?.items?.length}
-                style={({ pressed }) => [
-                  styles.closeFab,
-                  !trip?.items?.length ? styles.closeFabDisabled : null,
-                  pressed && trip?.items?.length ? { opacity: 0.92 } : null,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel="Cerrar compra"
-                accessibilityState={{ disabled: !trip?.items?.length }}
-              >
-                <Text style={styles.closeFabTxt}>Cerrar compra</Text>
-              </Pressable>
-              <Pressable
-                onPress={openComposer}
-                style={({ pressed }) => [styles.addFab, pressed && { transform: [{ scale: 0.96 }] }]}
-                accessibilityRole="button"
-                accessibilityLabel="Agregar ítem"
-              >
-                <Text style={styles.addFabTxt}>+</Text>
-              </Pressable>
+              />
+              <View style={styles.addGrow}>
+                <Button
+                  label={`+  ${uiCopy.addProduct}`}
+                  onPress={openComposer}
+                  accessibilityLabel={uiCopy.addProductA11y}
+                  style={{ alignSelf: 'stretch' }}
+                />
+              </View>
             </View>
           )}
-        </View>
-      )}
-
-      {toast && (
-        <View style={[styles.toast, { top: insets.top + 56 }]}>
-          <Text style={styles.toastTxt}>{toast}</Text>
         </View>
       )}
 
@@ -863,7 +1155,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
         onRemove={(id) => {
           void removeItem(id).then(() => {
             setEditItem(null);
-            showToast('Fuera del carrito');
+            showToast('Lo quité del carrito');
           });
         }}
       />
@@ -899,37 +1191,52 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: 'Inter_600SemiBold',
     color: colors.muted,
+    letterSpacing: 0.2,
   },
   brandTour: { borderRadius: 16, alignSelf: 'flex-start' },
-  brandLogo: { width: 72, height: 68 },
+  brandLockup: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brandMarkWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    overflow: 'hidden',
+    backgroundColor: colors.bg,
+  },
+  brandMark: { width: 36, height: 36 },
+  brandWord: { fontFamily: 'Inter_800ExtraBold', fontSize: 22, letterSpacing: -0.4 },
+  brandMerc: { color: colors.primaryDark, fontFamily: 'Inter_800ExtraBold' },
+  brandApp: { color: colors.brandSecondary, fontFamily: 'Inter_800ExtraBold' },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
     paddingHorizontal: space.lg,
     marginBottom: space.sm,
+  },
+  bentoRow: { flexDirection: 'row', gap: 10 },
+  budgetInput: {
+    color: colors.text,
+    fontFamily: 'Inter_700Bold',
+    fontSize: 20,
+    marginTop: 4,
+    padding: 0,
   },
   profileHome: {
     paddingHorizontal: space.lg,
-    marginBottom: space.md,
+    marginBottom: space.sm,
   },
   hintCard: {
-    borderColor: 'rgba(27, 122, 74, 0.35)',
+    borderColor: colors.primaryLine,
     borderWidth: 1,
   },
   trackInput: {
-    ...field(),
     marginHorizontal: space.lg,
     marginBottom: space.sm,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: colors.text,
   },
   headerBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surface,
@@ -937,7 +1244,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   headerBtnOn: {
-    backgroundColor: 'rgba(27, 122, 74, 0.12)',
+    backgroundColor: colors.primarySoft,
     borderColor: colors.primary,
   },
   hero: {
@@ -953,14 +1260,14 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   heroLabel: {
-    color: 'rgba(255,255,255,0.75)',
+    color: colors.onPrimaryMuted,
     fontSize: 12,
     fontWeight: '600',
     textTransform: 'uppercase',
     fontFamily: 'Inter_600SemiBold',
   },
   heroAmount: {
-    color: '#fff',
+    color: colors.surface,
     fontSize: 34,
     fontWeight: '800',
     letterSpacing: -1,
@@ -968,35 +1275,64 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_800ExtraBold',
   },
   heroStats: { flexDirection: 'row', gap: 28, marginTop: 14 },
-  heroStatLabel: { color: 'rgba(255,255,255,0.65)', fontSize: 11, fontWeight: '600' },
-  heroStatValue: { color: '#fff', fontWeight: '700', marginTop: 2, fontFamily: 'Inter_700Bold' },
+  budgetHit: { minHeight: 44, justifyContent: 'center', paddingRight: 8 },
+  heroStatLabel: { color: colors.onPrimaryMuted, fontSize: 11, fontWeight: '600' },
+  heroStatValue: { color: colors.surface, fontWeight: '700', marginTop: 2, fontFamily: 'Inter_700Bold' },
   heroFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    gap: 8,
     marginTop: 14,
   },
-  heroStatus: { color: 'rgba(255,255,255,0.85)', fontSize: 13 },
+  heroStatus: { color: colors.onPrimaryMuted, fontSize: 13, flex: 1, lineHeight: 18 },
   pill: {
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: colors.primarySoft,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: radius.pill,
   },
-  pillTxt: { color: '#fff', fontSize: 12, fontWeight: '600' },
+  pillTxt: { color: colors.surface, fontSize: 12, fontWeight: '600' },
   budgetBar: {
     height: 8,
     borderRadius: 4,
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    backgroundColor: colors.primarySoft,
     marginTop: 14,
     overflow: 'hidden',
   },
   budgetFill: { height: '100%', backgroundColor: colors.soft },
-  budgetOver: { backgroundColor: '#fecaca' },
+  budgetOver: { backgroundColor: colors.errorBg },
   statsBtnRow: {
     paddingHorizontal: space.lg,
     marginTop: 2,
     marginBottom: space.sm,
+  },
+  confirmCard: {
+    ...card(),
+    padding: space.md,
+    gap: 10,
+    marginBottom: 8,
+    backgroundColor: colors.surface,
+  },
+  confirmAsk: {
+    color: colors.text,
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 14,
+  },
+  confirmRow: { flexDirection: 'row', gap: 8 },
+  confirmBtn: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+  },
+  confirmBtnTxt: {
+    color: colors.surface,
+    fontFamily: 'Inter_700Bold',
+    fontSize: 14,
   },
   statsBtn: {
     alignSelf: 'flex-start',
@@ -1008,7 +1344,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_600SemiBold',
     fontSize: 13,
   },
-  chipsBlock: { paddingHorizontal: space.lg, marginBottom: space.md },
+  chipsBlock: { marginBottom: space.sm },
   chipsLabel: {
     fontSize: 12,
     color: colors.muted,
@@ -1019,7 +1355,7 @@ const styles = StyleSheet.create({
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   habitCard: {
     ...card(),
-    borderColor: 'rgba(15, 23, 42, 0.1)',
+    borderColor: colors.border,
     borderWidth: 1,
     shadowOpacity: 0.1,
     shadowRadius: 18,
@@ -1054,7 +1390,8 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_700Bold',
     fontWeight: '700',
   },
-  list: { paddingHorizontal: space.lg, gap: 10 },
+  list: { gap: 0 },
+  cartRow: { marginHorizontal: space.lg },
   card: {
     ...card(),
   },
@@ -1078,7 +1415,7 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 4,
   },
-  primaryBtnTxt: { color: '#fff', fontWeight: '700', fontFamily: 'Inter_700Bold' },
+  primaryBtnTxt: { color: colors.surface, fontWeight: '700', fontFamily: 'Inter_700Bold' },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1101,12 +1438,19 @@ const styles = StyleSheet.create({
     zIndex: 40,
     width: undefined,
   },
+  addGrow: { flex: 1 },
   fabRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-end',
+    justifyContent: 'space-between',
     gap: 10,
     maxWidth: '100%',
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
   },
   closeFab: {
     height: FAB_SIZE,
@@ -1122,7 +1466,7 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 5,
   },
-  closeFabTxt: { color: '#fff', fontFamily: 'Inter_700Bold', fontSize: 14 },
+  closeFabTxt: { color: colors.surface, fontFamily: 'Inter_700Bold', fontSize: 14 },
   closeFabDisabled: { opacity: 0.4 },
   addFab: {
     width: FAB_SIZE,
@@ -1132,14 +1476,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
-    shadowColor: '#0f172a',
+    shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.22,
     shadowRadius: 16,
     elevation: 6,
   },
   addFabTxt: {
-    color: '#fff',
+    color: colors.surface,
     fontSize: 28,
     lineHeight: 30,
     fontFamily: 'Inter_700Bold',
@@ -1161,12 +1505,12 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
   },
   composerClose: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(15,23,42,0.06)',
+    backgroundColor: colors.bg,
     flexShrink: 0,
   },
   composerCloseTxt: { fontSize: 14, color: colors.muted, fontFamily: 'Inter_600SemiBold' },
@@ -1222,13 +1566,18 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: 'Inter_600SemiBold',
   },
-  toast: {
-    position: 'absolute',
-    alignSelf: 'center',
-    backgroundColor: 'rgba(18, 36, 26, 0.92)',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: radius.pill,
+  startBudget: { alignSelf: 'stretch', width: '100%', gap: 8, marginTop: 4 },
+  startBudgetLabel: {
+    color: colors.text,
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 13,
+    textAlign: 'center',
   },
-  toastTxt: { color: '#fff', fontWeight: '600', fontSize: 13, fontFamily: 'Inter_600SemiBold' },
+  startBudgetHint: {
+    color: colors.muted,
+    fontFamily: 'Inter_400Regular',
+    fontSize: 12,
+    textAlign: 'center',
+    marginBottom: 4,
+  },
 });

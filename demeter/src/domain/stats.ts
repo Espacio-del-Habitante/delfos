@@ -1,31 +1,35 @@
 import { CATEGORIES } from './categories';
+import { isCurrentMonthBogota, monthKeyBogota, previousMonthKey } from './dates';
+import { roundCop } from './money';
+import { convertQty } from './units';
 
 export type TripLike = {
   items?: Array<{ category?: string; amount?: number | null }>;
   receipt?: { ticketTotal?: number | null } | null;
   createdAt?: string | null;
   closedAt?: string | null;
+  status?: string;
+  excludeFromStats?: boolean;
+  voided?: boolean;
 };
 
-/** Gadgets de Estadísticas — el usuario elige cuáles mostrar. */
+/** Bloques que la persona elige ver en Números. */
 export const STATS_WIDGETS = [
-  { id: 'donut', label: 'Donut categorías', blurb: 'En qué se te va la plata' },
-  { id: 'bars', label: 'Barras categorías', blurb: 'Quién gana: proteína, harinas…' },
-  { id: 'trend', label: 'Gasto mensual', blurb: 'La curva de tus mercados' },
-  { id: 'ideal', label: 'Mercado ideal', blurb: 'Tu ritmo mensual estimado' },
-  { id: 'prices', label: 'Precios que cambian', blurb: 'Si subió o bajó vs la vez pasada' },
-  { id: 'share', label: 'Card para redes', blurb: 'Presume tus top 2 categorías' },
+  { id: 'donut', label: '¿En qué gastaste?', blurb: 'Reparto de tu plata por categoría' },
+  { id: 'bars', label: 'Gasto por categoría', blurb: 'Cuánto se fue en carnes, lácteos y demás' },
+  { id: 'trend', label: 'Gasto mensual', blurb: 'Cómo cambió tu gasto mes a mes' },
+  { id: 'ideal', label: 'Tu mercado habitual', blurb: 'Lo que sueles comprar en un mes' },
+  { id: 'prices', label: 'Cambios de precio', blurb: 'Si subió o bajó respecto a la compra anterior' },
+  { id: 'share', label: 'Resumen para compartir', blurb: 'Tus dos categorías con más gasto' },
 ] as const;
 
 export type StatsWidgetId = (typeof STATS_WIDGETS)[number]['id'];
 
 export const DEFAULT_STATS_WIDGETS: StatsWidgetId[] = [
   'donut',
-  'bars',
   'trend',
   'ideal',
   'prices',
-  'share',
 ];
 
 const WIDGET_SET = new Set<string>(STATS_WIDGETS.map((w) => w.id));
@@ -42,20 +46,6 @@ export function normalizeStatsWidgets(raw: unknown): StatsWidgetId[] {
   return out.length ? out : [...DEFAULT_STATS_WIDGETS];
 }
 
-/** Paleta verde MercApp + acentos legibles en charts. */
-export const CHART_PALETTE = [
-  '#1b7a4a',
-  '#3d9b6c',
-  '#86efac',
-  '#14532d',
-  '#0f766e',
-  '#65a30d',
-  '#15803d',
-  '#4ade80',
-  '#166534',
-  '#a3e635',
-];
-
 export type ProductLike = {
   name: string;
   category: string;
@@ -65,6 +55,8 @@ export type ProductLike = {
     unit?: string;
     amount?: number | null;
     date?: string;
+    packQty?: number | null;
+    packUnit?: string | null;
   }>;
 };
 
@@ -81,11 +73,37 @@ export function tripLineTotal(trip: TripLike | null) {
   return (trip?.items || []).reduce((s, i) => s + (Number(i.amount) || 0), 0);
 }
 
+export function tripTicketTotal(trip: TripLike | null) {
+  const ticket = Number(trip?.receipt?.ticketTotal);
+  return Number.isFinite(ticket) && ticket > 0 ? ticket : null;
+}
+
+/** Gasto pagado: ticket si existe; si no, suma de líneas. El hueco no se reparte. */
+export function tripPaidTotal(trip: TripLike | null) {
+  return tripTicketTotal(trip) ?? tripLineTotal(trip);
+}
+
+export function tripReconcile(trip: TripLike | null) {
+  const cart = tripLineTotal(trip);
+  const ticket = tripTicketTotal(trip);
+  const paid = ticket ?? cart;
+  const gap = ticket == null ? 0 : ticket - cart;
+  return { cart, ticket, paid, gap };
+}
+
+export function isStatsTrip(trip: TripLike | null) {
+  if (!trip) return false;
+  if (trip.status && trip.status !== 'closed') return false;
+  if (trip.voided || trip.excludeFromStats) return false;
+  return true;
+}
+
 export function spentTotal(trips: TripLike[]) {
-  return trips.reduce((s, t) => {
-    const ticket = Number(t.receipt?.ticketTotal);
-    return s + (Number.isFinite(ticket) && ticket > 0 ? ticket : tripLineTotal(t));
-  }, 0);
+  return trips.filter(isStatsTrip).reduce((s, t) => s + tripPaidTotal(t), 0);
+}
+
+export function unreconciledTotal(trips: TripLike[]) {
+  return trips.filter(isStatsTrip).reduce((s, t) => s + Math.abs(tripReconcile(t).gap), 0);
 }
 
 export function categoryBreakdown(trip: TripLike | null): Record<string, number> {
@@ -151,17 +169,64 @@ export function sparkPoints(history: Array<{ unitPrice: number }>) {
     .join(' ');
 }
 
+function comparableUnitPrice(point: ProductLike['priceHistory'][number]) {
+  const unit = point.unit || 'und';
+  const qty = Number(point.qty) || 0;
+  const amount = point.amount != null ? Number(point.amount) : Number(point.unitPrice) * qty;
+  if (!Number.isFinite(amount) || amount <= 0 || qty <= 0) return null;
+  const packQty = Number(point.packQty);
+  const packUnit = point.packUnit || '';
+  const discrete = unit === 'und' || unit === 'paq' || unit === 'bolsa' || unit === 'cubeta' || unit === 'botella' || unit === 'lata';
+  if (discrete && packQty > 0 && packUnit) {
+    const content = qty * packQty;
+    if (packUnit === 'kg' || packUnit === 'g' || packUnit === 'lb') {
+      const kg = convertQty(content, packUnit, 'kg');
+      if (kg && kg > 0) return { unit: 'kg', price: roundCop(amount / kg) };
+    }
+    if (packUnit === 'lt' || packUnit === 'ml') {
+      const lt = convertQty(content, packUnit, 'lt');
+      if (lt && lt > 0) return { unit: 'lt', price: roundCop(amount / lt) };
+    }
+  }
+  if (unit === 'kg' || unit === 'lb' || unit === 'g') {
+    const kg = convertQty(qty, unit, 'kg');
+    if (kg && kg > 0) return { unit: 'kg', price: roundCop(amount / kg) };
+  }
+  if (unit === 'lt' || unit === 'ml') {
+    const lt = convertQty(qty, unit, 'lt');
+    if (lt && lt > 0) return { unit: 'lt', price: roundCop(amount / lt) };
+  }
+  return { unit, price: roundCop(amount / qty) };
+}
+
+export function priceChangePct(from: number, to: number) {
+  if (!Number.isFinite(from) || from === 0 || !Number.isFinite(to)) return null;
+  return Math.round(((to - from) / from) * 10000) / 100;
+}
+
 export function productsWithSparks(products: Record<string, ProductLike>, limit = 8) {
   return Object.values(products)
-    .filter((p) => (p.priceHistory || []).length >= 2)
-    .slice(0, limit)
-    .map((p) => ({
-      name: p.name,
-      category: p.category,
-      unitPrice: p.priceHistory.at(-1)?.unitPrice ?? 0,
-      delta: lastDelta(p.priceHistory),
-      history: p.priceHistory,
-    }));
+    .map((p) => {
+      const series = (p.priceHistory || [])
+        .map((h) => comparableUnitPrice(h))
+        .filter((x): x is { unit: string; price: number } => Boolean(x));
+      if (series.length < 2) return null;
+      const unit = series[series.length - 1].unit;
+      const same = series.filter((s) => s.unit === unit);
+      if (same.length < 2) return null;
+      const history = same.map((s) => ({ unitPrice: s.price }));
+      return {
+        name: p.name,
+        category: p.category,
+        unit,
+        unitPrice: same[same.length - 1].price,
+        delta: lastDelta(history),
+        deltaPct: priceChangePct(same[same.length - 2].price, same[same.length - 1].price),
+        history,
+      };
+    })
+    .filter((p): p is NonNullable<typeof p> => Boolean(p))
+    .slice(0, limit);
 }
 
 export type ShareBlurb = {
@@ -189,7 +254,7 @@ export function shareBlurb(catTotals: Record<string, number>): ShareBlurb | null
 }
 
 function tripMonthKey(trip: TripLike) {
-  return monthKey(trip.closedAt || trip.createdAt || undefined);
+  return monthKeyBogota(trip.closedAt || trip.createdAt || undefined);
 }
 
 /** Gasto por mes (últimos `limit` meses con datos), orden cronológico. */
@@ -204,16 +269,16 @@ export function monthlySpendSeries(trips: TripLike[], limit = 6) {
   const sliced = keys.slice(-limit);
   return sliced.map((key) => {
     const [y, m] = key.split('-').map(Number);
-    const label = new Date(y, m, 1).toLocaleDateString('es-CO', { month: 'short' });
+    const label = new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString('es-CO', {
+      month: 'short',
+      timeZone: 'America/Bogota',
+    });
     return { key, label: label.replace('.', ''), value: map.get(key) || 0 };
   });
 }
 
 function monthKey(iso?: string) {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  return `${d.getFullYear()}-${d.getMonth()}`;
+  return monthKeyBogota(iso);
 }
 
 function modeQtyUnit(hist: ProductLike['priceHistory']) {
@@ -259,7 +324,7 @@ function roundQty(q: number, unit: string) {
 export function idealMonthlyMarket(
   products: Record<string, ProductLike>,
   limit = 12,
-): { items: IdealLine[]; total: number; monthsSampled: number; productCount: number } {
+): { items: IdealLine[]; total: number; monthsSampled: number; productCount: number; ready: boolean } {
   const rows: IdealLine[] = [];
   const allMonths = new Set<string>();
 
@@ -291,12 +356,57 @@ export function idealMonthlyMarket(
   }
 
   rows.sort((a, b) => b.amount - a.amount);
+  const monthsSampled = allMonths.size;
+  if (monthsSampled < 3) {
+    return { items: [], total: 0, monthsSampled, productCount: 0, ready: false };
+  }
   const items = rows.slice(0, limit);
   const total = items.reduce((s, i) => s + i.amount, 0);
   return {
     items,
     total,
-    monthsSampled: Math.max(allMonths.size, 1),
+    monthsSampled,
     productCount: rows.length,
+    ready: true,
+  };
+}
+
+export function monthlySpendSummary(
+  trips: TripLike[],
+  monthlyBudget: number,
+  monthKeyValue: string,
+  now: Date = new Date(),
+) {
+  const rows = trips.filter((t) => isStatsTrip(t) && tripMonthKey(t) === monthKeyValue);
+  const paid = rows.reduce((s, t) => s + tripPaidTotal(t), 0);
+  const cart = rows.reduce((s, t) => s + tripLineTotal(t), 0);
+  const gap = rows.reduce((s, t) => s + Math.abs(tripReconcile(t).gap), 0);
+  const budget = Number(monthlyBudget) || 0;
+  return {
+    monthKey: monthKeyValue,
+    purchases: rows.length,
+    paid,
+    cart,
+    gap,
+    budget,
+    available: budget - paid,
+    incomplete: isCurrentMonthBogota(monthKeyValue, now),
+  };
+}
+
+export function monthOverMonth(trips: TripLike[], monthKeyValue: string, now: Date = new Date()) {
+  const current = monthlySpendSummary(trips, 0, monthKeyValue, now);
+  const prevKey = previousMonthKey(monthKeyValue);
+  if (!prevKey) return null;
+  const prev = monthlySpendSummary(trips, 0, prevKey, now);
+  if (!prev.purchases && !current.purchases) return null;
+  const diff = current.paid - prev.paid;
+  const pct = prev.paid ? Math.round((diff / prev.paid) * 10000) / 100 : null;
+  return {
+    current,
+    previous: prev,
+    diff,
+    pct,
+    comparable: !current.incomplete && !prev.incomplete,
   };
 }

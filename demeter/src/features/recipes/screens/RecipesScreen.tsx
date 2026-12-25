@@ -11,7 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { colors, radius, space, type, card } from '../../../shared/theme';
-import { contentBottomPad } from '../../../shared/BottomNav';
+import { navPillTop } from '../../../shared/BottomNav';
 import {
   getActiveTrip,
   getAiSettings,
@@ -24,7 +24,7 @@ import { shopProfileMeta } from '../../../domain/shopProfiles';
 import { formatCop } from '../../../shared/format';
 import { aiReady } from '../../../services/aiComplete';
 import { friendlyError } from '../../../shared/appError';
-import { AppToast } from '../../../shared/AppToast';
+import { showAlert } from '../../../shared/alerts';
 import { InfoModal } from '../../../shared/InfoModal';
 import { RecipeDetailSheet } from '../components/RecipeDetailSheet';
 
@@ -34,8 +34,6 @@ export function RecipesScreen() {
   const [busy, setBusy] = useState(false);
   const [recipes, setRecipes] = useState<RecipeIdea[]>([]);
   const [source, setSource] = useState<'ai' | 'local' | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const [toastTone, setToastTone] = useState<'info' | 'warn' | 'error'>('info');
   const [info, setInfo] = useState<{ title: string; body: string } | null>(null);
   const [selected, setSelected] = useState<RecipeIdea | null>(null);
 
@@ -47,8 +45,7 @@ export function RecipesScreen() {
   const meta = shopProfileMeta(profile);
 
   const showToast = useCallback((msg: string, tone: 'info' | 'warn' | 'error' = 'info') => {
-    setToastTone(tone);
-    setToast(msg);
+    showAlert(msg, tone);
   }, []);
 
   const run = useCallback(async () => {
@@ -58,13 +55,13 @@ export function RecipesScreen() {
       setRecipes(res.recipes);
       setSource(res.source);
       if (res.notice) showToast(res.notice, res.noticeTone || 'warn');
-      else if (res.recipes.length) showToast('Listo · toca una card y cocina la idea', 'info');
+      else if (res.recipes.length) showToast('Listo. Toca una receta para ver cómo se hace.', 'info');
     } catch (e) {
       const msg = friendlyError(e, 'No salieron recetas esta vez');
       showToast(msg, 'error');
       setInfo({
         title: 'Las recetas se tomaron el día',
-        body: `${msg}\n\nRevisa la red o la IA en Ajustes. Mientras, sigue sumando al carrito — luego lo intentamos otra vez.`,
+        body: `${msg}\n\nRevisa la conexión o la configuración de ayuda automática en Ajustes. Mientras tanto puedes seguir agregando productos al carrito.`,
       });
     } finally {
       setBusy(false);
@@ -72,18 +69,18 @@ export function RecipesScreen() {
   }, [profile, tick, showToast]);
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top + 8 }]}>
+    <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: navPillTop(insets.bottom) }]}>
       <StatusBar style="dark" />
       <Text style={styles.title}>Recetas</Text>
       <Text style={styles.lead}>
-        Ideas para cocinar con lo que vas metiendo al carrito. Toca una card y te
+        Ideas para cocinar con lo que llevas en el carrito. Toca una receta y te
         contamos el paso a paso.
       </Text>
 
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: space.lg,
-          paddingBottom: contentBottomPad(insets.bottom, 24),
+          paddingBottom: 16,
           gap: 12,
         }}
         showsVerticalScrollIndicator={false}
@@ -92,16 +89,15 @@ export function RecipesScreen() {
           <Text style={styles.cardLabel}>Perfil · {meta.chip}</Text>
           <Text style={styles.muted}>
             {items.length
-              ? `${items.length} cosa${items.length === 1 ? '' : 's'} en el carrito · ${formatCop(tripTotal(trip))}`
+              ? `${items.length} producto${items.length === 1 ? '' : 's'} en el carrito · ${formatCop(tripTotal(trip))}`
               : 'Carrito vacío · suma en Mercado y vuelve a cocinar ideas.'}
           </Text>
           {!aiReady(getAiSettings()) ? (
             <Text style={styles.hint}>
-              Sin IA aún: usamos ideas caseras. En Ajustes puedes encender Gemini u Ollama
-              para sorprenderte más.
+              Sin ayuda automática: usamos ideas caseras. En Ajustes puedes activar Gemini u Ollama.
             </Text>
           ) : (
-            <Text style={styles.hint}>IA lista · pide propuestas cuando quieras.</Text>
+            <Text style={styles.hint}>La ayuda automática está lista. Pide ideas cuando quieras.</Text>
           )}
           <Pressable
             disabled={busy || !items.length}
@@ -115,7 +111,7 @@ export function RecipesScreen() {
             accessibilityLabel="Proponer recetas"
           >
             {busy ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={colors.surface} />
             ) : (
               <Text style={styles.btnTxt}>¿Qué cocino?</Text>
             )}
@@ -124,8 +120,8 @@ export function RecipesScreen() {
 
         {source ? (
           <Text style={styles.source}>
-            {source === 'ai' ? 'Con ayuda de la IA' : 'Ideas caseras del carrito'}
-            {recipes.some((r) => r.imageUrl) ? ' · con fotito' : ''}
+            {source === 'ai' ? 'Con ayuda automática' : 'Ideas caseras del carrito'}
+            {recipes.some((r) => r.imageUrl) ? ' · con foto' : ''}
           </Text>
         ) : null}
 
@@ -180,11 +176,6 @@ export function RecipesScreen() {
         body={info?.body || ''}
         onClose={() => setInfo(null)}
       />
-      <AppToast
-        message={toast}
-        tone={toastTone}
-        onHide={() => setToast(null)}
-      />
     </View>
   );
 }
@@ -214,7 +205,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
   },
-  btnTxt: { color: '#fff', fontFamily: 'Inter_700Bold', fontSize: 15 },
+  btnTxt: { color: colors.surface, fontFamily: 'Inter_700Bold', fontSize: 15 },
   source: { ...type.label, fontSize: 12 },
   recipe: { ...card(), padding: space.md, gap: 8 },
   recipeTop: { flexDirection: 'row', gap: 12, alignItems: 'center' },
@@ -223,13 +214,13 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 16,
-    backgroundColor: 'rgba(27, 122, 74, 0.1)',
+    backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   recipeTitle: { fontFamily: 'Inter_700Bold', fontSize: 16, color: colors.text },
   recipeMeta: { fontFamily: 'Inter_600SemiBold', fontSize: 13, color: colors.primary },
-  missing: { color: '#b45309', fontFamily: 'Inter_600SemiBold', fontSize: 12 },
+  missing: { color: colors.errorText, fontFamily: 'Inter_600SemiBold', fontSize: 12 },
   tapHint: {
     fontFamily: 'Inter_600SemiBold',
     fontSize: 12,

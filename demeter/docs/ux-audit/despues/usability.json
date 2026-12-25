@@ -1,0 +1,129 @@
+{
+  "results": [
+    {
+      "id": 1,
+      "name": "Registrar un mercado sin instrucciones",
+      "interactions": 1,
+      "ms": 1263,
+      "ok": true,
+      "confusion": []
+    },
+    {
+      "id": 2,
+      "name": "Agregar diez productos consecutivos",
+      "interactions": 30,
+      "ms": 6515,
+      "ok": true,
+      "missing": [],
+      "confusion": []
+    },
+    {
+      "id": 3,
+      "name": "Registrar productos vendidos por peso",
+      "interactions": 3,
+      "ms": 1000,
+      "ok": true,
+      "confusion": []
+    },
+    {
+      "id": 4,
+      "name": "Corregir una cantidad equivocada",
+      "interactions": 4,
+      "ms": 1828,
+      "ok": true,
+      "confusion": []
+    },
+    {
+      "id": 5,
+      "name": "Identificar cuánto dinero queda disponible",
+      "interactions": 0,
+      "ms": 408,
+      "ok": true,
+      "confusion": [],
+      "line": "Te quedan $93.024"
+    },
+    {
+      "id": 6,
+      "name": "Superar el presupuesto",
+      "interactions": 2,
+      "ms": 918,
+      "ok": true,
+      "confusion": [],
+      "line": "Te pasaste $96.976"
+    },
+    {
+      "id": "near",
+      "name": "Presupuesto próximo a agotarse",
+      "interactions": 2,
+      "ms": 0,
+      "ok": true,
+      "line": "Te queda poco: $5.000"
+    },
+    {
+      "id": 7,
+      "name": "Eliminar un producto",
+      "interactions": 3,
+      "ms": 1467,
+      "ok": true,
+      "confusion": [],
+      "note": "Confirmación aceptada por la simulación. No hubo personas usuarias."
+    },
+    {
+      "id": "error-frase",
+      "name": "Frase que no es un producto",
+      "interactions": 2,
+      "ms": 0,
+      "ok": true,
+      "confusion": []
+    },
+    {
+      "id": 8,
+      "name": "Finalizar una compra",
+      "interactions": 2,
+      "ms": 1854,
+      "ok": true,
+      "confusion": [],
+      "jargon": []
+    },
+    {
+      "id": 9,
+      "name": "Consultar una compra anterior",
+      "interactions": 2,
+      "ms": 1532,
+      "ok": true,
+      "confusion": []
+    },
+    {
+      "id": 10,
+      "name": "Interpretar las estadísticas mensuales",
+      "interactions": 1,
+      "ms": 1539,
+      "ok": true,
+      "confusion": [],
+      "jargonLeft": []
+    },
+    {
+      "id": 11,
+      "name": "Repetir un producto adquirido anteriormente",
+      "interactions": 2,
+      "ms": 1526,
+      "ok": true,
+      "confusion": []
+    },
+    {
+      "id": "offline",
+      "name": "Registrar sin conexión",
+      "interactions": 3,
+      "ms": 0,
+      "ok": true,
+      "confusion": []
+    }
+  ],
+  "jargonByScreen": {
+    "Mercado": [],
+    "Historial": [],
+    "Números": [],
+    "Ajustes": [],
+    "Recetas": []
+  }
+}

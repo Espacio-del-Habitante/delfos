@@ -6,6 +6,7 @@ import {
   type Trip,
 } from './store';
 import { featureEnabled } from '../shared/featureFlags';
+import { bogotaDateOnly } from '../domain/dates';
 
 /**
  * Sync a closed trip as one Delfos expense.
@@ -19,7 +20,7 @@ export async function syncTripToDelfos(trip: Trip, settings: AppSettings) {
   const base = String(settings.delfosApiBase || '').replace(/\/$/, '');
   if (!base) throw new Error('Pon la URL de Delfos en Ajustes');
   if (trip.status !== 'closed') throw new Error('Solo mandamos mercados ya cerrados');
-  if (!(trip.items?.length > 0)) throw new Error('Ese mercado no tiene ítems');
+  if (!(trip.items?.length > 0)) throw new Error('Ese mercado no tiene productos');
 
   const ticket = trip.receipt?.ticketTotal;
   const total =
@@ -35,7 +36,7 @@ export async function syncTripToDelfos(trip: Trip, settings: AppSettings) {
     category: 'Mercado',
     payment_method: 'other',
     account_id: settings.delfosAccountId || null,
-    date: (trip.closedAt || trip.createdAt || new Date().toISOString()).slice(0, 10),
+    date: bogotaDateOnly(trip.closedAt || trip.createdAt || new Date()) || new Date().toISOString().slice(0, 10),
   };
 
   const res = await fetch(`${base}/api/expenses`, {

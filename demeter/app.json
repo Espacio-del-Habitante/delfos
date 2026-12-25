@@ -20,7 +20,7 @@
       "package": "app.delfos.demeter",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#1b7a4a",
+        "backgroundColor": "#1C754C",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

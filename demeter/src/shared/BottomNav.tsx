@@ -1,17 +1,18 @@
-import { View, Pressable, Image, StyleSheet, Platform } from 'react-native';
+import { View, Pressable, Image, Text, StyleSheet, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TourTarget } from '@wrack/react-native-tour-guide';
-import { colors } from './theme';
+import { colors, radius, shadow } from './theme';
+import { uiCopy } from './uiCopy';
 
 export type BottomNavId = 'mercado' | 'recetas' | 'historial' | 'stats' | 'ajustes';
 
 /** Padding bajo la píldora respecto al home indicator (mínimo visual). */
-export const NAV_EDGE_PAD = 16;
-/** Altura de la píldora (padding 6 + ítem 40 + padding 6). */
-export const NAV_PILL_HEIGHT = 52;
-/** Gap entre píldora y FABs / composer. */
-export const BOTTOM_NAV_GAP = 14;
-export const FAB_SIZE = 56;
+export const NAV_EDGE_PAD = 12;
+/** Altura de la píldora con icono y etiqueta. */
+export const NAV_PILL_HEIGHT = 64;
+/** Gap entre píldora y acciones / composer. */
+export const BOTTOM_NAV_GAP = 10;
+export const FAB_SIZE = 52;
 
 /** @deprecated usar navDockBottom / floatingDockBottom con safe-area */
 export const BOTTOM_NAV_CLEARANCE = NAV_EDGE_PAD + NAV_PILL_HEIGHT;
@@ -38,20 +39,11 @@ export function contentBottomPad(safeBottom: number, extra = FAB_SIZE + 16) {
 
 type Tab = { id: BottomNavId; label: string; uri: string };
 
-function svgUri(paths: string) {
+function svgUri(paths: string, stroke: string) {
   return (
     'data:image/svg+xml,' +
     encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`,
-    )
-  );
-}
-
-function svgUriActive(paths: string) {
-  return (
-    'data:image/svg+xml,' +
-    encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#1b7a4a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`,
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`,
     )
   );
 }
@@ -69,11 +61,11 @@ const PATHS = {
 };
 
 const TABS: Tab[] = [
-  { id: 'mercado', label: 'Mercado', uri: PATHS.mercado },
-  { id: 'recetas', label: 'Recetas', uri: PATHS.recetas },
-  { id: 'historial', label: 'Historial', uri: PATHS.historial },
-  { id: 'stats', label: 'Stats', uri: PATHS.stats },
-  { id: 'ajustes', label: 'Ajustes', uri: PATHS.ajustes },
+  { id: 'mercado', label: uiCopy.nav.mercado, uri: PATHS.mercado },
+  { id: 'recetas', label: uiCopy.nav.recetas, uri: PATHS.recetas },
+  { id: 'historial', label: uiCopy.nav.historial, uri: PATHS.historial },
+  { id: 'stats', label: uiCopy.nav.stats, uri: PATHS.stats },
+  { id: 'ajustes', label: uiCopy.nav.ajustes, uri: PATHS.ajustes },
 ];
 
 type Props = {
@@ -82,8 +74,7 @@ type Props = {
 };
 
 /**
- * Píldora flotante icon-only, como Delfos `.bottom-nav`.
- * Respeta safe-area inferior.
+ * Barra inferior redondeada, con icono, etiqueta e indicador suave.
  */
 export function BottomNav({ active, onChange }: Props) {
   const insets = useSafeAreaInsets();
@@ -97,7 +88,7 @@ export function BottomNav({ active, onChange }: Props) {
         {TABS.map((t) => {
           const on = active === t.id;
           return (
-            <TourTarget key={t.id} id={`tour-nav-${t.id}`} style={styles.item}>
+            <TourTarget key={t.id} id={`tour-nav-${t.id}`} style={styles.slot}>
               <Pressable
                 onPress={() => onChange(t.id)}
                 style={({ pressed }) => [
@@ -110,11 +101,14 @@ export function BottomNav({ active, onChange }: Props) {
                 accessibilityLabel={t.label}
               >
                 <Image
-                  source={{ uri: on ? svgUriActive(t.uri) : svgUri(t.uri) }}
+                  source={{ uri: svgUri(t.uri, on ? colors.primary : colors.muted) }}
                   style={styles.icon}
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
                 />
+                <Text style={[styles.label, on && styles.labelOn]} numberOfLines={1}>
+                  {t.label}
+                </Text>
               </Pressable>
             </TourTarget>
           );
@@ -124,46 +118,53 @@ export function BottomNav({ active, onChange }: Props) {
   );
 }
 
+/** Nombre del design system. La barra inferior sigue siendo BottomNav en el shell. */
+export const BottomNavigation = BottomNav;
+
 const styles = StyleSheet.create({
   wrap: {
     position: 'absolute',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
+    left: 8,
+    right: 8,
+    alignItems: 'stretch',
     zIndex: 100,
   },
   pill: {
     flexDirection: 'row',
-    gap: 4,
-    padding: 6,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.82)',
+    paddingHorizontal: 6,
+    paddingVertical: 6,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.7)',
+    borderColor: colors.border,
     ...(Platform.OS === 'web'
       ? ({
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
         } as object)
       : null),
-    shadowColor: '#0f172a',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.16,
-    shadowRadius: 16,
-    elevation: 12,
+    ...shadow.soft,
   },
+  slot: { flex: 1, minWidth: 0 },
   item: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    minHeight: 52,
+    borderRadius: radius.lg,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 2,
+    paddingHorizontal: 2,
   },
   itemOn: {
-    backgroundColor: 'rgba(27, 122, 74, 0.12)',
+    backgroundColor: colors.primarySoft,
   },
   itemPressed: {
-    transform: [{ scale: 0.92 }],
+    transform: [{ scale: 0.96 }],
   },
   icon: { width: 20, height: 20 },
+  label: {
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 8,
+    color: colors.muted,
+  },
+  labelOn: { color: colors.primaryDark },
 });

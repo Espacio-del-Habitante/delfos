@@ -14,7 +14,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { colors, radius, space, field, type, card } from '../../../shared/theme';
-import { contentBottomPad } from '../../../shared/BottomNav';
+import { showAlert } from '../../../shared/alerts';
+import { navPillTop } from '../../../shared/BottomNav';
 import {
   AI_PROVIDERS,
   effectiveProvider,
@@ -44,7 +45,7 @@ import {
   restoreBackupFromText,
   shareOrDownloadBackup,
 } from '../../../services/backup';
-import { ProfilePicker } from '../../mercado/components/ProfilePicker';
+import { ProfilePicker } from '../../../shared/ProfilePicker';
 import type { ShopProfileId } from '../../../domain/shopProfiles';
 import { friendlyError } from '../../../shared/appError';
 
@@ -58,6 +59,7 @@ type Props = {
 export function SettingsScreen({ onBack, onReplayTour }: Props) {
   const insets = useSafeAreaInsets();
   const [budget, setBudget] = useState(String(getState().settings.budgetDefault || 200000));
+  const [monthlyBudget, setMonthlyBudget] = useState(String(getState().settings.monthlyBudget || ''));
   const [delfosUrl, setDelfosUrl] = useState(getState().settings.delfosApiBase || '');
   const [syncing, setSyncing] = useState(false);
   const [syncMsg, setSyncMsg] = useState<string | null>(null);
@@ -70,7 +72,6 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testMsg, setTestMsg] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
   const [customCats, setCustomCats] = useState(getCustomCategories());
   const [newCatLabel, setNewCatLabel] = useState('');
   const [newCatEmoji, setNewCatEmoji] = useState('🧺');
@@ -95,8 +96,7 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
   }, []);
 
   const showToast = useCallback((msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 2200);
+    showAlert(msg);
   }, []);
 
   const refreshModels = useCallback(async (cfg: AiSettings) => {
@@ -135,8 +135,10 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
     setSaving(true);
     try {
       const budgetN = Number(String(budget).replace(/\D/g, '')) || 200000;
+      const monthlyN = Number(String(monthlyBudget).replace(/\D/g, '')) || 0;
       await updateSettings({
         budgetDefault: budgetN,
+        monthlyBudget: monthlyN,
         delfosApiBase: delfosUrl.trim(),
       });
       await updateAiSettings(ai);
@@ -154,7 +156,7 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
       setTestMsg(
         res.ok
           ? `OK · ${res.detail || res.provider}`
-          : `No conectó · ${friendlyError(res.error, 'Revisa URL o API key')}`,
+          : `No se pudo conectar. ${friendlyError(res.error, 'Revisa la dirección o la clave de acceso.')}`,
       );
     } finally {
       setTesting(false);
@@ -188,7 +190,7 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
   const meta = providerMeta(eff);
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top + 8 }]}>
+    <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: navPillTop(insets.bottom) }]}>
       <StatusBar style="dark" />
       <View style={styles.topBar}>
         {onBack ? (
@@ -209,40 +211,52 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
       </View>
 
       <ScrollView
-        contentContainerStyle={[styles.body, { paddingBottom: contentBottomPad(insets.bottom, 32) }]}
+        contentContainerStyle={[styles.body, { paddingBottom: 16 }]}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.section}>Tour</Text>
+        <Text style={styles.section}>Recorrido</Text>
         <View style={styles.card}>
           <Text style={styles.hint}>
-            Un paseo corto por MercApp: carrito, recetas, historial y gadgets.
+            Un recorrido corto por MercApp: carrito, recetas, historial y estadísticas.
           </Text>
           <Pressable
             onPress={() => onReplayTour?.()}
             style={({ pressed }) => [styles.tourBtn, pressed && styles.tourBtnPressed]}
-            accessibilityLabel="Ver tour de MercApp otra vez"
+            accessibilityLabel="Ver el recorrido de MercApp otra vez"
           >
-            <Text style={styles.tourBtnTxt}>Ver el tour otra vez</Text>
+            <Text style={styles.tourBtnTxt}>Ver el recorrido otra vez</Text>
           </Pressable>
         </View>
 
         <Text style={styles.section}>Mercado</Text>
         <View style={styles.card}>
-          <Text style={styles.label}>Presupuesto por defecto (COP)</Text>
+          <Text style={styles.label}>Presupuesto sugerido</Text>
           <TextInput
             style={styles.input}
-            value={budget}
+            value={budget ? Number(budget).toLocaleString('es-CO') : ''}
             onChangeText={(t) => setBudget(t.replace(/[^\d]/g, ''))}
             keyboardType="number-pad"
-            placeholder="200000"
+            placeholder="200.000"
             placeholderTextColor={colors.muted}
           />
           <Text style={styles.hintSmall}>
-            Los mercados viven en tu teléfono. El OCR de factura es opcional y aparte.
+            Se propone al empezar. En cada mercado puedes cambiarlo. El del mes va aparte.
+          </Text>
+          <Text style={[styles.label, { marginTop: 14 }]}>Presupuesto del mes</Text>
+          <TextInput
+            style={styles.input}
+            value={monthlyBudget ? Number(monthlyBudget).toLocaleString('es-CO') : ''}
+            onChangeText={(t) => setMonthlyBudget(t.replace(/[^\d]/g, ''))}
+            keyboardType="number-pad"
+            placeholder="150.000"
+            placeholderTextColor={colors.muted}
+          />
+          <Text style={styles.hintSmall}>
+            Tus compras quedan en este teléfono. La foto de la factura es opcional.
           </Text>
           {featureEnabled('delfosSync') ? (
             <>
-              <Text style={[styles.label, { marginTop: 14 }]}>URL de Delfos (sync)</Text>
+              <Text style={[styles.label, { marginTop: 14 }]}>Dirección de Delfos</Text>
               <TextInput
                 style={styles.input}
                 value={delfosUrl}
@@ -280,18 +294,18 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
         <Text style={styles.section}>Perfil de mercado</Text>
         <View style={styles.card}>
           <Text style={styles.hintSmall}>
-            Marca el mood del mercado: tips y recetas se alinean. También lo cambias en el home.
+            Elige el tipo de compra. Las sugerencias y las recetas se adaptan. También lo cambias en Mercado.
           </Text>
           <ProfilePicker
             value={shopProfile}
             onChange={(id: ShopProfileId) => {
               setShopProfileState(id);
-              void setShopProfile(id).then(() => showToast('Mood guardado'));
+              void setShopProfile(id).then(() => showToast('Tipo de compra guardado'));
             }}
           />
         </View>
 
-        <Text style={styles.section}>Backup</Text>
+        <Text style={styles.section}>Copia de seguridad</Text>
         <View style={styles.card}>
           <Text style={styles.hintSmall}>
             Saca una copia de seguridad (mercados, productos, ajustes, perfil). Luego la
@@ -311,7 +325,7 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
                       : `Listo para compartir · ${res.name}`,
                   );
                 } catch (e: unknown) {
-                  setBackupMsg(friendlyError(e, 'No pudimos exportar el backup'));
+                  setBackupMsg(friendlyError(e, 'No pudimos sacar la copia de seguridad'));
                 } finally {
                   setBackupBusy(false);
                 }
@@ -319,12 +333,12 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
             }}
             style={({ pressed }) => [styles.syncBtn, pressed && { opacity: 0.9 }]}
             accessibilityRole="button"
-            accessibilityLabel="Exportar backup"
+            accessibilityLabel="Sacar copia de seguridad"
           >
             {backupBusy ? (
               <ActivityIndicator color={colors.primary} />
             ) : (
-              <Text style={styles.syncBtnTxt}>Sacar backup</Text>
+              <Text style={styles.syncBtnTxt}>Sacar copia de seguridad</Text>
             )}
           </Pressable>
 
@@ -337,11 +351,15 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
                   setBackupMsg(null);
                   try {
                     const text = await pickBackupFileWeb();
+                    const ok =
+                      typeof window === 'undefined' ||
+                      window.confirm('Esto reemplaza tus compras y ajustes. ¿Recuperar la copia?');
+                    if (!ok) return;
                     await restoreBackupFromText(text);
-                    setBackupMsg('Backup restaurado · bienvenido de vuelta');
+                    setBackupMsg('Copia recuperada. Tus datos volvieron a este teléfono.');
                     showToast('Datos recuperados');
                   } catch (e: unknown) {
-                    setBackupMsg(friendlyError(e, 'No pudimos importar ese archivo'));
+                    setBackupMsg(friendlyError(e, 'No pudimos recuperar ese archivo'));
                   } finally {
                     setBackupBusy(false);
                   }
@@ -353,19 +371,19 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
                 pressed && { opacity: 0.9 },
               ]}
               accessibilityRole="button"
-              accessibilityLabel="Importar backup desde archivo"
+              accessibilityLabel="Recuperar copia desde un archivo"
             >
-              <Text style={styles.syncBtnTxt}>Traer desde archivo</Text>
+              <Text style={styles.syncBtnTxt}>Recuperar desde un archivo</Text>
             </Pressable>
           ) : null}
 
-          <Text style={[styles.label, { marginTop: 14 }]}>Pegar JSON de backup</Text>
+          <Text style={[styles.label, { marginTop: 14 }]}>Pegar copia de seguridad</Text>
           <TextInput
             style={[styles.input, styles.backupInput]}
             value={backupPaste}
             onChangeText={setBackupPaste}
             multiline
-            placeholder='{"version":1,"app":"mercapp",...}'
+            placeholder="Pega aquí el texto de la copia"
             placeholderTextColor={colors.muted}
             autoCapitalize="none"
             autoCorrect={false}
@@ -379,21 +397,24 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
                 try {
                   await restoreBackupFromText(backupPaste);
                   setBackupPaste('');
-                  setBackupMsg('Backup restaurado · bienvenido de vuelta');
+                  setBackupMsg('Copia recuperada. Tus datos volvieron a este teléfono.');
                   showToast('Datos recuperados');
                 } catch (e: unknown) {
-                  setBackupMsg(friendlyError(e, 'Ese JSON no se dejó restaurar'));
+                  setBackupMsg(friendlyError(e, 'Esa copia no se pudo recuperar. Revisa que el texto esté completo.'));
                 } finally {
                   setBackupBusy(false);
                 }
               };
               if (Platform.OS === 'web') {
-                void go();
+                const ok =
+                  typeof window === 'undefined' ||
+                  window.confirm('Esto reemplaza tus compras y ajustes. ¿Recuperar la copia?');
+                if (ok) void go();
                 return;
               }
               Alert.alert(
-                'Restaurar backup',
-                'Esto reemplaza mercados y ajustes de este teléfono. ¿Seguro?',
+                'Recuperar copia',
+                'Esto reemplaza las compras y ajustes de este teléfono. ¿Seguro?',
                 [
                   { text: 'Mejor no', style: 'cancel' },
                   { text: 'Sí, restaurar', style: 'destructive', onPress: () => void go() },
@@ -407,9 +428,9 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
               pressed && { opacity: 0.9 },
             ]}
             accessibilityRole="button"
-            accessibilityLabel="Restaurar backup pegado"
+            accessibilityLabel="Recuperar copia pegada"
           >
-            <Text style={styles.syncBtnTxt}>Restaurar desde texto</Text>
+            <Text style={styles.syncBtnTxt}>Recuperar desde el texto</Text>
           </Pressable>
           {backupMsg ? <Text style={styles.hintSmall}>{backupMsg}</Text> : null}
         </View>
@@ -417,7 +438,7 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
         <Text style={styles.section}>Categorías propias</Text>
         <View style={styles.card}>
           <Text style={styles.hintSmall}>
-            Como en Delfos: créalas aquí y elígelas al editar un producto.
+            Créalas aquí y elígelas cuando edites un producto.
           </Text>
           <View style={styles.emojiRow}>
             {CAT_EMOJIS.map((e) => (
@@ -445,7 +466,7 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
                   setNewCatLabel('');
                   showToast('Categoría lista');
                 } catch (e: any) {
-                  showToast(e?.message || 'No pudimos crear esa categoría');
+                  showToast(friendlyError(e, 'No pudimos crear esa categoría'));
                 }
               })();
             }}
@@ -471,23 +492,23 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
           )}
         </View>
 
-        <Text style={styles.section}>IA</Text>
+        <Text style={styles.section}>Ayuda automática</Text>
         <Text style={styles.hint}>
-          Como en Delfos: Ollama en casa o nube (Gemini / OpenRouter). En MercApp la key se queda
-          en este dispositivo.
+          Puedes usar Ollama en tu casa o un servicio en internet, como Gemini. La clave se queda
+          en este teléfono.
         </Text>
 
         <View style={styles.card}>
           <View style={styles.rowBetween}>
             <View style={{ flex: 1, paddingRight: 12 }}>
-              <Text style={styles.label}>Permitir nube</Text>
-              <Text style={styles.hintSmall}>Si está apagado, siempre usamos Ollama local</Text>
+              <Text style={styles.label}>Permitir servicio en internet</Text>
+              <Text style={styles.hintSmall}>Si está apagado, siempre usamos Ollama en este equipo</Text>
             </View>
             <Switch
               value={ai.cloud_enabled}
               onValueChange={(v) => patchAi({ cloud_enabled: v })}
-              trackColor={{ true: colors.soft, false: '#d1d5db' }}
-              thumbColor={ai.cloud_enabled ? colors.primary : '#f4f4f5'}
+              trackColor={{ true: colors.soft, false: colors.border }}
+              thumbColor={ai.cloud_enabled ? colors.primary : colors.bg}
             />
           </View>
         </View>
@@ -534,7 +555,7 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
             placeholder={meta.suggested_vision_model}
             placeholderTextColor={colors.muted}
           />
-          <Text style={[styles.label, { marginTop: 14 }]}>Base URL</Text>
+          <Text style={[styles.label, { marginTop: 14 }]}>Dirección del servicio</Text>
           <TextInput
             style={styles.input}
             value={ai.base_url}
@@ -546,7 +567,7 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
           />
           {meta.needs_key && (
             <>
-              <Text style={[styles.label, { marginTop: 14 }]}>API key</Text>
+              <Text style={[styles.label, { marginTop: 14 }]}>Clave de acceso</Text>
               <TextInput
                 style={styles.input}
                 value={ai.api_key}
@@ -554,11 +575,11 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
                 autoCapitalize="none"
                 autoCorrect={false}
                 secureTextEntry
-                placeholder={ai.api_key ? maskKey(ai.api_key) : 'pega tu key aquí'}
+                placeholder={ai.api_key ? maskKey(ai.api_key) : 'pega tu clave aquí'}
                 placeholderTextColor={colors.muted}
               />
               <Text style={styles.hintSmall}>
-                Se guarda en el Keystore/Keychain del teléfono · no va en el backup JSON.
+                Se guarda de forma protegida en el teléfono y no queda en la copia de seguridad.
               </Text>
             </>
           )}
@@ -572,7 +593,14 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
             </Pressable>
           </View>
           {modelError ? <Text style={styles.warn}>{modelError}</Text> : null}
-          <Text style={styles.hintSmall}>Fuente: {modelSource || '—'}</Text>
+          <Text style={styles.hintSmall}>
+            Origen:{' '}
+            {modelSource === 'fallback'
+              ? 'lista de respaldo'
+              : modelSource === 'suggested'
+                ? 'modelo sugerido'
+                : modelSource || 'sin consultar'}
+          </Text>
           {loadingModels ? (
             <ActivityIndicator color={colors.primary} style={{ marginTop: 10 }} />
           ) : (
@@ -611,11 +639,6 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
         {testMsg ? <Text style={styles.testMsg}>{testMsg}</Text> : null}
       </ScrollView>
 
-      {toast && (
-        <View style={[styles.toast, { top: insets.top + 56 }]}>
-          <Text style={styles.toastTxt}>{toast}</Text>
-        </View>
-      )}
     </View>
   );
 }
@@ -630,9 +653,9 @@ const styles = StyleSheet.create({
     marginBottom: space.sm,
   },
   backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'transparent',
@@ -671,7 +694,7 @@ const styles = StyleSheet.create({
   },
   emojiChipOn: {
     borderColor: colors.primary,
-    backgroundColor: 'rgba(27,122,74,0.12)',
+    backgroundColor: colors.primarySoft,
   },
   catRow: {
     flexDirection: 'row',
@@ -701,7 +724,7 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.97 }],
     backgroundColor: colors.primaryDark,
   },
-  tourBtnTxt: { color: '#fff', fontFamily: 'Inter_700Bold', fontSize: 14 },
+  tourBtnTxt: { color: colors.surface, fontFamily: 'Inter_700Bold', fontSize: 14 },
   card: {
     ...card(),
     padding: space.md,
@@ -725,7 +748,7 @@ const styles = StyleSheet.create({
   },
   providerChipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   providerTxt: { color: colors.text, fontFamily: 'Inter_600SemiBold', fontWeight: '600', fontSize: 13 },
-  providerTxtOn: { color: '#fff' },
+  providerTxtOn: { color: colors.surface },
   link: { color: colors.primary, fontWeight: '600', fontFamily: 'Inter_600SemiBold' },
   warn: { color: colors.danger, fontSize: 12, marginTop: 6 },
   modelList: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
@@ -735,7 +758,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     maxWidth: '100%',
   },
-  modelChipOn: { backgroundColor: 'rgba(27,122,74,0.12)', borderColor: colors.primary },
+  modelChipOn: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
   modelTxt: { color: colors.text, fontSize: 12, fontFamily: 'Inter_400Regular' },
   modelTxtOn: { color: colors.primary, fontFamily: 'Inter_600SemiBold', fontWeight: '600' },
   actions: { flexDirection: 'row', gap: 10, marginTop: 8 },
@@ -755,15 +778,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: radius.pill,
   },
-  primaryTxt: { color: '#fff', fontWeight: '700', fontFamily: 'Inter_700Bold' },
+  primaryTxt: { color: colors.surface, fontWeight: '700', fontFamily: 'Inter_700Bold' },
   testMsg: { textAlign: 'center', color: colors.muted, marginTop: 8, fontFamily: 'Inter_400Regular' },
-  toast: {
-    position: 'absolute',
-    alignSelf: 'center',
-    backgroundColor: 'rgba(18, 36, 26, 0.92)',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: radius.pill,
-  },
-  toastTxt: { color: '#fff', fontWeight: '600', fontSize: 13, fontFamily: 'Inter_600SemiBold' },
 });
