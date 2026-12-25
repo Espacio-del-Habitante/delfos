@@ -9,20 +9,20 @@ export const MERCAPP_TOUR_ID = 'mercapp-welcome-v3';
 
 export const mercappTourTheme = createTheme({
   tooltipStyles: {
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.surface,
     titleColor: colors.text,
     descriptionColor: colors.muted,
-    buttonTextColor: '#ffffff',
+    buttonTextColor: colors.surface,
     primaryButtonColor: colors.primary,
-    secondaryButtonColor: '#ffffff',
+    secondaryButtonColor: colors.surface,
     skipButtonColor: colors.muted,
     borderRadius: 28,
   },
   spotlightStyles: {
-    overlayColor: '#0c1a12',
+    overlayColor: colors.primaryDark,
     overlayOpacity: 0.78,
     enablePulse: true,
-    pulseColor: '#86efac',
+    pulseColor: colors.brandSecondary,
     pulseWidth: 2,
     pulseDuration: 1600,
   },
@@ -98,7 +98,7 @@ export function buildMercappTourSteps(go: (tab: BottomNavId) => void): TourStep[
     {
       id: 'nav-stats',
       targetId: 'tour-nav-stats',
-      title: 'Números',
+      title: 'Estadísticas',
       description: 'Mira en qué se te va la plata: carnes, harinas y lo demás.',
       targetStyle: { borderRadius: 22 },
       tooltipPosition: 'top',

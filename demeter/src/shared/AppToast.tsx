@@ -32,10 +32,10 @@ export function AppToast({
 
   const bg =
     tone === 'error'
-      ? 'rgba(127, 29, 29, 0.94)'
+      ? colors.toastError
       : tone === 'warn'
-        ? 'rgba(120, 53, 15, 0.94)'
-        : 'rgba(18, 36, 26, 0.92)';
+        ? colors.toastWarn
+        : colors.toast;
 
   return (
     <View
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     elevation: 20,
   },
   txt: {
-    color: '#fff',
+    color: colors.surface,
     fontWeight: '600',
     fontSize: 13,
     fontFamily: 'Inter_600SemiBold',

@@ -77,3 +77,22 @@ Los 11 escenarios de `UX_AUDIT.md` se recorrieron con una simulación automátic
 | UX-11 | Volver a comprar | Aprobado en simulación |
 
 Definition of Done: una función no se da por terminada solo porque funciona. También debe entenderse y poder usarse, según `UX_AUDIT.md`.
+
+## Renovación Bento Verde
+
+`npm run check` volvió a pasar, incluido `theme.check.mjs`.
+
+La UI se recorrió en web, sin personas:
+
+| Caso | Resultado |
+|---|---|
+| Inicio vacío, perfiles y Empezar | Aprobado |
+| Carrito vacío y añadir `papa 8 mil` → `$8.000` | Aprobado |
+| Total `$107.676`, presupuesto `$100.000`, 6 productos, exceso `$7.676` | Aprobado |
+| Búsqueda en el carrito | Aprobado |
+| Editar producto | Aprobado |
+| Cerrar compra y verla en Historial | Aprobado |
+| 320×568: presupuesto completo, aviso visible, carrito al desplazar | Aprobado |
+| 18 productos y total `$22.500.000` | Aprobado |
+
+Capturas: `docs/bento-verde/`.

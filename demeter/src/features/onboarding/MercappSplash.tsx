@@ -221,7 +221,7 @@ export function MercappSplash({ onDone }: Props) {
       accessibilityLabel="MercApp cargando"
     >
       <LinearGradient
-        colors={['#0f3d28', colors.primary, '#2f9e64']}
+        colors={[colors.splashFrom, colors.primary, colors.splashTo]}
         start={{ x: 0.15, y: 0 }}
         end={{ x: 0.9, y: 1 }}
         style={StyleSheet.absoluteFill}
@@ -370,7 +370,7 @@ const styles = StyleSheet.create({
     width: 280,
     height: 280,
     borderRadius: 140,
-    backgroundColor: 'rgba(134, 239, 172, 0.18)',
+    backgroundColor: colors.primarySoft,
     top: '28%',
   },
   glowBlobSoft: {
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
     width: 420,
     height: 420,
     borderRadius: 210,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: colors.primarySoft,
     bottom: '8%',
   },
   stage: {
@@ -391,27 +391,27 @@ const styles = StyleSheet.create({
     position: 'absolute',
     borderRadius: 999,
     borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.55)',
+    borderColor: colors.onPrimaryMuted,
   },
   ringOuter: { width: 220, height: 220 },
-  ringInner: { width: 168, height: 168, borderColor: 'rgba(187, 247, 208, 0.7)' },
+  ringInner: { width: 168, height: 168, borderColor: colors.primaryLine },
   spark: {
     position: 'absolute',
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#bbf7d0',
+    backgroundColor: colors.onPrimaryMuted,
   },
   spark1: { top: 42, right: 58 },
   spark2: { top: 68, right: 36, width: 6, height: 6 },
-  spark3: { top: 34, right: 88, width: 5, height: 5, backgroundColor: '#fff' },
+  spark3: { top: 34, right: 88, width: 5, height: 5, backgroundColor: colors.surface },
   logoHalo: {
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    backgroundColor: colors.surface,
     borderRadius: 36,
     paddingHorizontal: 22,
     paddingTop: 18,
     paddingBottom: 14,
-    shadowColor: '#0f172a',
+    shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 16 },
     shadowOpacity: 0.22,
     shadowRadius: 28,
@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
   },
   tag: {
     marginTop: 22,
-    color: 'rgba(255,255,255,0.95)',
+    color: colors.onPrimary,
     fontFamily: 'Inter_600SemiBold',
     fontSize: 15,
     letterSpacing: 0.2,

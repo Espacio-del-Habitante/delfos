@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     borderTopWidth: StyleSheet.hairlineWidth,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(15, 23, 42, 0.1)',
+    borderColor: colors.border,
     zIndex: 1,
   },
   row: {

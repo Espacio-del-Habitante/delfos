@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import { BarChart, LineChart, PieChart } from 'react-native-gifted-charts';
 import { colors, radius, space, type } from '../../../shared/theme';
 import { formatCop, formatPct } from '../../../shared/format';
-import { CHART_PALETTE } from '../../../domain/stats';
+import { chartPalette as CHART_PALETTE } from '../../../shared/theme';
 
 type Bar = {
   id: string;
@@ -149,8 +149,8 @@ export function TrendMonthly({ series }: { series: MonthPoint[] }) {
         height={170}
         color={colors.primary}
         thickness={3}
-        startFillColor="rgba(27,122,74,0.28)"
-        endFillColor="rgba(27,122,74,0.02)"
+        startFillColor={colors.primarySoft}
+        endFillColor={colors.bg}
         startOpacity={0.9}
         endOpacity={0.05}
         areaChart
@@ -175,10 +175,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.72)',
+    borderColor: colors.border,
     padding: space.md,
     gap: 10,
-    shadowColor: '#0f172a',
+    shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.08,
     shadowRadius: 24,

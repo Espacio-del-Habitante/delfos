@@ -218,7 +218,7 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
         <Text style={styles.section}>Recorrido</Text>
         <View style={styles.card}>
           <Text style={styles.hint}>
-            Un recorrido corto por MercApp: carrito, recetas, historial y tus números.
+            Un recorrido corto por MercApp: carrito, recetas, historial y estadísticas.
           </Text>
           <Pressable
             onPress={() => onReplayTour?.()}
@@ -508,8 +508,8 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
             <Switch
               value={ai.cloud_enabled}
               onValueChange={(v) => patchAi({ cloud_enabled: v })}
-              trackColor={{ true: colors.soft, false: '#d1d5db' }}
-              thumbColor={ai.cloud_enabled ? colors.primary : '#f4f4f5'}
+              trackColor={{ true: colors.soft, false: colors.border }}
+              thumbColor={ai.cloud_enabled ? colors.primary : colors.bg}
             />
           </View>
         </View>
@@ -700,7 +700,7 @@ const styles = StyleSheet.create({
   },
   emojiChipOn: {
     borderColor: colors.primary,
-    backgroundColor: 'rgba(27,122,74,0.12)',
+    backgroundColor: colors.primarySoft,
   },
   catRow: {
     flexDirection: 'row',
@@ -730,7 +730,7 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.97 }],
     backgroundColor: colors.primaryDark,
   },
-  tourBtnTxt: { color: '#fff', fontFamily: 'Inter_700Bold', fontSize: 14 },
+  tourBtnTxt: { color: colors.surface, fontFamily: 'Inter_700Bold', fontSize: 14 },
   card: {
     ...card(),
     padding: space.md,
@@ -754,7 +754,7 @@ const styles = StyleSheet.create({
   },
   providerChipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   providerTxt: { color: colors.text, fontFamily: 'Inter_600SemiBold', fontWeight: '600', fontSize: 13 },
-  providerTxtOn: { color: '#fff' },
+  providerTxtOn: { color: colors.surface },
   link: { color: colors.primary, fontWeight: '600', fontFamily: 'Inter_600SemiBold' },
   warn: { color: colors.danger, fontSize: 12, marginTop: 6 },
   modelList: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
@@ -764,7 +764,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     maxWidth: '100%',
   },
-  modelChipOn: { backgroundColor: 'rgba(27,122,74,0.12)', borderColor: colors.primary },
+  modelChipOn: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
   modelTxt: { color: colors.text, fontSize: 12, fontFamily: 'Inter_400Regular' },
   modelTxtOn: { color: colors.primary, fontFamily: 'Inter_600SemiBold', fontWeight: '600' },
   actions: { flexDirection: 'row', gap: 10, marginTop: 8 },
@@ -784,15 +784,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: radius.pill,
   },
-  primaryTxt: { color: '#fff', fontWeight: '700', fontFamily: 'Inter_700Bold' },
+  primaryTxt: { color: colors.surface, fontWeight: '700', fontFamily: 'Inter_700Bold' },
   testMsg: { textAlign: 'center', color: colors.muted, marginTop: 8, fontFamily: 'Inter_400Regular' },
   toast: {
     position: 'absolute',
     alignSelf: 'center',
-    backgroundColor: 'rgba(18, 36, 26, 0.92)',
+    backgroundColor: colors.toast,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: radius.pill,
   },
-  toastTxt: { color: '#fff', fontWeight: '600', fontSize: 13, fontFamily: 'Inter_600SemiBold' },
+  toastTxt: { color: colors.surface, fontWeight: '600', fontSize: 13, fontFamily: 'Inter_600SemiBold' },
 });

@@ -43,7 +43,7 @@ export function InfoModal({
 const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(15,23,42,0.4)',
+    backgroundColor: colors.overlay,
   },
   wrap: {
     flex: 1,
@@ -64,5 +64,5 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
   },
-  btnTxt: { color: '#fff', fontFamily: 'Inter_700Bold', fontSize: 14 },
+  btnTxt: { color: colors.surface, fontFamily: 'Inter_700Bold', fontSize: 14 },
 });

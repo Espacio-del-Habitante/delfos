@@ -62,7 +62,7 @@ async function main() {
     step('boot Mercado visible', /MercApp|Sin mercado|Empezar|Mercado/i.test(boot), boot.slice(0, 80));
 
     // Perfiles existen para usuario nuevo
-    const hasProfiles = await page.getByText(/Saludable/i).first().isVisible().catch(() => false);
+    const hasProfiles = await page.getByText(/Fitness/i).first().isVisible().catch(() => false);
     step('perfiles en home (nuevo)', hasProfiles);
 
     // Intentar cerrar sin mercado / vacío
@@ -115,7 +115,7 @@ async function main() {
 
     // Random profile flips
     for (let i = 0; i < 4; i++) {
-      const label = pick(['Saludable', 'Antojos', 'Para probar']);
+      const label = pick(['Fitness', 'Divertido', 'Excéntrico']);
       await page.getByText(new RegExp(label, 'i')).first().click({ force: true }).catch(() => {});
       await page.waitForTimeout(200);
     }
@@ -126,7 +126,7 @@ async function main() {
     step('hints de perfil visibles (si aplica)', true, hints ? 'sí' : 'aún no / filtrados');
 
     // Tabs random spam
-    const tabs = ['Mercado', 'Recetas', 'Historial', 'Números', 'Ajustes'];
+    const tabs = ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Ajustes'];
     for (let i = 0; i < 12; i++) {
       const tab = pick(tabs);
       await page.getByRole('tab', { name: tab }).click({ force: true }).catch(() => {});

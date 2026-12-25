@@ -11,11 +11,27 @@ import {
   Image,
   Alert,
   Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { TourTarget } from '@wrack/react-native-tour-guide';
 import { colors, radius, space, card, field, type } from '../../../shared/theme';
+import {
+  BentoGrid,
+  BudgetCard,
+  BudgetIndicator,
+  Button,
+  EmptyState,
+  ExpandableSection,
+  IconButton,
+  Input,
+  ProductCountCard,
+  ProductRow,
+  SummaryCard,
+} from '../../../shared/ui';
+import { uiCopy } from '../../../shared/uiCopy';
+import { shopProfileMeta } from '../../../domain/shopProfiles';
 import { formatCop, formatQty, formatUnit } from '../../../shared/format';
 import { categoryMeta, mergeCategories } from '../../../domain/categories';
 import { parseUtterance, findItemMatches } from '../../../domain/parseUtterance';
@@ -47,7 +63,6 @@ import {
   type HistorySuggestion,
 } from '../../../services/store';
 import { profileBuySuggestions } from '../../../domain/profileSuggest';
-import { shopProfileMeta } from '../../../domain/shopProfiles';
 import { ProfilePicker } from '../components/ProfilePicker';
 import { friendlyError } from '../../../shared/appError';
 import { textMatches } from '../../../shared/searchText';
@@ -71,7 +86,7 @@ const MIC_URI =
   'data:image/svg+xml,' +
   encodeURIComponent(
     // translate(0,0.5): el mic es más pesado arriba; un pelín abajo se ve centrado.
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0 0.5)"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0"/><line x1="12" y1="17" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></g></svg>',
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${colors.onPrimary}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0 0.5)"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0"/><line x1="12" y1="17" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></g></svg>`,
   );
 
 function MicGlyph() {
@@ -85,7 +100,7 @@ function MicGlyph() {
   );
 }
 
-function StopGlyph({ color = '#fff' }: { color?: string }) {
+function StopGlyph({ color = colors.onPrimary }: { color?: string }) {
   return <View style={[glyph.stop, { backgroundColor: color }]} accessibilityElementsHidden />;
 }
 
@@ -127,6 +142,8 @@ type Props = { onOpenSettings?: () => void };
 
 export function MercadoScreen({ onOpenSettings }: Props) {
   const insets = useSafeAreaInsets();
+  const { height: winH } = useWindowDimensions();
+  const compact = winH < 700;
   const [ready, setReady] = useState(false);
   const [tick, setTick] = useState(0);
   const [draft, setDraft] = useState('');
@@ -613,13 +630,13 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     ? allItems.filter((it) => textMatches(it.name || '', trackQuery))
     : allItems;
 
-  const suggestionBlock =
+  const suggestionInner =
     !!habits.length || !!profileHints.length ? (
-      <View style={styles.chipsBlock}>
+      <View>
         {!!habits.length && (
           <>
             <Text style={styles.chipsLabel}>
-              {habits.some((h) => h.source === 'last-month') ? 'Como el mes pasado' : 'Volver a comprar'}
+              {habits.some((h) => h.source === 'last-month') ? uiCopy.habitsLastMonth : uiCopy.habitsAgain}
             </Text>
             <View style={styles.chipsRow}>
               {habits.map((h) => {
@@ -652,9 +669,9 @@ export function MercadoScreen({ onOpenSettings }: Props) {
         )}
         {!!profileHints.length && (
           <>
-            <Text style={[styles.chipsLabel, habits.length ? { marginTop: 10 } : null]}>
-              Ideas para esta compra
-            </Text>
+            {habits.length ? (
+              <Text style={[styles.chipsLabel, { marginTop: 10 }]}>{uiCopy.ideasForTrip}</Text>
+            ) : null}
             <View style={styles.chipsRow}>
               {profileHints.map((h) => {
                 const meta = categoryMeta(h.category, liveCats.catalog);
@@ -690,14 +707,33 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       </View>
     ) : null;
 
+  const suggestionBlock = suggestionInner ? (
+    <ExpandableSection
+      title={uiCopy.ideasTitle}
+      subtitle={uiCopy.ideasProfile(shopProfileMeta(shopProfile).label)}
+    >
+      {suggestionInner}
+    </ExpandableSection>
+  ) : null;
+
+  const budgetMessage =
+    budget <= 0
+      ? uiCopy.budgetNone
+      : over
+        ? uiCopy.budgetOver(formatCop(usage.excess))
+        : pct >= 80
+          ? uiCopy.budgetLow(formatCop(usage.remaining))
+          : uiCopy.budgetLeft(formatCop(usage.remaining));
+  const budgetTone = budget <= 0 ? 'none' : over ? 'over' : pct >= 80 ? 'low' : 'ok';
+
   return (
     <View
       style={[
         styles.root,
         {
-          paddingTop: insets.top + 8,
+          paddingTop: insets.top + (compact ? 4 : 8),
           paddingBottom: trip
-            ? floatingDockBottom(insets.bottom) + (composerOpen ? 176 : FAB_SIZE + 16)
+            ? floatingDockBottom(insets.bottom) + (composerOpen ? 188 : FAB_SIZE + 36)
             : 0,
         },
       ]}
@@ -706,16 +742,23 @@ export function MercadoScreen({ onOpenSettings }: Props) {
 
       <View style={styles.brandRow}>
         <TourTarget id="tour-brand" style={styles.brandTour}>
-          <Image
-            source={require('../../../../assets/mercapp-logo.png')}
-            style={styles.brandLogo}
-            resizeMode="contain"
-            accessibilityLabel="MercApp"
-          />
+          <View style={styles.brandLockup} accessibilityLabel={uiCopy.brand}>
+            <View style={styles.brandMarkWrap}>
+              <Image
+                source={require('../../../../assets/mercapp-mark.png')}
+                style={styles.brandMark}
+                resizeMode="contain"
+              />
+            </View>
+            <Text style={styles.brandWord}>
+              <Text style={styles.brandMerc}>Merc</Text>
+              <Text style={styles.brandApp}>App</Text>
+            </Text>
+          </View>
         </TourTarget>
         <View style={{ flex: 1 }} />
         {!!trip && (
-          <Pressable
+          <IconButton
             onPress={() => {
               setTrackOpen((v) => {
                 const next = !v;
@@ -724,27 +767,16 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                 return next;
               });
             }}
-            style={({ pressed }) => [
-              styles.headerBtn,
-              trackOpen && styles.headerBtnOn,
-              pressed && { transform: [{ scale: 0.97 }] },
-            ]}
-            accessibilityLabel="Buscar producto en el carrito"
-            accessibilityRole="button"
-            accessibilityState={{ selected: trackOpen }}
+            accessibilityLabel={uiCopy.searchCart}
+            selected={trackOpen}
           >
             <HeaderGlyph paths={SEARCH_PATH} active={trackOpen} />
-          </Pressable>
+          </IconButton>
         )}
         {onOpenSettings && (
-          <Pressable
-            onPress={onOpenSettings}
-            style={({ pressed }) => [styles.headerBtn, pressed && { transform: [{ scale: 0.97 }] }]}
-            accessibilityLabel="Ajustes"
-            accessibilityRole="button"
-          >
+          <IconButton onPress={onOpenSettings} accessibilityLabel={uiCopy.settings}>
             <HeaderGlyph paths={GEAR_PATH} />
-          </Pressable>
+          </IconButton>
         )}
       </View>
 
@@ -761,19 +793,16 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       </View>
 
       {!trip ? (
-        <View style={[styles.card, styles.center, { margin: space.lg, padding: space.xl }]}>
-          <Text style={styles.emptyIcon}>🛒</Text>
-          <Text style={styles.emptyTitle}>¿Listos para el mercado?</Text>
-          <Text style={styles.emptyText}>Toca Empezar y agrega lo que vas llevando.</Text>
-          <TourTarget id="tour-start" style={styles.primaryBtn}>
-            <Pressable
-              style={({ pressed }) => [styles.primaryBtn, pressed && { transform: [{ scale: 0.97 }] }]}
-              onPress={onStart}
-            >
-              <Text style={styles.primaryBtnTxt}>¡Empezar!</Text>
-            </Pressable>
-          </TourTarget>
-        </View>
+        <EmptyState
+          icon="🛒"
+          title={uiCopy.startTitle}
+          text={uiCopy.startText}
+          action={
+            <TourTarget id="tour-start">
+              <Button label={uiCopy.startCta} onPress={onStart} />
+            </TourTarget>
+          }
+        />
       ) : (
         <FlatList
           style={styles.listFlex}
@@ -784,66 +813,46 @@ export function MercadoScreen({ onOpenSettings }: Props) {
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
             <View>
-              <View style={styles.hero}>
-                <Text style={styles.heroLabel}>Vas llevando</Text>
-                <Text style={styles.heroAmount}>{formatCop(total)}</Text>
-                <View style={styles.heroStats}>
-                  <Pressable
+              <BentoGrid>
+                <SummaryCard label={uiCopy.totalLabel} amount={formatCop(total)} />
+                <View style={styles.bentoRow}>
+                  <BudgetCard
+                    label={uiCopy.budgetLabel}
+                    amount={
+                      budgetEdit == null ? (
+                        formatCop(budget)
+                      ) : (
+                        <TextInput
+                          value={budgetEdit}
+                          onChangeText={setBudgetEdit}
+                          keyboardType="number-pad"
+                          selectTextOnFocus
+                          autoFocus
+                          onBlur={() => {
+                            const n = Number(String(budgetEdit).replace(/\D/g, ''));
+                            setBudgetEdit(null);
+                            if (Number.isFinite(n) && n >= 0) void updateActiveTripBudget(n);
+                          }}
+                          style={styles.budgetInput}
+                        />
+                      )
+                    }
+                    usedLabel={budget > 0 ? uiCopy.budgetUsed(formatUsedPct(pct)) : uiCopy.budgetNone}
+                    pct={budget > 0 ? pct : 0}
+                    over={over}
                     onPress={() => setBudgetEdit(String(budget || ''))}
-                    accessibilityRole="button"
-                    accessibilityLabel="Cambiar presupuesto de esta compra"
-                    style={styles.budgetHit}
-                  >
-                    <Text style={styles.heroStatLabel}>Presupuesto</Text>
-                    {budgetEdit == null ? (
-                      <Text style={styles.heroStatValue}>{formatCop(budget)}</Text>
-                    ) : (
-                      <TextInput
-                        value={budgetEdit}
-                        onChangeText={setBudgetEdit}
-                        keyboardType="number-pad"
-                        selectTextOnFocus
-                        autoFocus
-                        onBlur={() => {
-                          const n = Number(String(budgetEdit).replace(/\D/g, ''));
-                          setBudgetEdit(null);
-                          if (Number.isFinite(n) && n >= 0) void updateActiveTripBudget(n);
-                        }}
-                        style={styles.heroStatValue}
-                      />
-                    )}
-                  </Pressable>
-                  <View>
-                    <Text style={styles.heroStatLabel}>Productos</Text>
-                    <Text style={styles.heroStatValue}>{trip.items.length}</Text>
-                  </View>
+                    editing={budgetEdit != null}
+                  />
+                  <ProductCountCard
+                    label={uiCopy.productsLabel}
+                    count={trip.items.length}
+                    hint={uiCopy.productsInCart}
+                  />
                 </View>
-                <View style={styles.heroFooter}>
-                  <Text style={styles.heroStatus}>
-                    {budget <= 0
-                      ? 'Esta compra no tiene presupuesto'
-                      : over
-                        ? `Te pasaste ${formatCop(usage.excess).replace(' COP', '')}`
-                        : pct >= 80
-                          ? `Te queda poco: ${formatCop(usage.remaining).replace(' COP', '')}`
-                          : `Te quedan ${formatCop(usage.remaining).replace(' COP', '')}`}
-                  </Text>
-                  {!over && (
-                    <View style={styles.pill}>
-                      <Text style={styles.pillTxt}>{formatUsedPct(pct)}% usado</Text>
-                    </View>
-                  )}
-                </View>
-                {budget > 0 && (
-                  <View style={styles.budgetBar}>
-                    <View
-                      style={[styles.budgetFill, { width: `${Math.min(100, pct)}%` }, over && styles.budgetOver]}
-                    />
-                  </View>
-                )}
-              </View>
+              </BentoGrid>
+              <BudgetIndicator text={budgetMessage} tone={budgetTone} />
 
-              {liveCats.bars.length > 0 && (
+              {liveCats.bars.length > 0 && !compact && (
                 <View style={styles.statsBtnRow}>
                   <Pressable
                     onPress={() => setTripStatsOpen(true)}
@@ -851,54 +860,51 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                     accessibilityRole="button"
                     accessibilityLabel="Ver cómo va esta compra"
                   >
-                    <Text style={styles.statsBtnTxt}>Cómo va esta compra</Text>
+                    <Text style={styles.statsBtnTxt}>{uiCopy.tripStats}</Text>
                   </Pressable>
                 </View>
               )}
 
-              {allItems.length === 0 ? suggestionBlock : null}
-
               {trackOpen && (
-                <TextInput
-                  ref={trackRef}
+                <Input
+                  inputRef={trackRef}
                   style={styles.trackInput}
                   value={trackQuery}
                   onChangeText={setTrackQuery}
-                  placeholder="Buscar un producto…"
-                  placeholderTextColor={colors.muted}
+                  placeholder={uiCopy.searchPlaceholder}
                   autoCapitalize="none"
                   autoCorrect={false}
                   clearButtonMode="while-editing"
-                  accessibilityLabel="Buscar producto en el carrito"
+                  accessibilityLabel={uiCopy.searchPlaceholder}
                 />
               )}
               {allItems.length > 0 ? (
                 <Text style={styles.listTitle}>
                   {trackQuery.trim()
-                    ? `Encontré ${items.length} de ${allItems.length}`
-                    : 'En el carrito'}
+                    ? uiCopy.cartSearchCount(items.length, allItems.length)
+                    : uiCopy.cartTitle}
                 </Text>
               ) : null}
             </View>
           }
-          ListFooterComponent={allItems.length > 0 ? suggestionBlock ?? undefined : undefined}
+          ListFooterComponent={suggestionBlock ?? undefined}
           ListEmptyComponent={
-            <View style={[styles.card, styles.center, { padding: space.lg }]}>
-              <Text style={styles.emptyIcon}>🧺</Text>
-              <Text style={styles.emptyTitle}>
-                {trackQuery.trim() ? 'No está en el carrito' : 'Todavía no hay productos'}
-              </Text>
-              <Text style={styles.emptyText}>
-                {trackQuery.trim()
-                  ? 'Prueba otro nombre o limpia la búsqueda.'
-                  : 'Toca + para escribir o dictar lo que vas a llevar.'}
-              </Text>
-            </View>
+            <EmptyState
+              icon="🧺"
+              title={trackQuery.trim() ? uiCopy.emptySearchTitle : uiCopy.emptyCartTitle}
+              text={trackQuery.trim() ? uiCopy.emptySearchText : uiCopy.emptyCartText}
+            />
           }
-          renderItem={({ item }) => {
+          renderItem={({ item, index }) => {
             const meta = categoryMeta(item.category, liveCats.catalog);
+            const edge =
+              items.length === 1 ? 'only' : index === 0 ? 'first' : index === items.length - 1 ? 'last' : 'middle';
+            const pack = item.packQty ? ` · ${item.packQty} ${item.packUnit || 'unidad'} cada uno` : '';
+            const review = item.needsReview ? ` · ${uiCopy.reviewQty}` : '';
             return (
               <SwipeableRow
+                flush
+                corner={edge}
                 open={swipeOpenId === item.id}
                 onOpenChange={(open) => setSwipeOpenId(open ? item.id : null)}
                 onPress={() => setEditItem(item)}
@@ -919,22 +925,14 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                   ]);
                 }}
               >
-                <View style={styles.item}>
-                  <Text style={styles.itemEmoji}>{meta.emoji}</Text>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={styles.itemName} numberOfLines={1}>
-                      {item.name}
-                    </Text>
-                    <Text style={styles.itemMeta} numberOfLines={1}>
-                      {formatQty(item.qty, item.unit)}
-                      {item.needsReview ? ' · revisar cantidad' : ''}
-                      {item.packQty ? ` · ${item.packQty} ${item.packUnit || 'unidad'} cada uno` : ''} · {meta.label}
-                    </Text>
-                  </View>
-                  <Text style={[styles.itemAmt, item.amount == null && styles.itemAmtMissing]}>
-                    {item.amount == null ? 'sin precio' : formatCop(item.amount)}
-                  </Text>
-                </View>
+                <ProductRow
+                  icon={meta.emoji}
+                  name={item.name}
+                  meta={`${formatQty(item.qty, item.unit)}${review}${pack}`}
+                  amount={item.amount == null ? uiCopy.noPrice : formatCop(item.amount)}
+                  missing={item.amount == null}
+                  edge={edge}
+                />
               </SwipeableRow>
             );
           }}
@@ -1083,28 +1081,20 @@ export function MercadoScreen({ onOpenSettings }: Props) {
             </View>
           ) : (
             <View style={styles.fabRow}>
-              <Pressable
+              <Button
+                label={uiCopy.closeTrip}
+                variant="ghost"
                 onPress={onFinish}
                 disabled={!trip?.items?.length}
-                style={({ pressed }) => [
-                  styles.closeFab,
-                  !trip?.items?.length ? styles.closeFabDisabled : null,
-                  pressed && trip?.items?.length ? { opacity: 0.92 } : null,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel="Cerrar compra"
-                accessibilityState={{ disabled: !trip?.items?.length }}
-              >
-                <Text style={styles.closeFabTxt}>Cerrar compra</Text>
-              </Pressable>
-              <Pressable
-                onPress={openComposer}
-                style={({ pressed }) => [styles.addFab, pressed && { transform: [{ scale: 0.96 }] }]}
-                accessibilityRole="button"
-                accessibilityLabel="Agregar producto"
-              >
-                <Text style={styles.addFabTxt}>+</Text>
-              </Pressable>
+              />
+              <View style={styles.addGrow}>
+                <Button
+                  label={`+  ${uiCopy.addProduct}`}
+                  onPress={openComposer}
+                  accessibilityLabel={uiCopy.addProductA11y}
+                  style={{ alignSelf: 'stretch' }}
+                />
+              </View>
             </View>
           )}
         </View>
@@ -1115,11 +1105,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
           pointerEvents="none"
           style={[
             styles.toast,
-            {
-              bottom:
-                floatingDockBottom(insets.bottom) +
-                (trip ? (composerOpen ? 176 : FAB_SIZE + 20) : 12),
-            },
+            { bottom: floatingDockBottom(insets.bottom) + (composerOpen ? 128 : 68) },
           ]}
         >
           <Text style={styles.toastTxt}>{toast}</Text>
@@ -1176,32 +1162,47 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: 'Inter_600SemiBold',
     color: colors.muted,
+    letterSpacing: 0.2,
   },
   brandTour: { borderRadius: 16, alignSelf: 'flex-start' },
-  brandLogo: { width: 72, height: 68 },
+  brandLockup: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  brandMarkWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    overflow: 'hidden',
+    backgroundColor: colors.bg,
+  },
+  brandMark: { width: 36, height: 36 },
+  brandWord: { fontFamily: 'Inter_800ExtraBold', fontSize: 22, letterSpacing: -0.4 },
+  brandMerc: { color: colors.primaryDark, fontFamily: 'Inter_800ExtraBold' },
+  brandApp: { color: colors.brandSecondary, fontFamily: 'Inter_800ExtraBold' },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
     paddingHorizontal: space.lg,
     marginBottom: space.sm,
+  },
+  bentoRow: { flexDirection: 'row', gap: 10 },
+  budgetInput: {
+    color: colors.text,
+    fontFamily: 'Inter_700Bold',
+    fontSize: 20,
+    marginTop: 4,
+    padding: 0,
   },
   profileHome: {
     paddingHorizontal: space.lg,
-    marginBottom: space.md,
+    marginBottom: space.sm,
   },
   hintCard: {
-    borderColor: 'rgba(27, 122, 74, 0.35)',
+    borderColor: colors.primaryLine,
     borderWidth: 1,
   },
   trackInput: {
-    ...field(),
     marginHorizontal: space.lg,
     marginBottom: space.sm,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: colors.text,
   },
   headerBtn: {
     width: 44,
@@ -1214,7 +1215,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   headerBtnOn: {
-    backgroundColor: 'rgba(27, 122, 74, 0.12)',
+    backgroundColor: colors.primarySoft,
     borderColor: colors.primary,
   },
   hero: {
@@ -1230,14 +1231,14 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   heroLabel: {
-    color: 'rgba(255,255,255,0.75)',
+    color: colors.onPrimaryMuted,
     fontSize: 12,
     fontWeight: '600',
     textTransform: 'uppercase',
     fontFamily: 'Inter_600SemiBold',
   },
   heroAmount: {
-    color: '#fff',
+    color: colors.surface,
     fontSize: 34,
     fontWeight: '800',
     letterSpacing: -1,
@@ -1246,8 +1247,8 @@ const styles = StyleSheet.create({
   },
   heroStats: { flexDirection: 'row', gap: 28, marginTop: 14 },
   budgetHit: { minHeight: 44, justifyContent: 'center', paddingRight: 8 },
-  heroStatLabel: { color: 'rgba(255,255,255,0.65)', fontSize: 11, fontWeight: '600' },
-  heroStatValue: { color: '#fff', fontWeight: '700', marginTop: 2, fontFamily: 'Inter_700Bold' },
+  heroStatLabel: { color: colors.onPrimaryMuted, fontSize: 11, fontWeight: '600' },
+  heroStatValue: { color: colors.surface, fontWeight: '700', marginTop: 2, fontFamily: 'Inter_700Bold' },
   heroFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -1255,23 +1256,23 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 14,
   },
-  heroStatus: { color: 'rgba(255,255,255,0.85)', fontSize: 13, flex: 1, lineHeight: 18 },
+  heroStatus: { color: colors.onPrimaryMuted, fontSize: 13, flex: 1, lineHeight: 18 },
   pill: {
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: colors.primarySoft,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: radius.pill,
   },
-  pillTxt: { color: '#fff', fontSize: 12, fontWeight: '600' },
+  pillTxt: { color: colors.surface, fontSize: 12, fontWeight: '600' },
   budgetBar: {
     height: 8,
     borderRadius: 4,
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    backgroundColor: colors.primarySoft,
     marginTop: 14,
     overflow: 'hidden',
   },
   budgetFill: { height: '100%', backgroundColor: colors.soft },
-  budgetOver: { backgroundColor: '#fecaca' },
+  budgetOver: { backgroundColor: colors.errorBg },
   statsBtnRow: {
     paddingHorizontal: space.lg,
     marginTop: 2,
@@ -1282,7 +1283,7 @@ const styles = StyleSheet.create({
     padding: space.md,
     gap: 10,
     marginBottom: 8,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
   confirmAsk: {
     color: colors.text,
@@ -1300,7 +1301,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   confirmBtnTxt: {
-    color: '#fff',
+    color: colors.surface,
     fontFamily: 'Inter_700Bold',
     fontSize: 14,
   },
@@ -1314,7 +1315,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_600SemiBold',
     fontSize: 13,
   },
-  chipsBlock: { paddingHorizontal: space.lg, marginBottom: space.md },
+  chipsBlock: { marginBottom: space.sm },
   chipsLabel: {
     fontSize: 12,
     color: colors.muted,
@@ -1325,7 +1326,7 @@ const styles = StyleSheet.create({
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   habitCard: {
     ...card(),
-    borderColor: 'rgba(15, 23, 42, 0.1)',
+    borderColor: colors.border,
     borderWidth: 1,
     shadowOpacity: 0.1,
     shadowRadius: 18,
@@ -1360,7 +1361,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter_700Bold',
     fontWeight: '700',
   },
-  list: { paddingHorizontal: space.lg, gap: 10 },
+  list: { paddingHorizontal: space.lg, gap: 0 },
   card: {
     ...card(),
   },
@@ -1384,7 +1385,7 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 4,
   },
-  primaryBtnTxt: { color: '#fff', fontWeight: '700', fontFamily: 'Inter_700Bold' },
+  primaryBtnTxt: { color: colors.surface, fontWeight: '700', fontFamily: 'Inter_700Bold' },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1407,12 +1408,19 @@ const styles = StyleSheet.create({
     zIndex: 40,
     width: undefined,
   },
+  addGrow: { flex: 1 },
   fabRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-end',
+    justifyContent: 'space-between',
     gap: 10,
     maxWidth: '100%',
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
   },
   closeFab: {
     height: FAB_SIZE,
@@ -1428,7 +1436,7 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 5,
   },
-  closeFabTxt: { color: '#fff', fontFamily: 'Inter_700Bold', fontSize: 14 },
+  closeFabTxt: { color: colors.surface, fontFamily: 'Inter_700Bold', fontSize: 14 },
   closeFabDisabled: { opacity: 0.4 },
   addFab: {
     width: FAB_SIZE,
@@ -1438,14 +1446,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
-    shadowColor: '#0f172a',
+    shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.22,
     shadowRadius: 16,
     elevation: 6,
   },
   addFabTxt: {
-    color: '#fff',
+    color: colors.surface,
     fontSize: 28,
     lineHeight: 30,
     fontFamily: 'Inter_700Bold',
@@ -1472,7 +1480,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(15,23,42,0.06)',
+    backgroundColor: colors.bg,
     flexShrink: 0,
   },
   composerCloseTxt: { fontSize: 14, color: colors.muted, fontFamily: 'Inter_600SemiBold' },
@@ -1533,10 +1541,11 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     left: 24,
     right: 24,
-    backgroundColor: 'rgba(18, 36, 26, 0.92)',
+    zIndex: 60,
+    backgroundColor: colors.toast,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: radius.pill,
   },
-  toastTxt: { color: '#fff', fontWeight: '600', fontSize: 13, fontFamily: 'Inter_600SemiBold' },
+  toastTxt: { color: colors.surface, fontWeight: '600', fontSize: 13, fontFamily: 'Inter_600SemiBold' },
 });

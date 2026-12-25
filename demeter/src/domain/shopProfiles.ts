@@ -13,20 +13,20 @@ export type ShopProfile = {
 export const SHOP_PROFILES: ShopProfile[] = [
   {
     id: 'fitness',
-    label: 'Saludable',
-    chip: '💪 Saludable',
+    label: 'Fitness',
+    chip: '💪 Fitness',
     blurb: 'Compras pensadas para comer más sano: proteína, fibra y cocina sencilla.',
   },
   {
     id: 'divertido',
-    label: 'Antojos',
-    chip: '🎉 Antojos',
+    label: 'Divertido',
+    chip: '🎉 Divertido',
     blurb: 'Compras para antojos: pasabocas, película y algo rico para picar.',
   },
   {
     id: 'excentrico',
-    label: 'Para probar',
-    chip: '🧪 Para probar',
+    label: 'Excéntrico',
+    chip: '🧪 Excéntrico',
     blurb: 'Compras para probar ingredientes distintos y recetas con más sabor.',
   },
 ];

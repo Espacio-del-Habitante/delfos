@@ -197,7 +197,7 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
               accessibilityState={{ disabled: busy || !trip.items.length }}
             >
               {busy ? (
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color={colors.surface} />
               ) : (
                 <Text style={styles.btnPrimaryTxt}>
                   {risky && gapAck ? 'Cerrar de todas formas' : 'Listo, cerrar compra'}
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end' },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(15,23,42,0.35)',
+    backgroundColor: colors.overlay,
   },
   sheet: {
     ...card(),
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
   photoBtnTxt: { fontFamily: 'Inter_600SemiBold', color: colors.primary, fontSize: 14 },
   photoThumb: { width: 52, height: 52, borderRadius: 12, backgroundColor: colors.bg },
   gapBox: {
-    backgroundColor: 'rgba(239, 68, 68, 0.08)',
+    backgroundColor: colors.errorBg,
     borderRadius: radius.sm,
     padding: 12,
     gap: 4,
@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   btnWarn: { backgroundColor: colors.danger },
-  btnPrimaryTxt: { color: '#fff', fontFamily: 'Inter_700Bold', fontSize: 15 },
+  btnPrimaryTxt: { color: colors.surface, fontFamily: 'Inter_700Bold', fontSize: 15 },
   hint: { ...type.label, textAlign: 'center' },
   cancel: { alignItems: 'center', paddingVertical: 8 },
   cancelTxt: { color: colors.muted, fontFamily: 'Inter_600SemiBold' },

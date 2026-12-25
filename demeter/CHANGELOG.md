@@ -1,5 +1,12 @@
 # Changelog MercApp
 
+## Renovación visual Bento Verde 2026-12-24
+
+- Mercado usa el logo compacto, perfiles Fitness, Divertido y Excéntrico, y un resumen en tres tarjetas: total, presupuesto y productos.
+- El aviso de presupuesto queda debajo del resumen. El carrito va en una sola superficie. Las ideas del perfil quedan plegadas en «Ideas para tu mercado».
+- Colores, radios y sombras salen de `src/shared/theme.ts`. Los textos nuevos de Mercado y de la barra inferior salen de `src/shared/uiCopy.ts`.
+- Historial, Estadísticas, Recetas, Ajustes, hojas y avisos usan la misma superficie clara y la barra inferior con etiqueta.
+
 ## Experiencia de uso 2026-12-24
 
 - Textos de Mercado, Historial, Números, Recetas y Ajustes en español colombiano: cantidades con unidad completa, compras finalizadas, “Volver a comprar” y montos como `$12.500`.

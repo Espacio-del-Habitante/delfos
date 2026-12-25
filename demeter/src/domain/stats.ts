@@ -46,20 +46,6 @@ export function normalizeStatsWidgets(raw: unknown): StatsWidgetId[] {
   return out.length ? out : [...DEFAULT_STATS_WIDGETS];
 }
 
-/** Paleta verde MercApp + acentos legibles en charts. */
-export const CHART_PALETTE = [
-  '#1b7a4a',
-  '#3d9b6c',
-  '#86efac',
-  '#14532d',
-  '#0f766e',
-  '#65a30d',
-  '#15803d',
-  '#4ade80',
-  '#166534',
-  '#a3e635',
-];
-
 export type ProductLike = {
   name: string;
   category: string;

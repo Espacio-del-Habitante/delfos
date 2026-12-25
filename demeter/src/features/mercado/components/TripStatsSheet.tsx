@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end' },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(15, 23, 42, 0.35)',
+    backgroundColor: colors.overlay,
   },
   sheet: {
     backgroundColor: colors.surface,
@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(15, 23, 42, 0.16)',
+    backgroundColor: colors.handle,
     marginTop: 10,
     marginBottom: 4,
   },
@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
   track: {
     height: 7,
     borderRadius: 4,
-    backgroundColor: 'rgba(27,122,74,0.12)',
+    backgroundColor: colors.primarySoft,
     overflow: 'hidden',
   },
   fill: { height: '100%', backgroundColor: colors.primary, borderRadius: 4 },

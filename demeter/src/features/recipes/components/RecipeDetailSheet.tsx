@@ -70,7 +70,7 @@ export function RecipeDetailSheet({ recipe, visible, onClose }: Props) {
           )}
           {!!recipe.missing.length && (
             <View style={styles.block}>
-              <Text style={[styles.blockLabel, { color: '#b45309' }]}>Si quieres, suma</Text>
+              <Text style={[styles.blockLabel, { color: colors.errorText }]}>Si quieres, suma</Text>
               <Text style={styles.blockBody}>{recipe.missing.join(' · ')}</Text>
             </View>
           )}
@@ -100,7 +100,7 @@ export function RecipeDetailSheet({ recipe, visible, onClose }: Props) {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(15,23,42,0.35)' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.overlay },
   sheet: {
     ...card(),
     position: 'absolute',
@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
   hero: {
     borderRadius: radius.md,
     overflow: 'hidden',
-    backgroundColor: 'rgba(27, 122, 74, 0.1)',
+    backgroundColor: colors.primarySoft,
     height: 160,
     alignItems: 'center',
     justifyContent: 'center',
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 13,
-    backgroundColor: 'rgba(27, 122, 74, 0.14)',
+    backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 1,

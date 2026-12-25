@@ -114,7 +114,7 @@ export function RecipesScreen() {
             accessibilityLabel="Proponer recetas"
           >
             {busy ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={colors.surface} />
             ) : (
               <Text style={styles.btnTxt}>¿Qué cocino?</Text>
             )}
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
   },
-  btnTxt: { color: '#fff', fontFamily: 'Inter_700Bold', fontSize: 15 },
+  btnTxt: { color: colors.surface, fontFamily: 'Inter_700Bold', fontSize: 15 },
   source: { ...type.label, fontSize: 12 },
   recipe: { ...card(), padding: space.md, gap: 8 },
   recipeTop: { flexDirection: 'row', gap: 12, alignItems: 'center' },
@@ -222,13 +222,13 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 16,
-    backgroundColor: 'rgba(27, 122, 74, 0.1)',
+    backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   recipeTitle: { fontFamily: 'Inter_700Bold', fontSize: 16, color: colors.text },
   recipeMeta: { fontFamily: 'Inter_600SemiBold', fontSize: 13, color: colors.primary },
-  missing: { color: '#b45309', fontFamily: 'Inter_600SemiBold', fontSize: 12 },
+  missing: { color: colors.errorText, fontFamily: 'Inter_600SemiBold', fontSize: 12 },
   tapHint: {
     fontFamily: 'Inter_600SemiBold',
     fontSize: 12,

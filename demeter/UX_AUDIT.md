@@ -4,7 +4,9 @@ Fecha: 24 de diciembre de 2026 (hora Colombia).
 
 Esta revisión la hicieron agentes de UX/UI, redacción y QA sobre la app web en `http://127.0.0.1:8081`, viewport 390×844. **No hubo pruebas con personas.** Los tiempos y el número de toques salen de una simulación automática. Sirven para comparar el flujo, no para afirmar cómo se comporta un comprador real en el supermercado.
 
-La identidad visual de MercApp se conservó: verde, tarjetas blancas y la píldora inferior de iconos.
+La renovación Bento Verde conserva el verde de MercApp. Mercado muestra el logo compacto, el resumen en tarjetas y el carrito en una superficie compartida. La barra inferior ahora lleva etiqueta.
+
+La revisión visual usó la app web en 390×844 y en 320×568. No hubo pruebas con personas.
 
 ## Definition of Done
 

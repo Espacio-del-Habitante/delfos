@@ -253,7 +253,7 @@ export function StatsScreen() {
       >
         <View style={styles.headRow}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>Tus números</Text>
+            <Text style={styles.title}>Estadísticas</Text>
             <Text style={styles.sub}>Solo cuentan las compras finalizadas.</Text>
           </View>
           <TourTarget id="tour-gadgets" style={styles.editHit}>
@@ -339,15 +339,15 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   shareEyebrow: {
-    color: '#bbf7d0',
+    color: colors.onPrimaryMuted,
     fontSize: 11,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
     fontFamily: 'Inter_600SemiBold',
   },
-  shareTitle: { color: '#fff', fontFamily: 'Inter_800ExtraBold', fontSize: 20 },
+  shareTitle: { color: colors.surface, fontFamily: 'Inter_800ExtraBold', fontSize: 20 },
   shareBody: {
-    color: '#ecfdf5',
+    color: colors.onPrimaryMuted,
     fontFamily: 'Inter_400Regular',
     fontSize: 14,
     lineHeight: 20,
@@ -355,14 +355,14 @@ const styles = StyleSheet.create({
   shareBtn: {
     alignSelf: 'flex-start',
     marginTop: 4,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: radius.pill,
   },
   shareBtnPressed: {
     transform: [{ scale: 0.97 }],
-    backgroundColor: '#dcfce7',
+    backgroundColor: colors.primarySoft,
   },
   shareBtnTxt: { color: colors.primaryDark, fontFamily: 'Inter_700Bold', fontSize: 13 },
   sparkRow: {
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
     ...card(),
     padding: space.md,
     gap: 8,
-    borderColor: 'rgba(27,122,74,0.2)',
+    borderColor: colors.primaryLine,
   },
   idealEyebrow: {
     ...type.label,

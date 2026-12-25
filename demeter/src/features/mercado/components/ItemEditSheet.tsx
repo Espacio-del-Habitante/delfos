@@ -537,7 +537,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                         inputMode="decimal"
                         selectTextOnFocus
                         placeholder={MASS_UNITS.has(unit) ? '1,055' : undefined}
-                        placeholderTextColor="rgba(17, 24, 39, 0.25)"
+                        placeholderTextColor={colors.placeholder}
                         accessibilityLabel="Cantidad (admite decimales)"
                       />
                     }
@@ -643,7 +643,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                     onChangeText={onUnitPriceType}
                     keyboardType="number-pad"
                     placeholder={`precio por ${unitLabel}`}
-                    placeholderTextColor="rgba(17, 24, 39, 0.25)"
+                    placeholderTextColor={colors.placeholder}
                     accessibilityLabel={`Precio por ${unitLabel}`}
                   />
                 ) : (
@@ -653,7 +653,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                     onChangeText={onAmountType}
                     keyboardType="number-pad"
                     placeholder="total pagado"
-                    placeholderTextColor="rgba(17, 24, 39, 0.25)"
+                    placeholderTextColor={colors.placeholder}
                     accessibilityLabel="Precio total"
                   />
                 )}
@@ -855,7 +855,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(15, 23, 42, 0.35)',
+    backgroundColor: colors.overlay,
   },
   sheetWrap: { justifyContent: 'flex-end' },
   sheet: {
@@ -866,7 +866,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.lg,
     maxHeight: '90%',
     paddingBottom: space.md,
-    shadowColor: '#0f172a',
+    shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: -8 },
     shadowOpacity: 0.12,
     shadowRadius: 24,
@@ -877,7 +877,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(15, 23, 42, 0.16)',
+    backgroundColor: colors.handle,
     marginTop: 10,
     marginBottom: 2,
   },
@@ -959,7 +959,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   catChipOn: {
-    backgroundColor: 'rgba(27,122,74,0.12)',
+    backgroundColor: colors.primarySoft,
     borderColor: colors.primary,
   },
   catChipTxt: {
@@ -990,7 +990,7 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   massBox: {
-    backgroundColor: 'rgba(27, 122, 74, 0.08)',
+    backgroundColor: colors.primarySoft,
     borderRadius: radius.sm,
     padding: 12,
     marginBottom: space.md,
@@ -1010,7 +1010,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   massBtnPrimaryTxt: {
-    color: '#fff',
+    color: colors.surface,
     fontFamily: 'Inter_700Bold',
     fontSize: 13,
   },
@@ -1043,11 +1043,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.bg,
     borderWidth: 1,
-    borderColor: 'rgba(15, 23, 42, 0.08)',
+    borderColor: colors.border,
   },
   priceModeChipOn: {
-    backgroundColor: 'rgba(27,122,74,0.12)',
-    borderColor: 'rgba(27,122,74,0.35)',
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primaryLine,
   },
   priceModeChipTxt: {
     fontSize: 13,
@@ -1118,7 +1118,7 @@ const styles = StyleSheet.create({
     color: colors.primaryDark,
     fontFamily: 'Inter_600SemiBold',
     fontSize: 12,
-    backgroundColor: 'rgba(27,122,74,0.08)',
+    backgroundColor: colors.primarySoft,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
@@ -1151,7 +1151,7 @@ const styles = StyleSheet.create({
   },
   quoteActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   useBtn: {
-    backgroundColor: 'rgba(27,122,74,0.12)',
+    backgroundColor: colors.primarySoft,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 10,
@@ -1164,7 +1164,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     alignItems: 'center',
   },
-  googleBtnTxt: { color: '#fff', fontWeight: '700', fontFamily: 'Inter_700Bold' },
+  googleBtnTxt: { color: colors.surface, fontWeight: '700', fontFamily: 'Inter_700Bold' },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1193,7 +1193,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   primaryTxt: {
-    color: '#fff',
+    color: colors.surface,
     fontWeight: '700',
     fontSize: 16,
     fontFamily: 'Inter_700Bold',

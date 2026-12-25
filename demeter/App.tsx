@@ -28,7 +28,7 @@ export default function App() {
     return (
       <View style={styles.boot}>
         <LinearGradient
-          colors={['#0f3d28', colors.primary, '#2f9e64']}
+          colors={[colors.splashFrom, colors.primary, colors.splashTo]}
           start={{ x: 0.15, y: 0 }}
           end={{ x: 0.9, y: 1 }}
           style={StyleSheet.absoluteFill}

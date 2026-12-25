@@ -23,7 +23,7 @@ App.tsx
               ▼
         services/   store, speech, recipes, backup, priceSearch, webSearch, ai*, syncDelfos
         domain/     parseUtterance, categories, units, stats, shopProfiles, recipes
-        shared/     theme, format, BottomNav (safe-area + dock helpers)
+        shared/     theme, ui, uiCopy, format, BottomNav (safe-area + dock helpers)
 ```
 
 ## Capas
@@ -38,7 +38,7 @@ App.tsx
 
 ## Navegación y safe-area
 
-- Bottom nav: píldora flotante icon-only (como Delfos), `navDockBottom(insets.bottom)`.
+- Bottom nav: superficie redondeada con icono y etiqueta, `navDockBottom(insets.bottom)`. Tokens visuales en `shared/theme.ts`.
 - FABs / composer: `floatingDockBottom` = tope de píldora + gap.
 - Listas: `contentBottomPad` para no quedar bajo el dock.
 

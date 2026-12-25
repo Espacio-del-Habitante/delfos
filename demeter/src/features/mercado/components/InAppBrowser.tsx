@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   },
   hitMedia: { justifyContent: 'center' },
   hitImg: { width: 72, height: 72, borderRadius: 14, backgroundColor: colors.bg },
-  hitImgFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(27,122,74,0.12)' },
+  hitImgFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft },
   hitImgLetter: { color: colors.primary, fontWeight: '800', fontSize: 22, fontFamily: 'Inter_800ExtraBold' },
   hitBody: { flex: 1, minWidth: 0, gap: 4 },
   storeBadge: {
@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: radius.pill,
   },
-  useBtnTxt: { color: '#fff', fontWeight: '700', fontSize: 12, fontFamily: 'Inter_700Bold' },
+  useBtnTxt: { color: colors.surface, fontWeight: '700', fontSize: 12, fontFamily: 'Inter_700Bold' },
   googleBtn: {
     marginTop: 8,
     backgroundColor: colors.surface,

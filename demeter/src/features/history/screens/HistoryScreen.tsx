@@ -420,7 +420,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
   },
-  ctaTxt: { color: '#fff', fontFamily: 'Inter_700Bold', fontSize: 15 },
+  ctaTxt: { color: colors.surface, fontFamily: 'Inter_700Bold', fontSize: 15 },
   syncBtn: {
     borderWidth: 1,
     borderColor: colors.primary,
@@ -440,7 +440,7 @@ const styles = StyleSheet.create({
   meta: { ...type.label },
   pills: { marginTop: 8 },
   pill: {
-    backgroundColor: 'rgba(27,122,74,0.1)',
+    backgroundColor: colors.primarySoft,
     borderRadius: radius.pill,
     paddingHorizontal: 10,
     paddingVertical: 6,
@@ -459,7 +459,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(15,23,42,0.05)',
+    backgroundColor: colors.bg,
   },
   backTxt: { fontSize: 28, lineHeight: 32, color: colors.text, marginTop: -2 },
   detailStore: { ...type.title, fontSize: 20 },
