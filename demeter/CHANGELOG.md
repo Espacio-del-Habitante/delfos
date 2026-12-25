@@ -2,7 +2,7 @@
 
 ## Avisos y presupuesto de cada mercado 2026-12-24
 
-- Los avisos usan una sola tarjeta clara, se cierran solos o al tocarlos, y quedan en el flujo de la pantalla para no tapar el total, el carrito ni las acciones.
+- Los avisos usan un color sólido, verde o rojo, sin punto ni fondo pastel. Se cierran solos o al tocarlos, y quedan en el flujo de la pantalla para no tapar el total, el carrito ni las acciones.
 - Al empezar un mercado se puede elegir su presupuesto. Ajustes guarda solo el monto sugerido.
 - Con el mercado abierto, tocar la tarjeta de presupuesto sigue permitiendo cambiarlo. El cambio se guarda al confirmar o al salir del campo.
 - En Mercado, las tarjetas del resumen, la lista del carrito, las ideas y la barra de acciones comparten el mismo margen horizontal.

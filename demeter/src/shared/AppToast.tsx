@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { Pressable, View, Text, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius, shadow, space } from './theme';
+import { colors, radius, space } from './theme';
 
 type Props = {
   message: string | null;
-  /** 'info' superficie · 'warn' y 'error' aviso suave */
+  /** 'info' verde sólido · 'warn' y 'error' rojo sólido */
   tone?: 'info' | 'warn' | 'error';
   topOffset?: number;
   onHide?: () => void;
@@ -14,7 +14,7 @@ type Props = {
   inline?: boolean;
 };
 
-/** Snack de MercApp: aviso corto, legible y sin tapar las acciones. */
+/** Snack de MercApp: aviso corto, de color sólido y sin tapar las acciones. */
 export function AppToast({
   message,
   tone = 'info',
@@ -47,10 +47,9 @@ export function AppToast({
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"
         accessibilityLabel={message}
-        style={[styles.toast, warn && styles.toastWarn]}
+        style={({ pressed }) => [styles.toast, warn && styles.toastWarn, pressed && styles.pressed]}
       >
-        <View style={[styles.dot, warn && styles.dotWarn]} />
-        <Text style={[styles.txt, warn && styles.txtWarn]}>{message}</Text>
+        <Text style={styles.txt}>{message}</Text>
       </Pressable>
     </View>
   );
@@ -69,34 +68,19 @@ const styles = StyleSheet.create({
     marginBottom: space.sm,
   },
   toast: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    ...shadow.soft,
+    backgroundColor: colors.primaryDark,
+    borderRadius: radius.md,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
   },
   toastWarn: {
-    backgroundColor: colors.errorBg,
-    borderColor: colors.errorBg,
+    backgroundColor: colors.danger,
   },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.primary,
-  },
-  dotWarn: { backgroundColor: colors.errorText },
+  pressed: { opacity: 0.92 },
   txt: {
-    flex: 1,
-    color: colors.text,
+    color: colors.onPrimary,
     fontFamily: 'Inter_600SemiBold',
     fontSize: 14,
     lineHeight: 19,
   },
-  txtWarn: { color: colors.errorText },
 });
