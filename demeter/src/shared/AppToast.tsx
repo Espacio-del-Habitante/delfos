@@ -1,73 +1,102 @@
-import { useEffect } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Pressable, View, Text, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius } from './theme';
+import { colors, radius, shadow, space } from './theme';
 
 type Props = {
   message: string | null;
-  /** 'info' verde oscuro · 'warn' ámber · 'error' rojo suave */
+  /** 'info' superficie · 'warn' y 'error' aviso suave */
   tone?: 'info' | 'warn' | 'error';
   topOffset?: number;
   onHide?: () => void;
   durationMs?: number;
+  /** En el flujo de la pantalla, sin tapar el total ni las acciones. */
+  inline?: boolean;
 };
 
-/** Snackbar flotante al estilo MercApp. */
+/** Snack de MercApp: aviso corto, legible y sin tapar las acciones. */
 export function AppToast({
   message,
   tone = 'info',
   topOffset,
   onHide,
   durationMs = 2800,
+  inline = false,
 }: Props) {
   const insets = useSafeAreaInsets();
+  const hideRef = useRef(onHide);
+  hideRef.current = onHide;
 
   useEffect(() => {
-    if (!message || !onHide) return;
-    const t = setTimeout(onHide, durationMs);
+    if (!message) return;
+    const t = setTimeout(() => hideRef.current?.(), durationMs);
     return () => clearTimeout(t);
-  }, [message, onHide, durationMs]);
+  }, [message, durationMs]);
 
   if (!message) return null;
 
-  const bg =
-    tone === 'error'
-      ? colors.toastError
-      : tone === 'warn'
-        ? colors.toastWarn
-        : colors.toast;
+  const warn = tone === 'warn' || tone === 'error';
 
   return (
     <View
-      pointerEvents="none"
-      style={[
-        styles.toast,
-        { top: topOffset ?? insets.top + 56, backgroundColor: bg },
-      ]}
-      accessibilityLiveRegion="polite"
+      pointerEvents="box-none"
+      style={inline ? styles.inline : [styles.wrap, { top: topOffset ?? insets.top + 58 }]}
     >
-      <Text style={styles.txt}>{message}</Text>
+      <Pressable
+        onPress={onHide}
+        accessibilityRole="alert"
+        accessibilityLiveRegion="polite"
+        accessibilityLabel={message}
+        style={[styles.toast, warn && styles.toastWarn]}
+      >
+        <View style={[styles.dot, warn && styles.dotWarn]} />
+        <Text style={[styles.txt, warn && styles.txtWarn]}>{message}</Text>
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  toast: {
+  wrap: {
     position: 'absolute',
-    alignSelf: 'center',
-    left: 24,
-    right: 24,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: radius.pill,
+    left: space.lg,
+    right: space.lg,
     zIndex: 200,
     elevation: 20,
   },
-  txt: {
-    color: colors.surface,
-    fontWeight: '600',
-    fontSize: 13,
-    fontFamily: 'Inter_600SemiBold',
-    textAlign: 'center',
+  inline: {
+    marginHorizontal: space.lg,
+    marginBottom: space.sm,
   },
+  toast: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    ...shadow.soft,
+  },
+  toastWarn: {
+    backgroundColor: colors.errorBg,
+    borderColor: colors.errorBg,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.primary,
+  },
+  dotWarn: { backgroundColor: colors.errorText },
+  txt: {
+    flex: 1,
+    color: colors.text,
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 14,
+    lineHeight: 19,
+  },
+  txtWarn: { color: colors.errorText },
 });

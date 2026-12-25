@@ -80,6 +80,8 @@ export function RecipesScreen() {
         contamos el paso a paso.
       </Text>
 
+      <AppToast inline message={toast} tone={toastTone} onHide={() => setToast(null)} />
+
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: space.lg,
@@ -178,11 +180,6 @@ export function RecipesScreen() {
         title={info?.title || ''}
         body={info?.body || ''}
         onClose={() => setInfo(null)}
-      />
-      <AppToast
-        message={toast}
-        tone={toastTone}
-        onHide={() => setToast(null)}
       />
     </View>
   );

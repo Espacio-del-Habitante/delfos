@@ -31,6 +31,7 @@ import {
   SummaryCard,
 } from '../../../shared/ui';
 import { uiCopy } from '../../../shared/uiCopy';
+import { AppToast } from '../../../shared/AppToast';
 import { shopProfileMeta } from '../../../domain/shopProfiles';
 import { formatCop, formatQty, formatUnit } from '../../../shared/format';
 import { categoryMeta, mergeCategories } from '../../../domain/categories';
@@ -150,10 +151,13 @@ export function MercadoScreen({ onOpenSettings }: Props) {
   const [listening, setListening] = useState(false);
   const micPulse = useRef(new Animated.Value(0)).current;
   const [toast, setToast] = useState<string | null>(null);
+  const [toastTone, setToastTone] = useState<'info' | 'warn' | 'error'>('info');
+  const [startBudget, setStartBudget] = useState('');
   const [editItem, setEditItem] = useState<CartItem | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
   const [budgetEdit, setBudgetEdit] = useState<string | null>(null);
+  const budgetEditRef = useRef<string | null>(null);
   const [tripStatsOpen, setTripStatsOpen] = useState(false);
   const [swipeOpenId, setSwipeOpenId] = useState<string | null>(null);
   const [trackOpen, setTrackOpen] = useState(false);
@@ -175,9 +179,9 @@ export function MercadoScreen({ onOpenSettings }: Props) {
   const trackRef = useRef<any>(null);
   const applyingRef = useRef(false);
 
-  const showToast = useCallback((msg: string) => {
+  const showToast = useCallback((msg: string, tone: 'info' | 'warn' | 'error' = 'info') => {
+    setToastTone(tone);
     setToast(msg);
-    setTimeout(() => setToast(null), 2200);
   }, []);
 
   const applyTextRef = useRef<(text: string) => Promise<void>>(async () => {});
@@ -212,6 +216,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
         : code === 'no-speech'
           ? 'No te oí. Prueba otra vez o escríbelo.'
           : 'No se pudo dictar. Escríbelo aquí.',
+      'warn',
     );
   });
 
@@ -230,6 +235,11 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     void tick;
     return getShopProfile();
   }, [tick]);
+
+  useEffect(() => {
+    if (!ready || trip) return;
+    setStartBudget(String(getState().settings.budgetDefault || ''));
+  }, [ready, trip]);
 
   const habits = useMemo(() => {
     tick;
@@ -407,11 +417,11 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     try {
     const parsed = parseUtterance(text);
     if (parsed.intent === 'unknown' || parsed.confidence < 0.35) {
-      showToast('No entendí ese producto. Prueba así: “papa 8 mil”');
+      showToast('No entendí ese producto. Prueba así: “papa 8 mil”', 'warn');
       return;
     }
     if (parsed.item?.name && !/[a-záéíóúñü]/i.test(parsed.item.name)) {
-      showToast('No entendí ese producto. Escribe el nombre, por ejemplo “papa 8 mil”.');
+      showToast('No entendí ese producto. Escribe el nombre, por ejemplo “papa 8 mil”.', 'warn');
       return;
     }
     if (parsed.intent === 'checkout') {
@@ -554,8 +564,23 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     }
   }
 
+  function commitTripBudget() {
+    const raw = budgetEditRef.current;
+    if (raw == null) return;
+    budgetEditRef.current = null;
+    setBudgetEdit(null);
+    const n = Number(String(raw).replace(/\D/g, ''));
+    if (!Number.isFinite(n) || n < 0) return;
+    const current = Number(getActiveTrip()?.budget) || 0;
+    void updateActiveTripBudget(n).then(() => {
+      if (n !== current) showToast('Presupuesto actualizado');
+    });
+  }
+
   async function onStart() {
-    await startTrip({ budget: getState().settings.budgetDefault });
+    const raw = String(startBudget).replace(/\D/g, '');
+    const budget = raw ? Number(raw) : getState().settings.budgetDefault;
+    await startTrip({ budget });
     showToast('Mercado abierto. Ya puedes agregar productos.');
   }
 
@@ -792,15 +817,35 @@ export function MercadoScreen({ onOpenSettings }: Props) {
         />
       </View>
 
+      <AppToast
+        inline
+        message={toast}
+        tone={toastTone}
+        onHide={() => setToast(null)}
+      />
+
       {!trip ? (
         <EmptyState
           icon="🛒"
           title={uiCopy.startTitle}
           text={uiCopy.startText}
           action={
-            <TourTarget id="tour-start">
-              <Button label={uiCopy.startCta} onPress={onStart} />
-            </TourTarget>
+            <View style={styles.startBudget}>
+              <Text style={styles.startBudgetLabel}>{uiCopy.startBudget}</Text>
+              <Input
+                value={startBudget ? Number(startBudget).toLocaleString('es-CO') : ''}
+                onChangeText={(t) => setStartBudget(t.replace(/[^\d]/g, ''))}
+                keyboardType="number-pad"
+                placeholder="200.000"
+                accessibilityLabel={uiCopy.startBudget}
+                returnKeyType="done"
+                onSubmitEditing={() => void onStart()}
+              />
+              <Text style={styles.startBudgetHint}>{uiCopy.startBudgetHint}</Text>
+              <TourTarget id="tour-start">
+                <Button label={uiCopy.startCta} onPress={() => void onStart()} />
+              </TourTarget>
+            </View>
           }
         />
       ) : (
@@ -824,15 +869,15 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                       ) : (
                         <TextInput
                           value={budgetEdit}
-                          onChangeText={setBudgetEdit}
+                          onChangeText={(t) => {
+                            budgetEditRef.current = t;
+                            setBudgetEdit(t);
+                          }}
                           keyboardType="number-pad"
                           selectTextOnFocus
                           autoFocus
-                          onBlur={() => {
-                            const n = Number(String(budgetEdit).replace(/\D/g, ''));
-                            setBudgetEdit(null);
-                            if (Number.isFinite(n) && n >= 0) void updateActiveTripBudget(n);
-                          }}
+                          onSubmitEditing={commitTripBudget}
+                          onBlur={commitTripBudget}
                           style={styles.budgetInput}
                         />
                       )
@@ -840,7 +885,11 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                     usedLabel={budget > 0 ? uiCopy.budgetUsed(formatUsedPct(pct)) : uiCopy.budgetNone}
                     pct={budget > 0 ? pct : 0}
                     over={over}
-                    onPress={() => setBudgetEdit(String(budget || ''))}
+                    onPress={() => {
+                      const next = String(budget || '');
+                      budgetEditRef.current = next;
+                      setBudgetEdit(next);
+                    }}
                     editing={budgetEdit != null}
                   />
                   <ProductCountCard
@@ -1097,18 +1146,6 @@ export function MercadoScreen({ onOpenSettings }: Props) {
               </View>
             </View>
           )}
-        </View>
-      )}
-
-      {toast && (
-        <View
-          pointerEvents="none"
-          style={[
-            styles.toast,
-            { bottom: floatingDockBottom(insets.bottom) + (composerOpen ? 128 : 68) },
-          ]}
-        >
-          <Text style={styles.toastTxt}>{toast}</Text>
         </View>
       )}
 
@@ -1536,16 +1573,18 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: 'Inter_600SemiBold',
   },
-  toast: {
-    position: 'absolute',
-    alignSelf: 'center',
-    left: 24,
-    right: 24,
-    zIndex: 60,
-    backgroundColor: colors.toast,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: radius.pill,
+  startBudget: { alignSelf: 'stretch', width: '100%', gap: 8, marginTop: 4 },
+  startBudgetLabel: {
+    color: colors.text,
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 13,
+    textAlign: 'center',
   },
-  toastTxt: { color: colors.surface, fontWeight: '600', fontSize: 13, fontFamily: 'Inter_600SemiBold' },
+  startBudgetHint: {
+    color: colors.muted,
+    fontFamily: 'Inter_400Regular',
+    fontSize: 12,
+    textAlign: 'center',
+    marginBottom: 4,
+  },
 });

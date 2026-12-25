@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { colors, radius, space, field, type, card } from '../../../shared/theme';
+import { AppToast } from '../../../shared/AppToast';
 import { navPillTop } from '../../../shared/BottomNav';
 import {
   AI_PROVIDERS,
@@ -97,7 +98,6 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 2200);
   }, []);
 
   const refreshModels = useCallback(async (cfg: AiSettings) => {
@@ -211,6 +211,8 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
         <View style={{ width: 40 }} />
       </View>
 
+      <AppToast inline message={toast} onHide={() => setToast(null)} />
+
       <ScrollView
         contentContainerStyle={[styles.body, { paddingBottom: 16 }]}
         keyboardShouldPersistTaps="handled"
@@ -231,7 +233,7 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
 
         <Text style={styles.section}>Mercado</Text>
         <View style={styles.card}>
-          <Text style={styles.label}>Presupuesto de cada compra</Text>
+          <Text style={styles.label}>Presupuesto sugerido</Text>
           <TextInput
             style={styles.input}
             value={budget ? Number(budget).toLocaleString('es-CO') : ''}
@@ -241,7 +243,7 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
             placeholderTextColor={colors.muted}
           />
           <Text style={styles.hintSmall}>
-            Tope de una compra. El presupuesto del mes va aparte.
+            Se propone al empezar. En cada mercado puedes cambiarlo. El del mes va aparte.
           </Text>
           <Text style={[styles.label, { marginTop: 14 }]}>Presupuesto del mes</Text>
           <TextInput
@@ -640,11 +642,6 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
         {testMsg ? <Text style={styles.testMsg}>{testMsg}</Text> : null}
       </ScrollView>
 
-      {toast && (
-        <View style={[styles.toast, { top: insets.top + 56 }]}>
-          <Text style={styles.toastTxt}>{toast}</Text>
-        </View>
-      )}
     </View>
   );
 }
@@ -786,13 +783,4 @@ const styles = StyleSheet.create({
   },
   primaryTxt: { color: colors.surface, fontWeight: '700', fontFamily: 'Inter_700Bold' },
   testMsg: { textAlign: 'center', color: colors.muted, marginTop: 8, fontFamily: 'Inter_400Regular' },
-  toast: {
-    position: 'absolute',
-    alignSelf: 'center',
-    backgroundColor: colors.toast,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: radius.pill,
-  },
-  toastTxt: { color: colors.surface, fontWeight: '600', fontSize: 13, fontFamily: 'Inter_600SemiBold' },
 });
