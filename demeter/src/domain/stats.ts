@@ -4,7 +4,13 @@ import { roundCop } from './money';
 import { convertQty } from './units';
 
 export type TripLike = {
-  items?: Array<{ category?: string; amount?: number | null }>;
+  items?: Array<{
+    name?: string;
+    category?: string;
+    amount?: number | null;
+    qty?: number;
+    unit?: string;
+  }>;
   receipt?: { ticketTotal?: number | null } | null;
   createdAt?: string | null;
   closedAt?: string | null;
@@ -453,5 +459,194 @@ export function monthOverMonth(trips: TripLike[], monthKeyValue: string, now: Da
     diff,
     pct,
     comparable: !current.incomplete && !prev.incomplete,
+  };
+}
+
+export type MonthSpendPoint = {
+  key: string;
+  label: string;
+  value: number;
+  purchases: number;
+  incomplete: boolean;
+};
+
+/** Serie mensual con compras y si el mes sigue abierto. No cambia el gasto. */
+export function monthlySpendPoints(trips: TripLike[], limit = 12, now: Date = new Date()): MonthSpendPoint[] {
+  return monthlySpendSeries(trips, limit).map((point) => ({
+    ...point,
+    purchases: trips.filter((trip) => isStatsTrip(trip) && tripMonthKey(trip) === point.key).length,
+    incomplete: isCurrentMonthBogota(point.key, now),
+  }));
+}
+
+/** Escala en pesos enteros, con tope redondo para leer miles. */
+export function niceMoneyScale(maxValue: number) {
+  const max = Math.max(0, Number(maxValue) || 0);
+  if (max <= 0) return { top: 1000, ticks: [0, 500, 1000] };
+  const steps = [1000, 2000, 5000, 10000, 20000, 25000, 50000, 100000, 200000, 250000, 500000, 1000000];
+  const step = steps.find((candidate) => candidate * 3 >= max) || Math.ceil(max / 3 / 1000000) * 1000000;
+  const top = step * 3;
+  return { top, ticks: [0, step, step * 2, top] };
+}
+
+export type PriceStatus = 'up' | 'down' | 'same' | 'insufficient';
+
+export type PriceChangeRow = {
+  name: string;
+  category: string;
+  unit: string;
+  unitPrice: number;
+  previousPrice: number | null;
+  delta: number | null;
+  deltaPct: number | null;
+  overallPct: number | null;
+  status: PriceStatus;
+  history: Array<{ unitPrice: number; date?: string }>;
+};
+
+function priceSeries(product: ProductLike) {
+  const ordered = [...(product.priceHistory || [])].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+  return ordered
+    .map((point) => {
+      const comparable = comparableUnitPrice(point);
+      return comparable ? { ...comparable, date: point.date } : null;
+    })
+    .filter((point): point is { unit: string; price: number; date: string | undefined } => point != null);
+}
+
+/** Filas de precio. Un solo dato no se confunde con un precio estable. */
+export function priceChangeRows(products: Record<string, ProductLike>): PriceChangeRow[] {
+  const families = new Map<string, ProductLike>();
+  for (const product of Object.values(products)) {
+    const key = productFamilyKey(product.name) || product.name;
+    const prev = families.get(key);
+    if (!prev) families.set(key, { ...product, name: key, priceHistory: [...(product.priceHistory || [])] });
+    else prev.priceHistory.push(...(product.priceHistory || []));
+  }
+  const rows: PriceChangeRow[] = [];
+  for (const product of families.values()) {
+    const series = priceSeries(product);
+    if (!series.length) continue;
+    const unit = series[series.length - 1].unit;
+    const same = series.filter((point) => point.unit === unit);
+    const history = same.map((point) => ({ unitPrice: point.price, date: point.date }));
+    const last = history[history.length - 1];
+    if (history.length < 2) {
+      rows.push({
+        name: product.name,
+        category: product.category || 'otros',
+        unit,
+        unitPrice: last.unitPrice,
+        previousPrice: null,
+        delta: null,
+        deltaPct: null,
+        overallPct: null,
+        status: 'insufficient',
+        history,
+      });
+      continue;
+    }
+    const previous = history[history.length - 2];
+    const delta = last.unitPrice - previous.unitPrice;
+    rows.push({
+      name: product.name,
+      category: product.category || 'otros',
+      unit,
+      unitPrice: last.unitPrice,
+      previousPrice: previous.unitPrice,
+      delta,
+      deltaPct: priceChangePct(previous.unitPrice, last.unitPrice),
+      overallPct: priceChangePct(history[0].unitPrice, last.unitPrice),
+      status: delta > 0 ? 'up' : delta < 0 ? 'down' : 'same',
+      history,
+    });
+  }
+  return rows.sort((a, b) => a.name.localeCompare(b.name, 'es'));
+}
+
+export type PriceFilter = 'all' | 'up' | 'down' | 'same';
+export type PriceSort = 'up' | 'down' | 'name';
+
+export function filterPriceRows(rows: PriceChangeRow[], filter: PriceFilter, sort: PriceSort) {
+  const visible = rows.filter((row) => {
+    if (filter === 'all') return true;
+    return row.status === filter;
+  });
+  return [...visible].sort((a, b) => {
+    if (sort === 'name') return a.name.localeCompare(b.name, 'es');
+    const left = a.deltaPct ?? (sort === 'up' ? -Infinity : Infinity);
+    const right = b.deltaPct ?? (sort === 'up' ? -Infinity : Infinity);
+    return sort === 'up' ? right - left : left - right;
+  });
+}
+
+export type CategoryProduct = { name: string; qty: number; unit: string; amount: number };
+
+export type CategoryDetail = {
+  id: string;
+  total: number;
+  products: CategoryProduct[];
+  months: Array<{ key: string; amount: number }>;
+  previousAmount: number | null;
+  comparable: boolean;
+};
+
+/** Detalle de una categoría en el periodo. Usa los mismos totales de línea. */
+export function categoryDetail(
+  trips: TripLike[],
+  categoryId: string,
+  monthKeyValue: string,
+  now: Date = new Date(),
+): CategoryDetail {
+  const statsTrips = trips.filter(isStatsTrip);
+  const periodTrips = monthKeyValue
+    ? statsTrips.filter((trip) => tripMonthKey(trip) === monthKeyValue)
+    : statsTrips;
+  const grouped = new Map<string, CategoryProduct>();
+  let total = 0;
+  for (const trip of periodTrips) {
+    for (const item of trip.items || []) {
+      if ((item.category || 'otros') !== categoryId) continue;
+      const amount = Number(item.amount) || 0;
+      if (amount <= 0) continue;
+      total += amount;
+      const name = String(item.name || 'Producto');
+      const unit = item.unit || 'und';
+      const key = `${name}::${unit}`;
+      const prev = grouped.get(key);
+      const qty = Number(item.qty) || 0;
+      if (!prev) grouped.set(key, { name, qty, unit, amount });
+      else {
+        prev.qty += qty;
+        prev.amount += amount;
+      }
+    }
+  }
+  const monthMap = new Map<string, number>();
+  for (const trip of statsTrips) {
+    const key = tripMonthKey(trip);
+    if (!key) continue;
+    const amount = (trip.items || [])
+      .filter((item) => (item.category || 'otros') === categoryId)
+      .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+    if (!amount) continue;
+    monthMap.set(key, (monthMap.get(key) || 0) + amount);
+  }
+  const months = [...monthMap.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, amount]) => ({ key, amount }));
+  const prevKey = monthKeyValue ? previousMonthKey(monthKeyValue) : null;
+  const previousAmount = prevKey ? monthMap.get(prevKey) ?? 0 : null;
+  const comparable = Boolean(
+    monthKeyValue &&
+      prevKey &&
+      !isCurrentMonthBogota(monthKeyValue, now) &&
+      !isCurrentMonthBogota(prevKey, now),
+  );
+  return {
+    id: categoryId,
+    total,
+    products: [...grouped.values()].sort((a, b) => b.amount - a.amount),
+    months,
+    previousAmount,
+    comparable,
   };
 }

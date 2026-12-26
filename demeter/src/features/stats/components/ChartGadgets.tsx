@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
-import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
-import { BarChart, LineChart, PieChart } from 'react-native-gifted-charts';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, radius, space, type } from '../../../shared/theme';
 import { formatCop, formatPct } from '../../../shared/format';
 import { chartPalette as CHART_PALETTE } from '../../../shared/theme';
+import { niceMoneyScale, type MonthSpendPoint } from '../../../domain/stats';
+import { uiCopy } from '../../../shared/uiCopy';
 
 type Bar = {
   id: string;
@@ -12,174 +12,176 @@ type Bar = {
   amount: number;
   pct: number;
 };
-type MonthPoint = { key: string; label: string; value: number };
 
 function milesLabel(amount: number) {
-  return `${Math.round(amount / 1000).toLocaleString('es-CO')} mil`;
+  if (amount <= 0) return '$0';
+  const miles = amount / 1000;
+  const text = Number.isInteger(miles) ? String(miles) : miles.toLocaleString('es-CO', { maximumFractionDigits: 1 });
+  return `$${text} mil`;
 }
 
-function ChartCard({ title, children }: { title: string; children: ReactNode }) {
+export function CategorySpend({
+  bars,
+  selectedId,
+  onSelect,
+}: {
+  bars: Bar[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+}) {
+  if (!bars.length) {
+    return (
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>{uiCopy.stats.categories}</Text>
+        <Text style={styles.muted}>{uiCopy.stats.categoriesEmpty}</Text>
+      </View>
+    );
+  }
+  const total = bars.reduce((sum, bar) => sum + bar.amount, 0) || 1;
   return (
     <View style={styles.card}>
-      <Text style={styles.cardTitle}>{title}</Text>
-      {children}
+      <Text style={styles.cardTitle}>{uiCopy.stats.categories}</Text>
+      <Text style={styles.muted}>{uiCopy.stats.categoryOpen}</Text>
+      <View style={styles.stack}>
+        {bars.map((bar, index) => {
+          const pct = (bar.amount / total) * 100;
+          return (
+            <Pressable
+              key={`seg-${bar.id}`}
+              onPress={() => onSelect(bar.id)}
+              accessibilityRole="button"
+              accessibilityLabel={uiCopy.stats.selectCategory(bar.label, formatCop(bar.amount), formatPct(pct))}
+              style={{
+                flex: Math.max(bar.amount, 1),
+                backgroundColor: CHART_PALETTE[index % CHART_PALETTE.length],
+                opacity: selectedId && selectedId !== bar.id ? 0.35 : 1,
+              }}
+            />
+          );
+        })}
+      </View>
+      {bars.map((bar, index) => {
+        const selected = selectedId === bar.id;
+        const pct = (bar.amount / total) * 100;
+        return (
+          <Pressable
+            key={bar.id}
+            onPress={() => onSelect(bar.id)}
+            accessibilityRole="button"
+            accessibilityLabel={uiCopy.stats.selectCategory(bar.label, formatCop(bar.amount), formatPct(pct))}
+            style={[styles.catRow, selected && styles.catRowOn]}
+          >
+            <View style={[styles.swatch, { backgroundColor: CHART_PALETTE[index % CHART_PALETTE.length] }]} />
+            <View style={styles.catCopy}>
+              <Text style={styles.catName}>
+                {bar.emoji} {bar.label}
+              </Text>
+              <View style={styles.track}>
+                <View
+                  style={[
+                    styles.fill,
+                    {
+                      width: `${Math.max(pct, 4)}%`,
+                      backgroundColor: CHART_PALETTE[index % CHART_PALETTE.length],
+                    },
+                  ]}
+                />
+              </View>
+            </View>
+            <View style={styles.catNums}>
+              <Text style={styles.amount}>{formatCop(bar.amount)}</Text>
+              <Text style={styles.muted}>{formatPct(pct)}</Text>
+            </View>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
-export function DonutCategories({ bars }: { bars: Bar[] }) {
-  if (!bars.length) {
-    return (
-      <ChartCard title="¿En qué gastaste?">
-        <Text style={styles.muted}>Cuando cierres compras con precios, aquí verás en qué se fue la plata.</Text>
-      </ChartCard>
-    );
-  }
-  const data = bars.map((b, i) => ({
-    value: b.amount,
-    color: CHART_PALETTE[i % CHART_PALETTE.length],
-    text: formatPct(b.pct),
-  }));
-  const total = bars.reduce((s, b) => s + b.amount, 0);
-  return (
-    <ChartCard title="¿En qué gastaste?">
-      <View style={styles.donutRow}>
-        <PieChart
-          data={data}
-          donut
-          radius={78}
-          innerRadius={48}
-          innerCircleColor={colors.surface}
-          centerLabelComponent={() => (
-            <View style={styles.centerLabel}>
-              <Text style={styles.centerSmall}>Detallado</Text>
-              <Text style={styles.centerAmt} numberOfLines={1}>
-                {formatCop(total).replace(' COP', '')}
-              </Text>
-            </View>
-          )}
-        />
-        <View style={styles.legend}>
-          {bars.map((b, i) => (
-            <View key={b.id} style={styles.legendRow}>
-              <View
-                style={[styles.swatch, { backgroundColor: CHART_PALETTE[i % CHART_PALETTE.length] }]}
-              />
-              <Text style={styles.legendTxt} numberOfLines={1}>
-                {b.label}
-              </Text>
-              <Text style={styles.legendAmt}>{formatCop(b.amount)} · {formatPct(b.pct)}</Text>
-            </View>
-          ))}
-        </View>
-      </View>
-    </ChartCard>
-  );
-}
-
-export function BarsCategories({ bars }: { bars: Bar[] }) {
-  const { width } = useWindowDimensions();
-  if (!bars.length) {
-    return (
-      <ChartCard title="Gasto por categoría">
-        <Text style={styles.muted}>Cuando cierres compras con precios, aquí verás el gasto por categoría.</Text>
-      </ChartCard>
-    );
-  }
-  const chartW = Math.min(width - 72, 340);
-  const data = bars.map((b, i) => ({
-    value: b.amount,
-    label: b.emoji,
-    frontColor: CHART_PALETTE[i % CHART_PALETTE.length],
-    topLabelComponent: () => (
-      <Text style={styles.barTop}>{milesLabel(b.amount)}</Text>
-    ),
-  }));
-  return (
-    <ChartCard title="Gasto por categoría">
-      <BarChart
-        data={data}
-        width={chartW}
-        height={160}
-        barWidth={28}
-        spacing={16}
-        roundedTop
-        roundedBottom
-        hideRules
-        xAxisThickness={0}
-        yAxisThickness={0}
-        yAxisTextStyle={styles.axis}
-        noOfSections={3}
-        isAnimated
-        animationDuration={600}
-      />
-      <View style={styles.barLegend}>
-        {bars.map((b) => (
-          <Text key={b.id} style={styles.barLegendTxt}>
-            {b.label} · {formatCop(b.amount)}
-          </Text>
-        ))}
-      </View>
-    </ChartCard>
-  );
-}
-
-export function TrendMonthly({ series }: { series: MonthPoint[] }) {
-  const { width } = useWindowDimensions();
+export function TrendMonthly({
+  series,
+  selectedKey,
+  onSelect,
+}: {
+  series: MonthSpendPoint[];
+  selectedKey: string | null;
+  onSelect: (key: string) => void;
+}) {
   if (series.length < 2) {
     return (
-      <ChartCard title="Gasto mensual">
-        <Text style={styles.muted}>
-          Con compras de 2 meses te mostramos cómo va tu gasto.
-        </Text>
-      </ChartCard>
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>{uiCopy.stats.trend}</Text>
+        <Text style={styles.muted}>{uiCopy.stats.trendEmpty}</Text>
+      </View>
     );
   }
-  const chartW = Math.min(width - 72, 340);
-  const data = series.map((p) => ({
-    value: p.value,
-    label: p.label,
-    dataPointText: milesLabel(p.value),
-  }));
+  const scale = niceMoneyScale(Math.max(...series.map((point) => point.value)));
+  const selected = series.find((point) => point.key === selectedKey) || series[series.length - 1];
+  const selectedIndex = series.findIndex((point) => point.key === selected.key);
+  const prev = selectedIndex > 0 ? series[selectedIndex - 1] : null;
+  const comparable = Boolean(prev && !selected.incomplete && !prev.incomplete);
+  const diff = prev ? selected.value - prev.value : null;
+  const pct = prev && prev.value && diff != null ? Math.round((diff / prev.value) * 10000) / 100 : null;
+
   return (
-    <ChartCard title="Gasto mensual">
-      <LineChart
-        data={data}
-        width={chartW}
-        height={170}
-        color={colors.primary}
-        thickness={3}
-        startFillColor={colors.primarySoft}
-        endFillColor={colors.bg}
-        startOpacity={0.9}
-        endOpacity={0.05}
-        areaChart
-        hideRules
-        xAxisThickness={0}
-        yAxisThickness={0}
-        yAxisTextStyle={styles.axis}
-        xAxisLabelTextStyle={styles.axis}
-        dataPointsColor={colors.primaryDark}
-        dataPointsRadius={4}
-        noOfSections={3}
-        isAnimated
-        animationDuration={700}
-        curved
-      />
-      {series.map((point, index) => {
-        const prev = series[index - 1];
-        const diff = prev ? point.value - prev.value : null;
-        const pct = prev && prev.value ? Math.round((diff! / prev.value) * 10000) / 100 : null;
-        return (
-          <Text key={point.key} style={styles.barLegendTxt}>
-            {point.label} {formatCop(point.value)}
-            {diff != null && pct != null
-              ? ` · ${diff >= 0 ? '+' : ''}${formatCop(diff)} · ${String(pct).replace('.', ',')}%`
-              : ''}
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{uiCopy.stats.trend}</Text>
+      <Text style={styles.muted}>{uiCopy.stats.trendHint}</Text>
+      <View style={styles.chartRow}>
+        <View style={styles.axis}>
+          {[...scale.ticks].reverse().map((tick) => (
+            <Text key={tick} style={styles.axisTxt}>
+              {milesLabel(tick)}
+            </Text>
+          ))}
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bars}>
+          {series.map((point) => {
+            const height = Math.max(8, Math.round((point.value / scale.top) * 132));
+            const on = point.key === selected.key;
+            return (
+              <Pressable
+                key={point.key}
+                onPress={() => onSelect(point.key)}
+                accessibilityRole="button"
+                accessibilityLabel={`Ver gasto de ${point.label}${point.incomplete ? ' en curso' : ''}, ${formatCop(point.value)}`}
+                style={styles.barCol}
+              >
+                <View style={styles.barTrack}>
+                  <View
+                    style={[
+                      styles.bar,
+                      { height },
+                      point.incomplete && styles.barOpen,
+                      on && styles.barOn,
+                    ]}
+                  />
+                </View>
+                <Text style={styles.barLabel}>{point.label}</Text>
+                {point.incomplete ? <Text style={styles.openTag}>{uiCopy.stats.trendOpen}</Text> : null}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+      <View style={styles.detail}>
+        <Text style={styles.catName}>
+          {selected.label}
+          {selected.incomplete ? ` · ${uiCopy.stats.trendOpen}` : ''}
+        </Text>
+        <Text style={styles.amount}>{formatCop(selected.value)}</Text>
+        <Text style={styles.muted}>{uiCopy.stats.trendPurchases(selected.purchases)}</Text>
+        {comparable && diff != null && pct != null ? (
+          <Text style={styles.muted}>
+            {uiCopy.stats.trendVsPrevious} {diff >= 0 ? '+' : '−'}
+            {formatCop(Math.abs(diff))} · {String(pct).replace('.', ',')}%
           </Text>
-        );
-      })}
-    </ChartCard>
+        ) : selected.incomplete ? (
+          <Text style={styles.muted}>{uiCopy.stats.trendNotComparable}</Text>
+        ) : null}
+      </View>
+    </View>
   );
 }
 
@@ -199,28 +201,75 @@ const styles = StyleSheet.create({
   },
   cardTitle: { fontFamily: 'Inter_700Bold', fontSize: 16, color: colors.text },
   muted: { ...type.label },
-  donutRow: {
+  stack: { flexDirection: 'row', height: 28, borderRadius: radius.pill, overflow: 'hidden', gap: 2 },
+  catRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    flexWrap: 'wrap',
-    justifyContent: 'center',
+    gap: 8,
+    minHeight: 52,
+    paddingVertical: 6,
+    paddingHorizontal: 6,
+    borderRadius: radius.sm,
   },
-  centerLabel: { alignItems: 'center', paddingHorizontal: 4 },
-  centerSmall: { ...type.label, fontSize: 10 },
-  centerAmt: {
-    fontFamily: 'Inter_800ExtraBold',
-    fontSize: 12,
-    color: colors.primary,
-    maxWidth: 88,
-  },
-  legend: { flex: 1, minWidth: 140, gap: 6 },
-  legendRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  catRowOn: { backgroundColor: colors.primarySoft },
   swatch: { width: 10, height: 10, borderRadius: 3 },
-  legendTxt: { flex: 1, fontFamily: 'Inter_600SemiBold', fontSize: 12, color: colors.text },
-  legendAmt: { fontFamily: 'Inter_700Bold', fontSize: 12, color: colors.primary },
-  axis: { color: colors.muted, fontSize: 10, fontFamily: 'Inter_400Regular' },
-  barTop: { fontSize: 9, color: colors.muted, fontFamily: 'Inter_600SemiBold', marginBottom: 2 },
-  barLegend: { gap: 4, marginTop: 4 },
-  barLegendTxt: { fontFamily: 'Inter_400Regular', fontSize: 12, color: colors.muted },
+  catCopy: { flex: 1, minWidth: 0, gap: 4, alignSelf: 'stretch' },
+  catName: { fontFamily: 'Inter_600SemiBold', fontSize: 14, color: colors.text },
+  track: { height: 8, width: '100%', borderRadius: radius.pill, backgroundColor: colors.primaryLine, overflow: 'hidden' },
+  fill: { height: 8, borderRadius: radius.pill },
+  catNums: { alignItems: 'flex-end' },
+  amount: { color: colors.primary, fontFamily: 'Inter_700Bold', fontSize: 14 },
+  chartRow: { flexDirection: 'row', gap: 6, alignItems: 'stretch' },
+  axis: { width: 54, justifyContent: 'space-between', paddingBottom: 36 },
+  axisTxt: { color: colors.muted, fontSize: 10, fontFamily: 'Inter_400Regular' },
+  bars: { alignItems: 'flex-end', gap: 4, paddingRight: 4, minHeight: 168 },
+  barCol: { width: 46, alignItems: 'center', gap: 4 },
+  barTrack: { height: 132, justifyContent: 'flex-end' },
+  bar: { width: 28, borderRadius: 8, backgroundColor: colors.primary },
+  barOpen: { backgroundColor: colors.brandSecondary },
+  barOn: { borderWidth: 2, borderColor: colors.primaryDark },
+  barLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 11, color: colors.text },
+  openTag: { fontFamily: 'Inter_600SemiBold', fontSize: 10, color: colors.muted, textAlign: 'center' },
+  detail: { gap: 2, paddingTop: 4 },
+  priceChart: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, minHeight: 132, paddingTop: 8 },
+  priceCol: { flex: 1, minWidth: 36, alignItems: 'center', gap: 4 },
+  priceTrack: { height: 96, width: '100%', justifyContent: 'flex-end', alignItems: 'center' },
+  priceBar: { width: 18, borderRadius: 6, backgroundColor: colors.primary },
+  priceBarOn: { backgroundColor: colors.primaryDark, borderWidth: 2, borderColor: colors.primaryDark },
 });
+
+export function PriceHistoryChart({
+  history,
+  selected,
+  onSelect,
+}: {
+  history: Array<{ unitPrice: number; date?: string }>;
+  selected: number | null;
+  onSelect: (index: number) => void;
+}) {
+  const max = Math.max(...history.map((point) => point.unitPrice), 1);
+  return (
+    <View>
+      <Text style={styles.muted}>{uiCopy.stats.priceChart}</Text>
+      <View style={styles.priceChart}>
+        {history.map((point, index) => {
+          const height = Math.max(8, Math.round((point.unitPrice / max) * 96));
+          const on = selected === index;
+          return (
+            <Pressable
+              key={`${point.date || 'p'}-${index}`}
+              onPress={() => onSelect(index)}
+              accessibilityRole="button"
+              accessibilityLabel={`${uiCopy.stats.exactPrice} ${formatCop(point.unitPrice)}`}
+              style={styles.priceCol}
+            >
+              <View style={styles.priceTrack}>
+                <View style={[styles.priceBar, { height }, on && styles.priceBarOn]} />
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}

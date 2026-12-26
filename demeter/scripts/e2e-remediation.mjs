@@ -129,6 +129,9 @@ async function startTrip(page, budget) {
     await page.getByText('Vas llevando').waitFor({ timeout: 15000 });
   }
 }
+async function saveSheet(page) {
+  await page.getByRole('dialog').getByText('Listo', { exact: true }).click();
+}
 async function closeComposer(page) {
   const close = page.getByRole('button', { name: 'Cerrar barra de escritura' });
   if (await close.isVisible().catch(() => false)) await close.click();
@@ -171,8 +174,21 @@ async function setMonthlyBudget(page, amount) {
   await page.waitForTimeout(400);
 }
 async function chooseMonth(page, label) {
+  const direct = page.getByRole('button', { name: `Elegir mes ${label}` });
+  if (!(await direct.count())) await page.getByRole('button', { name: 'Elegir periodo' }).click();
   await page.getByRole('button', { name: `Elegir mes ${label}` }).click();
   await page.waitForTimeout(300);
+}
+async function openMonthChip(page, pattern) {
+  let chip = page.getByRole('button', { name: pattern });
+  if (!(await chip.count())) {
+    await page.getByRole('button', { name: 'Elegir periodo' }).click();
+    chip = page.getByRole('button', { name: pattern });
+  }
+  const found = (await chip.count()) > 0;
+  if (found) await chip.first().click();
+  await page.waitForTimeout(200);
+  return found;
 }
 
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });
@@ -233,14 +249,14 @@ try {
     const removed = lineTotal(mid) === 391700 && mid.items.length === 6;
     await page.getByText(/huevos/).first().click();
     await page.getByLabel('Cantidad (admite decimales)').fill('3');
-    await page.getByText('Listo', { exact: true }).click();
+    await saveSheet(page);
     await page.waitForTimeout(300);
     mid = activeTrip(await stored(page));
     const eggs = mid.items.find((it) => /huevo/.test(it.name));
     const edited = eggs?.qty === 3 && lineTotal(mid) === 402200;
     await page.getByText(/huevos/).first().click();
     await page.getByLabel('Cantidad (admite decimales)').fill('2');
-    await page.getByText('Listo', { exact: true }).click();
+    await saveSheet(page);
     await page.waitForTimeout(300);
     mid = activeTrip(await stored(page));
     const restored = lineTotal(mid) === 391700 && mid.items.length === 6;
@@ -504,9 +520,8 @@ try {
   const monthNotes = [];
   let monthsOk = true;
   for (const [label, spend, available, pct, count] of monthExpect) {
-    const chip = monthPage.getByRole('button', { name: new RegExp(`Elegir mes .*${label.split(' ')[0]}`, 'i') });
-    if (await chip.count()) await chip.first().click();
-    else monthsOk = false;
+    const chip = await openMonthChip(monthPage, new RegExp(`Elegir mes .*${label.split(' ')[0]}`, 'i'));
+    if (!chip) monthsOk = false;
     await monthPage.waitForTimeout(300);
     const text = await bodyText(monthPage);
     const ok = text.includes(cop(spend)) && text.includes(cop(available)) && text.includes(pct) && text.includes(`${count} compra`);
@@ -523,7 +538,15 @@ try {
     evidence: await shot(monthPage, 'e2e-12'),
   });
 
-  const trend = await bodyText(monthPage);
+  await monthPage.getByText('Gasto mensual').scrollIntoViewIfNeeded();
+  const trendBits = [];
+  for (const label of ['dic', 'ene', 'feb']) {
+    const point = monthPage.getByRole('button', { name: new RegExp(`Ver gasto de ${label}`, 'i') });
+    if (await point.count()) await point.first().click();
+    await monthPage.waitForTimeout(200);
+    trendBits.push(await bodyText(monthPage));
+  }
+  const trend = trendBits.join(' ');
   const trendOk = trend.includes(cop(107676)) && trend.includes(cop(133100)) && trend.includes(cop(106000)) && trend.includes(cop(25424)) && trend.includes('23,61') && trend.includes(cop(27100)) && trend.includes('20,36');
   record({
     id: 'E2E-13',
@@ -554,7 +577,17 @@ try {
   await monthPage.getByLabel('Volver al historial').click();
     await go(monthPage, 'Estadísticas');
     await monthPage.getByText('Cambios de precio').scrollIntoViewIfNeeded();
-    const priceText = await bodyText(monthPage);
+    const eggBtn = monthPage.getByRole('button', { name: /Ver historial de .*huevo/i });
+    if (await eggBtn.count()) await eggBtn.first().click();
+    const eggHist = await bodyText(monthPage);
+    const backFromEgg = monthPage.getByRole('button', { name: 'Volver' });
+    if (await backFromEgg.count()) await backFromEgg.click();
+    const chickenBtn = monthPage.getByRole('button', { name: /Ver historial de .*pechuga/i });
+    if (await chickenBtn.count()) await chickenBtn.first().click();
+    const chickenHist = await bodyText(monthPage);
+    const backFromChicken = monthPage.getByRole('button', { name: 'Volver' });
+    if (await backFromChicken.count()) await backFromChicken.click();
+    const priceText = `${eggHist} ${chickenHist}`;
   const priceOk = priceText.includes(cop(16500)) && priceText.includes(cop(18000)) && priceText.includes(cop(19000)) && priceText.includes('9,09') && priceText.includes('5,56') && priceText.includes('15,15') && priceText.includes('4,17') && /huevo/i.test(eggSearch);
   record({
     id: 'E2E-15',
@@ -737,8 +770,7 @@ try {
       await page.getByLabel('Volver al historial').click();
     }
     await go(page, 'Estadísticas');
-    const janChip = page.getByRole('button', { name: /Elegir mes .*enero/i });
-    if (await janChip.count()) await janChip.first().click();
+    await openMonthChip(page, /Elegir mes .*enero/i);
     await page.waitForTimeout(300);
     const after = await bodyText(page);
     const state2 = await stored(page);
@@ -794,12 +826,10 @@ try {
     const decOk = closed.some((t) => String(t.closedAt).startsWith('2027-01-01T04:59:59'));
     const janOk = closed.some((t) => String(t.closedAt).startsWith('2027-01-01T05:00:00'));
     const historyOk = /1.*ene.*2027/i.test(hist) && /31.*dic.*2026/i.test(hist);
-    const febChip = page.getByRole('button', { name: /Elegir mes .*febrero/i });
-    const febVisible = (await febChip.count()) > 0;
-    if (febVisible) await febChip.first().click();
+    const febVisible = await openMonthChip(page, /Elegir mes .*febrero/i);
     await page.waitForTimeout(250);
     const febText = await bodyText(page);
-    const emptyOk = febVisible && /no tiene compras|no hay tendencia/i.test(febText) && !/-100%/.test(febText) && /todavía no termina|no tiene compras|no hay tendencia/i.test(march) && !/-100%/.test(march);
+    const emptyOk = febVisible && /no tiene compras|no hay tendencia/i.test(febText) && !/-100%/.test(febText) && /sigue en curso|todavía no termina|no tiene compras|no hay tendencia/i.test(march) && !/-100%/.test(march);
     record({
       id: 'E2E-22',
       scenario: 'Límites de fechas',
@@ -825,7 +855,7 @@ try {
       await closeComposer(page);
       await page.getByText(/papa/).first().click();
       await page.getByLabel('Cantidad (admite decimales)').fill('3');
-      await page.getByText('Listo', { exact: true }).click();
+      await saveSheet(page);
       const edited = activeTrip(await stored(page)).items[0]?.qty === 3;
       for (const label of ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Ajustes']) {
         const box = await page.getByRole('tab', { name: label }).boundingBox();
@@ -1028,7 +1058,7 @@ try {
     await closeComposer(page);
     await page.getByText(/papa/).first().click();
     await page.getByLabel('Cantidad (admite decimales)').fill('-3');
-    await page.getByText('Listo', { exact: true }).click();
+    await saveSheet(page);
     await page.waitForTimeout(300);
     const qtyText = await bodyText(page);
     const afterQty = activeTrip(await stored(page)).items[0];
@@ -1036,7 +1066,7 @@ try {
       await page.getByText(/papa/).first().click();
     }
     await page.getByLabel('Precio total').fill('0');
-    await page.getByText('Listo', { exact: true }).click();
+    await saveSheet(page);
     await page.waitForTimeout(300);
     const afterPrice = activeTrip(await stored(page)).items[0];
     const priceText = await bodyText(page);

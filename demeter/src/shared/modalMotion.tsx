@@ -65,16 +65,25 @@ export function MotionModal({
     }
     if (!mountedRef.current) return;
     progress.stopAnimation();
+    const closeMs = gentle ? 120 : 180;
+    let closed = false;
+    const finish = () => {
+      if (closed) return;
+      closed = true;
+      mountedRef.current = false;
+      setMounted(false);
+    };
     Animated.timing(progress, {
       toValue: 0,
-      duration: gentle ? 120 : 180,
+      duration: closeMs,
       easing: EASE_OUT,
       useNativeDriver: true,
     }).start(({ finished }) => {
-      if (!finished) return;
-      mountedRef.current = false;
-      setMounted(false);
+      if (finished) finish();
     });
+    // ponytail: el callback de Animated a veces no llega en web con el reloj de prueba; el tope desmonta igual. Subir el margen si el cierre se ve cortado.
+    const timer = setTimeout(finish, closeMs + 80);
+    return () => clearTimeout(timer);
   }, [visible, kind, progress]);
 
   if (!mounted) return null;

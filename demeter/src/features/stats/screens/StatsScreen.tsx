@@ -3,20 +3,25 @@ import { View, Text, StyleSheet, ScrollView, Share, Pressable } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { colors, radius, space, card, type } from '../../../shared/theme';
-import { formatCop, formatQty } from '../../../shared/format';
+import { formatCop, formatPct, formatQty, formatUnit } from '../../../shared/format';
 import { navPillTop } from '../../../shared/BottomNav';
 import { categoryMeta } from '../../../domain/categories';
 import {
   spentTotal,
   aggregateCategories,
   categoryBars,
-  productsWithSparks,
+  categoryDetail,
+  filterPriceRows,
+  priceChangeRows,
   shareBlurb,
   idealMonthlyMarket,
-  monthlySpendSeries,
+  monthlySpendPoints,
   monthlySpendSummary,
-  monthOverMonth,
+  priceChangePct,
+  productFamilyKey,
   unreconciledTotal,
+  type PriceFilter,
+  type PriceSort,
   type StatsWidgetId,
 } from '../../../domain/stats';
 import { monthKeyBogota, nextMonthKey } from '../../../domain/dates';
@@ -33,26 +38,12 @@ import {
 } from '../../../services/store';
 import { mergeCategories } from '../../../domain/categories';
 import { TourTarget } from '@wrack/react-native-tour-guide';
+import { InfoModal } from '../../../shared/InfoModal';
+import { uiCopy } from '../../../shared/uiCopy';
 import { WidgetPicker } from '../components/WidgetPicker';
-import { BarsCategories, DonutCategories, TrendMonthly } from '../components/ChartGadgets';
+import { CategorySpend, PriceHistoryChart, TrendMonthly } from '../components/ChartGadgets';
 
-/** Mini sparkline sin dependencias: barras de altura relativa. */
-function SparkBars({ history }: { history: Array<{ unitPrice: number }> }) {
-  const vals = history.map((h) => h.unitPrice);
-  const min = Math.min(...vals);
-  const max = Math.max(...vals);
-  const span = max - min || 1;
-  return (
-    <View style={spark.row}>
-      {vals.map((v, i) => (
-        <View
-          key={i}
-          style={[spark.bar, { height: 6 + ((v - min) / span) * 22 }]}
-        />
-      ))}
-    </View>
-  );
-}
+let rememberedPeriod = 'actual';
 
 function formatPctExact(value: number) {
   const rounded = Math.round(value * 100) / 100;
@@ -62,25 +53,43 @@ function formatPctExact(value: number) {
 function monthLabel(key: string) {
   const [year, month] = key.split('-').map(Number);
   if (!year || !month) return key;
-  const label = new Date(Date.UTC(year, month - 1, 15)).toLocaleDateString('es-CO', {
+  return new Date(Date.UTC(year, month - 1, 15)).toLocaleDateString('es-CO', {
     month: 'long',
     year: 'numeric',
     timeZone: 'America/Bogota',
   });
-  return label;
 }
 
-const spark = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 28, marginTop: 6 },
-  bar: { width: 6, borderRadius: 2, backgroundColor: colors.primary, opacity: 0.85 },
-});
+function shortDate(iso?: string) {
+  if (!iso) return '';
+  return new Date(iso).toLocaleDateString('es-CO', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'America/Bogota',
+  });
+}
 
 export function StatsScreen() {
   const insets = useSafeAreaInsets();
   const [ready, setReady] = useState(false);
   const [tick, setTick] = useState(0);
   const [editGadgets, setEditGadgets] = useState(false);
-  const [period, setPeriod] = useState<string>('actual');
+  const [period, setPeriodState] = useState(rememberedPeriod);
+  const [periodOpen, setPeriodOpen] = useState(false);
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [productName, setProductName] = useState<string | null>(null);
+  const [trendKey, setTrendKey] = useState<string | null>(null);
+  const [priceFilter, setPriceFilter] = useState<PriceFilter>('all');
+  const [priceSort, setPriceSort] = useState<PriceSort>('name');
+  const [howOpen, setHowOpen] = useState(false);
+  const [pricePoint, setPricePoint] = useState<number | null>(null);
+
+  function setPeriod(next: string) {
+    rememberedPeriod = next;
+    setPeriodState(next);
+    setPeriodOpen(false);
+  }
 
   useEffect(() => {
     let alive = true;
@@ -98,7 +107,7 @@ export function StatsScreen() {
   const data = useMemo(() => {
     void tick;
     const trips = listStatsTrips();
-    const allowedTrips = new Set(trips.map((t) => t.id));
+    const allowedTrips = new Set(trips.map((trip) => trip.id));
     const products = Object.fromEntries(
       Object.entries(getProducts()).map(([key, product]) => [
         key,
@@ -111,7 +120,7 @@ export function StatsScreen() {
       ]),
     );
     const catalog = mergeCategories(getCustomCategories());
-    const tripMonths = [...new Set(trips.map((t) => monthKeyBogota(t.closedAt || t.createdAt)).filter(Boolean))] as string[];
+    const tripMonths = [...new Set(trips.map((trip) => monthKeyBogota(trip.closedAt || trip.createdAt)).filter(Boolean))] as string[];
     const currentKey = monthKeyBogota(new Date()) || '';
     const monthChoices: string[] = [];
     let cursor = tripMonths.sort()[0] || currentKey;
@@ -123,271 +132,426 @@ export function StatsScreen() {
       cursor = next;
     }
     const monthKey = period === 'actual' ? currentKey : period === 'todo' ? '' : period;
-    const periodTrips = monthKey ? trips.filter((t) => monthKeyBogota(t.closedAt || t.createdAt) === monthKey) : trips;
+    const periodTrips = monthKey ? trips.filter((trip) => monthKeyBogota(trip.closedAt || trip.createdAt) === monthKey) : trips;
     const catTotals = aggregateCategories(periodTrips);
-    const ideal = idealMonthlyMarket(products);
     const monthlyBudget = Number(getState().settings.monthlyBudget) || 0;
     const month = monthlySpendSummary(trips, monthlyBudget, monthKey || currentKey);
     return {
       trips,
       yearTotal: spentTotal(trips),
       bars: categoryBars(periodTrips, catalog),
-      sparks: productsWithSparks(products, 12),
+      prices: priceChangeRows(products),
       blurb: shareBlurb(catTotals),
-      ideal,
-      months: monthlySpendSeries(trips, 12),
+      ideal: idealMonthlyMarket(products),
+      months: monthlySpendPoints(trips, 12),
       month,
       usedPct: month.budget > 0 ? (month.paid / month.budget) * 100 : 0,
-      mom: monthKey ? monthOverMonth(trips, monthKey) : null,
       gap: unreconciledTotal(periodTrips),
       catalog,
       monthChoices,
+      monthKey,
       periodLabel: period === 'todo' ? 'Todo el historial' : monthLabel(monthKey || currentKey),
     };
   }, [tick, ready, period]);
 
+  const visiblePrices = useMemo(
+    () => filterPriceRows(data.prices, priceFilter, priceSort),
+    [data.prices, priceFilter, priceSort],
+  );
+  const selectedProduct = data.prices.find((row) => row.name === productName) || null;
+  const detail = categoryId ? categoryDetail(data.trips, categoryId, data.monthKey) : null;
+  const detailMeta = categoryId ? categoryMeta(categoryId, data.catalog) : null;
+
   function blurbText() {
     const { blurb, catalog } = data;
-    if (!blurb) return 'Cierra unas compras y aquí te contamos en qué gastaste.';
+    if (!blurb) return uiCopy.stats.shareEmpty;
     const top = categoryMeta(blurb.topId, catalog);
     if (!blurb.secondId) {
-      return `En tus compras finalizadas, lo que más pesa es ${top.label.toLowerCase()} (${formatCop(blurb.topAmount)}).`;
+      return uiCopy.stats.shareOne(top.label.toLowerCase(), formatCop(blurb.topAmount));
     }
     const second = categoryMeta(blurb.secondId, catalog);
-    return `Vas más en ${top.label.toLowerCase()} (${formatCop(blurb.topAmount)}) que en ${second.label.toLowerCase()} (${formatCop(blurb.secondAmount)}).`;
+    return uiCopy.stats.shareTwo(
+      top.label.toLowerCase(),
+      formatCop(blurb.topAmount),
+      second.label.toLowerCase(),
+      formatCop(blurb.secondAmount),
+    );
   }
 
   async function shareCard() {
-    const { yearTotal, trips, ideal } = data;
-    const idealLine =
-      ideal.items.length > 0 ? `\nTu mercado habitual ≈ ${formatCop(ideal.total)}` : '';
+    const idealLine = data.ideal.items.length > 0 ? `\n${uiCopy.stats.idealShare(formatCop(data.ideal.total))}` : '';
     await Share.share({
-      message: `Mi MercApp en números\n${trips.length} mercados · ${formatCop(yearTotal)}\n${blurbText()}${idealLine}`,
+      message: `${uiCopy.stats.shareTitle}\n${data.trips.length} mercados · ${formatCop(data.yearTotal)}\n${blurbText()}${idealLine}`,
     });
   }
 
-  async function onWidgetsChange(next: StatsWidgetId[]) {
-    await setStatsWidgets(next);
-  }
-
-  function renderWidget(id: StatsWidgetId) {
-    switch (id) {
-      case 'donut':
-        return <DonutCategories key={id} bars={data.bars} />;
-      case 'bars':
-        return <BarsCategories key={id} bars={data.bars} />;
-      case 'trend':
-        return <TrendMonthly key={id} series={data.months} />;
-      case 'share':
-        return (
-          <View key={id} style={styles.shareCard}>
-            <Text style={styles.shareEyebrow}>Para compartir</Text>
-            <Text style={styles.shareTitle}>Mi MercApp en números</Text>
-            <Text style={styles.shareBody}>{blurbText()}</Text>
-            <Pressable
-              onPress={shareCard}
-              style={({ pressed }) => [
-                styles.shareBtn,
-                pressed && styles.shareBtnPressed,
-              ]}
-            >
-              <Text style={styles.shareBtnTxt}>Compartir</Text>
-            </Pressable>
-          </View>
-        );
-      case 'ideal':
-        return (
-          <View key={id} style={styles.idealCard}>
-            <Text style={styles.idealEyebrow}>Tu ritmo</Text>
-            <Text style={styles.cardTitle}>Tu mercado habitual</Text>
-            <Text style={styles.muted}>
-              Usa los últimos 3 meses completos. Es una guía, no un presupuesto fijo.
-            </Text>
-            {data.ideal.items.length === 0 ? (
-              <Text style={[styles.muted, { marginTop: 8 }]}>
-                {data.ideal.limited
-                  ? `La muestra todavía es limitada: hay compras en ${data.ideal.monthsSampled} de los últimos 3 meses completos.`
-                  : `Hacen falta compras de al menos 3 meses completos. Ahora hay ${data.ideal.monthsSampled}.`}
-              </Text>
-            ) : (
-              <>
-                <Text style={styles.idealTotal}>{formatCop(data.ideal.total)}</Text>
-                <Text style={styles.muted}>
-                  Mediana de la cantidad mensual, incluidos los meses sin compra, por el último precio comparable. Entra si aparece en al menos 2 de los últimos 3 meses completos.
-                </Text>
-                {data.ideal.items.map((it) => {
-                  return (
-                    <View key={it.name} style={styles.idealRow}>
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={styles.sparkName} numberOfLines={1}>
-                          {it.name}
-                        </Text>
-                        <Text style={styles.muted}>
-                          {formatQty(it.qty, it.unit)}
-                          {it.monthsPresent != null ? ` · en ${it.monthsPresent} de ${it.windowMonths} meses` : ''}
-                        </Text>
-                      </View>
-                      <Text style={styles.amount}>{formatCop(it.amount)}</Text>
-                    </View>
-                  );
-                })}
-              </>
-            )}
-          </View>
-        );
-      case 'prices':
-        return (
-          <View key={id} style={styles.card}>
-            <Text style={styles.cardTitle}>Cambios de precio</Text>
-            <Text style={[styles.muted, { marginBottom: 8 }]}>
-              Precio por unidad comparado con la compra anterior.
-            </Text>
-            {data.sparks.length === 0 ? (
-              <Text style={styles.muted}>Vuelve a comprar los mismos productos y aquí verás si el precio cambió.</Text>
-            ) : (
-              data.sparks.map((p) => {
-                const unitName = formatQty(1, p.unit).replace(/^1 /, '');
-                const deltaTxt =
-                  p.delta == null
-                    ? 'Todavía no hay con qué comparar'
-                    : p.delta > 0
-                      ? `Subió ${formatCop(p.delta)} por ${unitName}${p.deltaPct != null ? ` · ${formatPctExact(p.deltaPct)}` : ''}`
-                      : p.delta < 0
-                        ? `Bajó ${formatCop(-p.delta)} por ${unitName}${p.deltaPct != null ? ` · ${formatPctExact(p.deltaPct)}` : ''}`
-                        : 'El precio no cambió';
-                return (
-                  <View key={p.name} style={styles.sparkRow}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.sparkName}>{p.name}</Text>
-                      <Text style={styles.muted}>
-                        {p.history.map((point) => formatCop(point.unitPrice)).join(' · ')}
-                      </Text>
-                      <Text style={styles.muted}>
-                        Antes {formatCop(p.previousPrice)} · ahora {formatCop(p.unitPrice)}
-                      </Text>
-                      <Text style={styles.muted}>{deltaTxt}</Text>
-                      {p.steps.map((step, index) => (
-                        <Text key={index} style={styles.muted}>
-                          {formatCop(step.from)} a {formatCop(step.to)} · {step.pct != null ? formatPctExact(step.pct) : ''}
-                        </Text>
-                      ))}
-                      {p.overallPct != null ? (
-                        <Text style={styles.muted}>Del primero al último · {formatPctExact(p.overallPct)}</Text>
-                      ) : null}
-                      <SparkBars history={p.history} />
-                    </View>
-                    <Text style={styles.amount}>{formatCop(p.unitPrice)}</Text>
-                  </View>
-                );
-              })
-            )}
-          </View>
-        );
-      default:
-        return null;
-    }
-  }
+  const showCategories = widgets.includes('donut') || widgets.includes('bars');
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: navPillTop(insets.bottom) }]}>
       <StatusBar style="dark" />
-      <ScrollView
-        contentContainerStyle={{ paddingBottom: 96, gap: 14 }}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.headRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.title}>Estadísticas</Text>
-            <Text style={styles.sub}>Solo cuentan las compras finalizadas.</Text>
-          </View>
-          <TourTarget id="tour-gadgets" style={styles.editHit}>
-            <Pressable
-              onPress={() => setEditGadgets((v) => !v)}
-              style={({ pressed }) => [styles.editHit, pressed && { opacity: 0.55 }]}
-              hitSlop={8}
-              accessibilityLabel={editGadgets ? 'Listo' : 'Personalizar estadísticas'}
-            >
-              <Text style={[styles.editLink, editGadgets && styles.editLinkOn]}>
-                {editGadgets ? 'Listo' : 'Personalizar'}
-              </Text>
+      <ScrollView contentContainerStyle={{ paddingBottom: 96, gap: 14 }} showsVerticalScrollIndicator={false}>
+        {productName && selectedProduct ? (
+          <View style={styles.card}>
+            <Pressable onPress={() => { setProductName(null); setPricePoint(null); }} accessibilityRole="button" accessibilityLabel={uiCopy.stats.back}>
+              <Text style={styles.link}>{uiCopy.stats.back}</Text>
             </Pressable>
-          </TourTarget>
-        </View>
-
-        {!ready ? (
-          <Text style={styles.muted}>Cargando…</Text>
+            <Text style={styles.cardTitle}>{selectedProduct.name}</Text>
+            <Text style={styles.muted}>{uiCopy.stats.productHistory}</Text>
+            <Text style={styles.hero}>{formatCop(selectedProduct.unitPrice)}</Text>
+            <Text style={styles.muted}>por {formatUnit(selectedProduct.unit)}</Text>
+            {selectedProduct.delta != null && selectedProduct.deltaPct != null ? (
+              <Text style={styles.muted}>
+                {selectedProduct.delta > 0 ? uiCopy.stats.priceUp : selectedProduct.delta < 0 ? uiCopy.stats.priceDown : uiCopy.stats.priceSame}
+                {' '}
+                {formatCop(Math.abs(selectedProduct.delta))} · {formatPctExact(selectedProduct.deltaPct)}
+              </Text>
+            ) : (
+              <Text style={styles.muted}>{uiCopy.stats.priceInsufficient}</Text>
+            )}
+            <PriceHistoryChart history={selectedProduct.history} selected={pricePoint} onSelect={setPricePoint} />
+            {pricePoint != null && selectedProduct.history[pricePoint] ? (
+              <Text style={styles.amount}>
+                {uiCopy.stats.exactPrice} {formatCop(selectedProduct.history[pricePoint].unitPrice)}
+                {selectedProduct.history[pricePoint].date ? ` · ${shortDate(selectedProduct.history[pricePoint].date)}` : ''}
+              </Text>
+            ) : null}
+            {selectedProduct.history.map((point, index) => {
+              const previous = index > 0 ? selectedProduct.history[index - 1].unitPrice : null;
+              const step = previous != null ? priceChangePct(previous, point.unitPrice) : null;
+              return (
+                <Pressable
+                  key={`${point.date}-${index}`}
+                  onPress={() => setPricePoint(index)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${uiCopy.stats.exactPrice} ${formatCop(point.unitPrice)}`}
+                  style={[styles.pricePoint, pricePoint === index && styles.catRowOn]}
+                >
+                  <Text style={styles.rowName}>{shortDate(point.date)}</Text>
+                  <Text style={styles.muted}>{step != null ? formatPctExact(step) : ''}</Text>
+                  <Text style={styles.amount}>{formatCop(point.unitPrice)}</Text>
+                </Pressable>
+              );
+            })}
+            {selectedProduct.overallPct != null ? (
+              <Text style={styles.muted}>
+                {uiCopy.stats.accumulated} · {formatPctExact(selectedProduct.overallPct)}
+              </Text>
+            ) : null}
+          </View>
+        ) : categoryId && detail && detailMeta ? (
+          <View style={styles.card}>
+            <Pressable onPress={() => setCategoryId(null)} accessibilityRole="button" accessibilityLabel={uiCopy.stats.back}>
+              <Text style={styles.link}>{uiCopy.stats.back}</Text>
+            </Pressable>
+            <Text style={styles.cardTitle}>
+              {detailMeta.emoji} {detailMeta.label}
+            </Text>
+            <Text style={styles.muted}>{data.periodLabel}</Text>
+            <Text style={styles.hero}>{formatCop(detail.total)}</Text>
+            <Text style={styles.muted}>{uiCopy.stats.categorySpend}</Text>
+            <Text style={styles.section}>{uiCopy.stats.products}</Text>
+            {detail.products.map((product) => (
+              <Pressable
+                key={`${product.name}-${product.unit}`}
+                onPress={() => {
+                  const key = productFamilyKey(product.name);
+                  const match = data.prices.find((row) => row.name === key || productFamilyKey(row.name) === key);
+                  if (match) setProductName(match.name);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Ver historial de ${product.name}`}
+                style={styles.pricePoint}
+              >
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.rowName}>{product.name}</Text>
+                  <Text style={styles.muted}>{formatQty(product.qty, product.unit)}</Text>
+                </View>
+                <Text style={styles.amount}>{formatCop(product.amount)}</Text>
+              </Pressable>
+            ))}
+            <Text style={styles.section}>{uiCopy.stats.categoryHistory}</Text>
+            {detail.months.map((month) => (
+              <View key={month.key} style={styles.pricePoint}>
+                <Text style={styles.rowName}>{monthLabel(month.key)}</Text>
+                <Text style={styles.amount}>{formatCop(month.amount)}</Text>
+              </View>
+            ))}
+            <Text style={styles.section}>{uiCopy.stats.vsPrevious}</Text>
+            {detail.comparable && detail.previousAmount != null ? (
+              <Text style={styles.muted}>
+                {formatCop(detail.previousAmount)} · ahora {formatCop(detail.total)}
+              </Text>
+            ) : data.month.incomplete ? (
+              <Text style={styles.muted}>{uiCopy.stats.notComparable}</Text>
+            ) : (
+              <Text style={styles.muted}>{uiCopy.stats.noPrevious}</Text>
+            )}
+          </View>
         ) : (
           <>
-            {editGadgets && (
-              <WidgetPicker selected={widgets} onChange={onWidgetsChange} />
-            )}
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>Elegir mes</Text>
-              <View style={styles.monthRow}>
-                {data.monthChoices.map((key) => (
-                  <Pressable
-                    key={key}
-                    onPress={() => setPeriod(key)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Elegir mes ${monthLabel(key)}`}
-                    style={[styles.monthChip, period === key || (period === 'actual' && key === data.month.monthKey) ? styles.monthChipOn : null]}
-                  >
-                    <Text style={styles.monthChipTxt}>{monthLabel(key)}</Text>
-                  </Pressable>
-                ))}
-                <Pressable
-                  onPress={() => setPeriod('todo')}
-                  accessibilityRole="button"
-                  accessibilityLabel="Ver todo el historial"
-                  style={[styles.monthChip, period === 'todo' ? styles.monthChipOn : null]}
-                >
-                  <Text style={styles.monthChipTxt}>Todo</Text>
-                </Pressable>
+            <View style={styles.headRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.title}>{uiCopy.stats.title}</Text>
+                <Text style={styles.sub}>{uiCopy.stats.subtitle}</Text>
               </View>
-              <Text style={styles.cardTitle}>{data.periodLabel}</Text>
-              <Text style={styles.amount}>{formatCop(period === 'todo' ? data.yearTotal : data.month.paid)}</Text>
-              <Text style={styles.muted}>
-                Acumulado {formatCop(data.yearTotal)}
-              </Text>
-              {period !== 'todo' ? (
-                <Text style={styles.muted}>
-                  {data.month.purchases} compra{data.month.purchases === 1 ? '' : 's'} finalizada
-                  {data.month.purchases === 1 ? '' : 's'}
-                  {data.month.incomplete ? ' · el mes todavía no termina' : ' · mes completo'}
-                </Text>
-              ) : null}
-              {period !== 'todo' && data.month.budget > 0 ? (
-                <Text style={styles.muted}>
-                  Presupuesto mensual {formatCop(data.month.budget)} ·{' '}
-                  {data.month.available >= 0
-                    ? `disponible ${formatCop(data.month.available)}`
-                    : `te pasaste ${formatCop(-data.month.available)}`}
-                  {' · '}
-                  {formatUsedPct(data.usedPct)}% utilizado
-                </Text>
-              ) : period !== 'todo' ? (
-                <Text style={styles.muted}>Si quieres, pon un presupuesto del mes en Ajustes.</Text>
-              ) : null}
-              {data.gap !== 0 ? (
-                <Text style={styles.muted}>
-                  Hay {formatCop(data.gap)} de diferencia entre las facturas y lo detallado. Esa diferencia no se reparte entre categorías.
-                </Text>
-              ) : null}
-              {period !== 'todo' && data.mom?.comparable && data.mom.pct != null && data.month.purchases > 0 && data.mom.previous.purchases > 0 ? (
-                <Text style={styles.muted}>
-                  Frente al mes anterior {data.mom.diff >= 0 ? '+' : ''}
-                  {formatCop(data.mom.diff)} · {formatPctExact(data.mom.pct)}
-                </Text>
-              ) : period !== 'todo' && data.month.incomplete ? (
-                <Text style={styles.muted}>Este mes todavía no termina. No lo comparo como tendencia.</Text>
-              ) : period !== 'todo' && data.month.purchases === 0 ? (
-                <Text style={styles.muted}>Este mes no tiene compras. No hay tendencia que comparar.</Text>
-              ) : null}
+              <TourTarget id="tour-gadgets" style={styles.editHit}>
+                <Pressable
+                  onPress={() => setEditGadgets((value) => !value)}
+                  style={({ pressed }) => [styles.editHit, pressed && { opacity: 0.55 }]}
+                  hitSlop={8}
+                  accessibilityLabel={editGadgets ? uiCopy.stats.done : uiCopy.stats.customize}
+                >
+                  <Text style={[styles.editLink, editGadgets && styles.editLinkOn]}>
+                    {editGadgets ? uiCopy.stats.done : uiCopy.stats.customize}
+                  </Text>
+                </Pressable>
+              </TourTarget>
             </View>
-            {widgets.map((id) => renderWidget(id))}
+
+            {!ready ? (
+              <Text style={styles.muted}>{uiCopy.stats.loading}</Text>
+            ) : (
+              <>
+                {editGadgets ? <WidgetPicker selected={widgets} onChange={setStatsWidgets} /> : null}
+
+                <View style={styles.periodRow}>
+                  <Pressable
+                    onPress={() => setPeriodOpen((value) => !value)}
+                    accessibilityRole="button"
+                    accessibilityLabel={uiCopy.stats.choosePeriod}
+                    style={styles.periodBtn}
+                  >
+                    <Text style={styles.periodTxt}>{data.periodLabel}</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setPeriod('todo')}
+                    accessibilityRole="button"
+                    accessibilityLabel={uiCopy.stats.allHistory}
+                    style={[styles.todoBtn, period === 'todo' && styles.todoOn]}
+                  >
+                    <Text style={styles.periodTxt}>{uiCopy.stats.allHistoryShort}</Text>
+                  </Pressable>
+                </View>
+                {periodOpen ? (
+                  <View style={styles.card}>
+                    {data.monthChoices.map((key) => (
+                      <Pressable
+                        key={key}
+                        onPress={() => setPeriod(key)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Elegir mes ${monthLabel(key)}`}
+                        style={styles.pricePoint}
+                      >
+                        <Text style={styles.rowName}>{monthLabel(key)}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
+
+                <View style={styles.bento}>
+                  <View style={styles.tile}>
+                    <Text style={styles.tileLabel}>{uiCopy.stats.spent}</Text>
+                    <Text style={styles.tileValue}>{formatCop(period === 'todo' ? data.yearTotal : data.month.paid)}</Text>
+                  </View>
+                  <View style={styles.tile}>
+                    <Text style={styles.tileLabel}>
+                      {period !== 'todo' && data.month.available < 0 ? uiCopy.stats.over : uiCopy.stats.available}
+                    </Text>
+                    <Text style={styles.tileValue}>
+                      {period === 'todo' || data.month.budget <= 0
+                        ? '—'
+                        : formatCop(Math.abs(data.month.available))}
+                    </Text>
+                  </View>
+                  <View style={styles.tile}>
+                    <Text style={styles.tileLabel}>{uiCopy.stats.purchases}</Text>
+                    <Text style={styles.tileValue}>
+                      {uiCopy.stats.purchaseCount(period === 'todo' ? data.trips.length : data.month.purchases)}
+                    </Text>
+                  </View>
+                  <View style={styles.tile}>
+                    <Text style={styles.tileLabel}>{uiCopy.stats.budgetUsed}</Text>
+                    <Text style={styles.tileValue}>
+                      {period !== 'todo' && data.month.budget > 0 ? `${formatUsedPct(data.usedPct)}%` : '—'}
+                    </Text>
+                    {period !== 'todo' && data.month.budget > 0 ? (
+                      <View style={styles.track}>
+                        <View style={[styles.fill, { width: `${Math.min(100, Math.max(0, data.usedPct))}%` }]} />
+                      </View>
+                    ) : (
+                      <Text style={styles.muted}>{uiCopy.stats.budgetMissing}</Text>
+                    )}
+                  </View>
+                </View>
+
+                {period !== 'todo' && data.month.incomplete ? (
+                  <Text style={styles.muted}>{uiCopy.stats.monthOpen}</Text>
+                ) : null}
+                {period !== 'todo' && data.month.purchases === 0 ? (
+                  <Text style={styles.muted}>{uiCopy.stats.emptyMonth} No hay tendencia que comparar.</Text>
+                ) : null}
+                {period !== 'todo' && data.month.budget > 0 ? (
+                  <Text style={styles.muted}>{uiCopy.stats.budgetLine(formatCop(data.month.budget))}</Text>
+                ) : null}
+
+                {period !== 'todo' ? (
+                  <View style={styles.card}>
+                    <Text style={styles.tileLabel}>{uiCopy.stats.historyTotal}</Text>
+                    <Text style={styles.hero}>{formatCop(data.yearTotal)}</Text>
+                    <Text style={styles.muted}>{uiCopy.stats.historyHint}</Text>
+                  </View>
+                ) : null}
+
+                {data.gap !== 0 ? <Text style={styles.muted}>{uiCopy.stats.gap(formatCop(data.gap))}</Text> : null}
+
+                {showCategories ? (
+                  <CategorySpend
+                    bars={data.bars}
+                    selectedId={highlightId}
+                    onSelect={(id) => {
+                      setHighlightId(id);
+                      setCategoryId(id);
+                    }}
+                  />
+                ) : null}
+
+                {widgets.includes('trend') ? (
+                  <TrendMonthly series={data.months} selectedKey={trendKey} onSelect={setTrendKey} />
+                ) : null}
+
+                {widgets.includes('ideal') ? (
+                  <View style={styles.idealCard}>
+                    <Text style={styles.cardTitle}>{uiCopy.stats.ideal}</Text>
+                    <Text style={styles.muted}>{uiCopy.stats.idealHint}</Text>
+                    {data.ideal.items.length === 0 ? (
+                      <Text style={styles.muted}>
+                        {data.ideal.limited
+                          ? uiCopy.stats.idealLimited(data.ideal.monthsSampled)
+                          : `${uiCopy.stats.idealNeed} Ahora hay ${data.ideal.monthsSampled}.`}
+                      </Text>
+                    ) : (
+                      <>
+                        <Text style={styles.hero}>{formatCop(data.ideal.total)}</Text>
+                        {data.ideal.items.map((item) => (
+                          <View key={item.name} style={styles.pricePoint}>
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                              <Text style={styles.rowName}>{item.name}</Text>
+                              <Text style={styles.muted}>
+                                {formatQty(item.qty, item.unit)}
+                                {item.monthsPresent != null
+                                  ? ` · ${uiCopy.stats.idealFreq(item.monthsPresent, item.windowMonths || 3)}`
+                                  : ''}
+                              </Text>
+                            </View>
+                            <Text style={styles.amount}>{formatCop(item.amount)}</Text>
+                          </View>
+                        ))}
+                      </>
+                    )}
+                    <Pressable onPress={() => setHowOpen(true)} accessibilityRole="button" accessibilityLabel={uiCopy.stats.idealHow}>
+                      <Text style={styles.link}>{uiCopy.stats.idealHow}</Text>
+                    </Pressable>
+                  </View>
+                ) : null}
+
+                {widgets.includes('prices') ? (
+                  <View style={styles.card}>
+                    <Text style={styles.cardTitle}>{uiCopy.stats.prices}</Text>
+                    <Text style={styles.muted}>{uiCopy.stats.pricesHint}</Text>
+                    <View style={styles.filters}>
+                      {([
+                        ['all', uiCopy.stats.filterAll],
+                        ['up', uiCopy.stats.filterUp],
+                        ['down', uiCopy.stats.filterDown],
+                        ['same', uiCopy.stats.filterSame],
+                      ] as const).map(([id, label]) => (
+                        <Pressable
+                          key={id}
+                          onPress={() => setPriceFilter(id)}
+                          accessibilityRole="button"
+                          accessibilityLabel={label}
+                          style={[styles.chip, priceFilter === id && styles.chipOn]}
+                        >
+                          <Text style={styles.chipTxt}>{label}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                    <View style={styles.filters}>
+                      {([
+                        ['up', uiCopy.stats.sortUp],
+                        ['down', uiCopy.stats.sortDown],
+                        ['name', uiCopy.stats.sortName],
+                      ] as const).map(([id, label]) => (
+                        <Pressable
+                          key={id}
+                          onPress={() => setPriceSort(id)}
+                          accessibilityRole="button"
+                          accessibilityLabel={label}
+                          style={[styles.chip, priceSort === id && styles.chipOn]}
+                        >
+                          <Text style={styles.chipTxt}>{label}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                    {visiblePrices.length === 0 ? (
+                      <Text style={styles.muted}>{uiCopy.stats.pricesEmpty}</Text>
+                    ) : (
+                      visiblePrices.map((row) => {
+                        const unitName = formatUnit(row.unit);
+                        const change =
+                          row.status === 'insufficient'
+                            ? uiCopy.stats.priceInsufficient
+                            : row.status === 'same'
+                              ? uiCopy.stats.priceSame
+                              : `${row.status === 'up' ? uiCopy.stats.priceUp : uiCopy.stats.priceDown} ${formatCop(Math.abs(row.delta || 0))} · ${row.deltaPct != null ? formatPctExact(row.deltaPct) : ''}`;
+                        const signed = change;
+                        return (
+                          <Pressable
+                            key={row.name}
+                            onPress={() => setProductName(row.name)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Ver historial de ${row.name}`}
+                            style={styles.pricePoint}
+                          >
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                              <Text style={styles.rowName}>{row.name}</Text>
+                              <Text style={styles.muted}>
+                                {uiCopy.stats.pricePer(formatCop(row.unitPrice), unitName)}
+                                {row.previousPrice != null ? ` · ${uiCopy.stats.priceBefore(formatCop(row.previousPrice))}` : ''}
+                              </Text>
+                              <Text style={styles.muted}>
+                                {row.status === 'up' ? '▲ ' : row.status === 'down' ? '▼ ' : row.status === 'same' ? '= ' : ''}
+                                {signed}
+                              </Text>
+                            </View>
+                          </Pressable>
+                        );
+                      })
+                    )}
+                  </View>
+                ) : null}
+
+                {widgets.includes('share') ? (
+                  <View style={styles.shareCard}>
+                    <Text style={styles.shareTitle}>{uiCopy.stats.shareTitle}</Text>
+                    <Text style={styles.shareBody}>{blurbText()}</Text>
+                    <Pressable onPress={shareCard} style={styles.shareBtn}>
+                      <Text style={styles.shareBtnTxt}>{uiCopy.stats.shareAction}</Text>
+                    </Pressable>
+                  </View>
+                ) : null}
+              </>
+            )}
           </>
         )}
       </ScrollView>
+      <InfoModal
+        visible={howOpen}
+        title={uiCopy.stats.idealHow}
+        body={uiCopy.stats.idealHowBody}
+        onClose={() => setHowOpen(false)}
+      />
     </View>
   );
 }
@@ -398,94 +562,83 @@ const styles = StyleSheet.create({
   title: { ...type.title, fontSize: 24 },
   sub: { ...type.label, marginTop: 4 },
   editHit: { marginTop: 6, minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 8 },
-  editLink: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 13,
-    color: colors.primary,
-  },
+  editLink: { fontFamily: 'Inter_600SemiBold', fontSize: 13, color: colors.primary },
   editLinkOn: { color: colors.primaryDark },
   muted: { ...type.label },
   card: { ...card(), padding: space.md, gap: 10 },
   cardTitle: { fontFamily: 'Inter_700Bold', fontSize: 16, color: colors.text },
   amount: { color: colors.primary, fontFamily: 'Inter_700Bold' },
-  shareCard: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.lg,
-    padding: space.md,
-    gap: 8,
-  },
-  shareEyebrow: {
-    color: colors.onPrimaryMuted,
-    fontSize: 11,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-    fontFamily: 'Inter_600SemiBold',
-  },
-  shareTitle: { color: colors.surface, fontFamily: 'Inter_800ExtraBold', fontSize: 20 },
-  shareBody: {
-    color: colors.onPrimaryMuted,
-    fontFamily: 'Inter_400Regular',
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  shareBtn: {
-    alignSelf: 'flex-start',
-    marginTop: 4,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+  hero: { fontFamily: 'Inter_800ExtraBold', fontSize: 26, color: colors.primary },
+  link: { fontFamily: 'Inter_600SemiBold', fontSize: 14, color: colors.primary, minHeight: 44, textAlignVertical: 'center' },
+  periodRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  periodBtn: {
+    flex: 1,
+    minHeight: 44,
     borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
   },
-  shareBtnPressed: {
-    transform: [{ scale: 0.97 }],
-    backgroundColor: colors.primarySoft,
+  todoBtn: {
+    minHeight: 44,
+    minWidth: 64,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
   },
-  shareBtnTxt: { color: colors.primaryDark, fontFamily: 'Inter_700Bold', fontSize: 13 },
-  sparkRow: {
+  todoOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  periodTxt: { fontFamily: 'Inter_600SemiBold', fontSize: 14, color: colors.text },
+  bento: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tile: {
+    ...card(),
+    width: '48%',
+    flexGrow: 1,
+    minWidth: 132,
+    padding: space.md,
+    gap: 6,
+  },
+  tileLabel: { ...type.label },
+  tileValue: { fontFamily: 'Inter_800ExtraBold', fontSize: 20, color: colors.text },
+  track: { height: 6, borderRadius: radius.pill, backgroundColor: colors.track, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: radius.pill, backgroundColor: colors.primary },
+  idealCard: { ...card(), padding: space.md, gap: 8, borderColor: colors.primaryLine },
+  section: { fontFamily: 'Inter_700Bold', fontSize: 14, color: colors.text, marginTop: 4 },
+  pricePoint: {
     flexDirection: 'row',
-    gap: 12,
-    alignItems: 'flex-start',
-    paddingVertical: 10,
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 48,
+    paddingVertical: 6,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
-  sparkName: { fontFamily: 'Inter_600SemiBold', color: colors.text, fontSize: 14 },
-  idealCard: {
-    ...card(),
-    padding: space.md,
-    gap: 8,
-    borderColor: colors.primaryLine,
-  },
-  idealEyebrow: {
-    ...type.label,
-    color: colors.primary,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    fontSize: 11,
-  },
-  idealTotal: {
-    fontFamily: 'Inter_800ExtraBold',
-    fontSize: 26,
-    color: colors.primary,
-    marginTop: 4,
-  },
-  monthRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  monthChip: {
+  catRowOn: { backgroundColor: colors.primarySoft, borderRadius: radius.sm },
+  rowName: { fontFamily: 'Inter_600SemiBold', color: colors.text, fontSize: 14 },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: {
     minHeight: 44,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border,
     justifyContent: 'center',
   },
-  monthChipOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  monthChipTxt: { fontFamily: 'Inter_600SemiBold', fontSize: 13, color: colors.text },
-  idealRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+  chipOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  chipTxt: { fontFamily: 'Inter_600SemiBold', fontSize: 12, color: colors.text },
+  shareCard: { backgroundColor: colors.primary, borderRadius: radius.lg, padding: space.md, gap: 8 },
+  shareTitle: { color: colors.surface, fontFamily: 'Inter_800ExtraBold', fontSize: 20 },
+  shareBody: { color: colors.onPrimaryMuted, fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 20 },
+  shareBtn: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.surface,
+    paddingHorizontal: 14,
     paddingVertical: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+    borderRadius: radius.pill,
   },
+  shareBtnTxt: { color: colors.primaryDark, fontFamily: 'Inter_700Bold', fontSize: 13 },
 });

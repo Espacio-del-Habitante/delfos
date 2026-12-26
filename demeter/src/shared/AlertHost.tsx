@@ -86,6 +86,9 @@ export function AlertHost() {
     ]).start(({ finished }) => {
       if (finished) setShown(null);
     });
+    // ponytail: en web el cierre animado a veces no avisa; el tope quita el aviso igual. Subir el margen si el desvanecido se corta.
+    const timer = setTimeout(() => setShown(null), EXIT_MS + 80);
+    return () => clearTimeout(timer);
   }, [alert, opacity, shift]);
 
   const view = alert ?? shown;
@@ -96,6 +99,7 @@ export function AlertHost() {
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { top: insets.top + 8 }]}>
       <Animated.View
+        pointerEvents="box-none"
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"
         style={[styles.alert, { opacity, transform: [{ translateY: shift }] }]}
@@ -108,6 +112,7 @@ export function AlertHost() {
           <Text style={styles.txt}>{view.message}</Text>
         </View>
         <Pressable
+          pointerEvents="auto"
           onPress={() => hideAlert(view.id)}
           accessibilityRole="button"
           accessibilityLabel={uiCopy.closeAlert}
