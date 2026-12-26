@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TourTarget } from '@wrack/react-native-tour-guide';
 import { colors, radius, shadow } from './theme';
 import { uiCopy } from './uiCopy';
+import { useKeyboardInset } from './keyboardInset';
 
 export type BottomNavId = 'mercado' | 'recetas' | 'historial' | 'stats' | 'ajustes';
 
@@ -78,11 +79,12 @@ type Props = {
  */
 export function BottomNav({ active, onChange }: Props) {
   const insets = useSafeAreaInsets();
+  const keyboardInset = useKeyboardInset();
 
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.wrap, { bottom: navDockBottom(insets.bottom) }]}
+      style={[styles.wrap, { bottom: navDockBottom(insets.bottom) + keyboardInset }]}
     >
       <View style={styles.pill} accessibilityRole="tablist">
         {TABS.map((t) => {

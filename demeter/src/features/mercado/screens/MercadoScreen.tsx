@@ -81,6 +81,7 @@ import {
   FAB_SIZE,
   floatingDockBottom,
 } from '../../../shared/BottomNav';
+import { useKeyboardInset } from '../../../shared/keyboardInset';
 
 /** SVG en data-URI: viewBox cuadrado → centro geométrico fiable en el botón. */
 const MIC_URI =
@@ -143,6 +144,7 @@ type Props = { onOpenSettings?: () => void };
 
 export function MercadoScreen({ onOpenSettings }: Props) {
   const insets = useSafeAreaInsets();
+  const keyboardInset = useKeyboardInset();
   const { height: winH } = useWindowDimensions();
   const compact = winH < 700;
   const [ready, setReady] = useState(false);
@@ -535,9 +537,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
   }, [listening, micPulse]);
 
   function focusDraft() {
-    const node = draftRef.current as unknown as { focus?: (opts?: { preventScroll?: boolean }) => void } | null;
-    node?.focus?.({ preventScroll: true });
-    if (Platform.OS === 'web' && typeof window !== 'undefined') window.scrollTo(0, 0);
+    draftRef.current?.focus();
   }
 
   function openComposer() {
@@ -765,7 +765,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
         {
           paddingTop: insets.top + (compact ? 4 : 8),
           paddingBottom: trip
-            ? floatingDockBottom(insets.bottom) + (composerOpen ? 128 : FAB_SIZE + 36)
+            ? floatingDockBottom(insets.bottom) + keyboardInset + (composerOpen ? 128 : FAB_SIZE + 36)
             : 0,
         },
       ]}
@@ -996,7 +996,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
           style={[
             styles.dock,
             {
-              bottom: floatingDockBottom(insets.bottom),
+              bottom: floatingDockBottom(insets.bottom) + keyboardInset,
               left: Math.max(space.lg, insets.left),
               right: Math.max(space.lg, insets.right),
             },
