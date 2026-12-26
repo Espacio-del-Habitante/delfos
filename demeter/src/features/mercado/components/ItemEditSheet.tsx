@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Modal,
   View,
   Text,
   TextInput,
@@ -13,6 +12,7 @@ import {
   Image,
   Alert,
 } from 'react-native';
+import { MotionModal } from '../../../shared/modalMotion';
 import { colors, radius, space, field, type, card } from '../../../shared/theme';
 import { categoryMeta, mergeCategories } from '../../../domain/categories';
 import {
@@ -246,7 +246,10 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     return lines.join(' · ');
   }, [liveTotal, qty, unit, unitLabel, priceMode, priceEquation]);
 
-  if (!item) return null;
+  const heldItem = useRef(item);
+  if (item) heldItem.current = item;
+  const shownItem = item ?? heldItem.current;
+  if (!shownItem) return null;
   const meta = categoryMeta(category, getCustomCategories());
   const amountDisplay = formatAmountInput(amountDigits);
   const unitPriceDisplay = formatAmountInput(unitDigits);
@@ -477,7 +480,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   }
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <MotionModal visible={visible} onRequestClose={onClose}>
       <View style={styles.overlay}>
         <Pressable style={styles.backdrop} onPress={onClose} />
         <KeyboardAvoidingView
@@ -831,19 +834,19 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
               <Pressable
                 onPress={() => {
                   if (Platform.OS === 'web') {
-                    if (typeof window === 'undefined' || window.confirm(`¿Quitar ${item.name} del carrito?`)) {
-                      onRemove(item.id);
+                    if (typeof window === 'undefined' || window.confirm(`¿Quitar ${shownItem.name} del carrito?`)) {
+                      onRemove(shownItem.id);
                     }
                     return;
                   }
-                  Alert.alert('Quitar producto', `¿Quitar ${item.name} del carrito?`, [
+                  Alert.alert('Quitar producto', `¿Quitar ${shownItem.name} del carrito?`, [
                     { text: 'Cancelar', style: 'cancel' },
-                    { text: 'Quitar', style: 'destructive', onPress: () => onRemove(item.id) },
+                    { text: 'Quitar', style: 'destructive', onPress: () => onRemove(shownItem.id) },
                   ]);
                 }}
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel={`Quitar ${item.name}`}
+                accessibilityLabel={`Quitar ${shownItem.name}`}
               >
                 <Text style={styles.remove}>Quitar</Text>
               </Pressable>
@@ -869,7 +872,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
           setBrowserOpen(false);
         }}
       />
-    </Modal>
+    </MotionModal>
   );
 }
 

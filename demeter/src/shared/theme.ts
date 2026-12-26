@@ -28,6 +28,7 @@ export const colors = {
   heroTo: '#145A3C',
   micListen: '#9B362E',
   warning: '#9B362E',
+  warn: '#C9842A',
   track: '#E4ECE7',
   toast: 'rgba(20, 90, 60, 0.94)',
   toastWarn: 'rgba(120, 53, 15, 0.94)',

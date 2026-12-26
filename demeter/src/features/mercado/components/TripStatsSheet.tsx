@@ -1,4 +1,5 @@
-import { Modal, View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
+import { MotionModal } from '../../../shared/modalMotion';
 import { colors, radius, space, type } from '../../../shared/theme';
 import { formatCop, formatPct } from '../../../shared/format';
 import { categoryMeta } from '../../../domain/categories';
@@ -34,7 +35,7 @@ function blurbLine(blurb: ShareBlurb, catalog: Catalog) {
 /** Stats del carrito abierto — modal, no ocupa la lista. */
 export function TripStatsSheet({ visible, onClose, bars, blurb, catalog }: Props) {
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <MotionModal visible={visible} onRequestClose={onClose}>
       <View style={styles.overlay}>
         <Pressable style={styles.backdrop} onPress={onClose} />
         <View style={styles.sheet}>
@@ -63,7 +64,7 @@ export function TripStatsSheet({ visible, onClose, bars, blurb, catalog }: Props
           </ScrollView>
         </View>
       </View>
-    </Modal>
+    </MotionModal>
   );
 }
 

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  Modal,
   View,
   Text,
   TextInput,
@@ -11,6 +10,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MotionModal } from '../../../shared/modalMotion';
 import { colors, radius, space, field, type, card } from '../../../shared/theme';
 import { formatCop } from '../../../shared/format';
 import {
@@ -96,7 +96,7 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
   }
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <MotionModal visible={visible} onRequestClose={onClose}>
       <View style={styles.overlay}>
         <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Cerrar" />
         <View
@@ -184,7 +184,7 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
                 styles.btnPrimary,
                 risky && gapAck && styles.btnWarn,
                 !trip.items.length || busy ? { opacity: 0.5 } : null,
-                pressed && trip.items.length ? { opacity: 0.9 } : null,
+                pressed && trip.items.length ? { transform: [{ scale: 0.97 }] } : null,
               ]}
               accessibilityRole="button"
               accessibilityLabel={
@@ -227,7 +227,7 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
           </ScrollView>
         </View>
       </View>
-    </Modal>
+    </MotionModal>
   );
 }
 

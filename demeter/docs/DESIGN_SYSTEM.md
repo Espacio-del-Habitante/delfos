@@ -19,7 +19,7 @@ En `shared/ui.tsx`: Button, IconButton, Input, SoftCard, EmptyState, SummaryCard
 
 En `shared/`: ProfilePicker, AlertHost, BottomNav, InfoModal.
 
-Una alerta usa `primaryDark` o `danger`, texto `onPrimary`, sin punto y con X. `showAlert` es la única entrada.
+Una alerta es una tarjeta clara con icono circular, título, mensaje y X. `showAlert` es la única entrada.
 
 ## Cómo agregar un componente
 

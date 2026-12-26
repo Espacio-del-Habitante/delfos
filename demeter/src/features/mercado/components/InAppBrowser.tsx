@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  Modal,
   View,
   Text,
   Pressable,
@@ -11,6 +10,7 @@ import {
   ActivityIndicator,
   Image,
 } from 'react-native';
+import { MotionModal } from '../../../shared/modalMotion';
 import { colors, radius, space, type, card } from '../../../shared/theme';
 import { formatCop } from '../../../shared/format';
 import { friendlyError } from '../../../shared/appError';
@@ -70,7 +70,7 @@ export function InAppBrowser({
   }, [visible, query]);
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <MotionModal visible={visible} kind="page" transparent={false} onRequestClose={onClose}>
       <View style={styles.root}>
         <View style={styles.chrome}>
           <Pressable
@@ -165,7 +165,7 @@ export function InAppBrowser({
           </Pressable>
         </ScrollView>
       </View>
-    </Modal>
+    </MotionModal>
   );
 }
 

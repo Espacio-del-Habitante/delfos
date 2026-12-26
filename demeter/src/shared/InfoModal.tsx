@@ -1,4 +1,6 @@
-import { Modal, View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
+import { useRef } from 'react';
+import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
+import { MotionModal } from './modalMotion';
 import { colors, radius, space, type, card } from './theme';
 
 type Props = {
@@ -17,26 +19,30 @@ export function InfoModal({
   confirmLabel = 'Dale',
   onClose,
 }: Props) {
+  const held = useRef({ title, body, confirmLabel });
+  if (visible) held.current = { title, body, confirmLabel };
+  const copy = visible ? { title, body, confirmLabel } : held.current;
+
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <MotionModal visible={visible} kind="dialog" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} />
       <View style={styles.wrap} pointerEvents="box-none">
         <View style={styles.sheet}>
-          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.title}>{copy.title}</Text>
           <ScrollView style={{ maxHeight: 220 }} showsVerticalScrollIndicator={false}>
-            <Text style={styles.body}>{body}</Text>
+            <Text style={styles.body}>{copy.body}</Text>
           </ScrollView>
           <Pressable
             onPress={onClose}
-            style={({ pressed }) => [styles.btn, pressed && { opacity: 0.9 }]}
+            style={({ pressed }) => [styles.btn, pressed && styles.btnPressed]}
             accessibilityRole="button"
-            accessibilityLabel={confirmLabel}
+            accessibilityLabel={copy.confirmLabel}
           >
-            <Text style={styles.btnTxt}>{confirmLabel}</Text>
+            <Text style={styles.btnTxt}>{copy.confirmLabel}</Text>
           </Pressable>
         </View>
       </View>
-    </Modal>
+    </MotionModal>
   );
 }
 
@@ -64,5 +70,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
   },
+  btnPressed: { transform: [{ scale: 0.97 }] },
   btnTxt: { color: colors.surface, fontFamily: 'Inter_700Bold', fontSize: 14 },
 });

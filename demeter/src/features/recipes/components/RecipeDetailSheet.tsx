@@ -1,5 +1,5 @@
+import { useRef } from 'react';
 import {
-  Modal,
   View,
   Text,
   Pressable,
@@ -8,6 +8,7 @@ import {
   Image,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MotionModal } from '../../../shared/modalMotion';
 import { colors, radius, space, type, card } from '../../../shared/theme';
 import { floatingDockBottom } from '../../../shared/BottomNav';
 import type { RecipeIdea } from '../../../domain/recipes';
@@ -20,10 +21,13 @@ type Props = {
 
 export function RecipeDetailSheet({ recipe, visible, onClose }: Props) {
   const insets = useSafeAreaInsets();
-  if (!recipe) return null;
+  const held = useRef(recipe);
+  if (recipe) held.current = recipe;
+  const shown = recipe ?? held.current;
+  if (!shown) return null;
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <MotionModal visible={visible} onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} />
       <View
         style={[
@@ -40,44 +44,44 @@ export function RecipeDetailSheet({ recipe, visible, onClose }: Props) {
           contentContainerStyle={{ gap: 10, paddingBottom: 8 }}
         >
           <View style={styles.hero}>
-            {recipe.imageUrl ? (
+            {shown.imageUrl ? (
               <Image
-                source={{ uri: recipe.imageUrl }}
+                source={{ uri: shown.imageUrl }}
                 style={styles.heroImg}
                 resizeMode="cover"
-                accessibilityLabel={`Foto de ${recipe.title}`}
+                accessibilityLabel={`Foto de ${shown.title}`}
               />
             ) : (
               <View style={styles.heroEmojiWrap}>
-                <Text style={styles.heroEmoji}>{recipe.emoji || '🍽️'}</Text>
+                <Text style={styles.heroEmoji}>{shown.emoji || '🍽️'}</Text>
               </View>
             )}
           </View>
 
-          <Text style={styles.title}>{recipe.title}</Text>
+          <Text style={styles.title}>{shown.title}</Text>
           <Text style={styles.meta}>
-            {recipe.minutes} min · {recipe.vibe}
+            {shown.minutes} min · {shown.vibe}
           </Text>
-          {!!recipe.description && (
-            <Text style={styles.desc}>{recipe.description}</Text>
+          {!!shown.description && (
+            <Text style={styles.desc}>{shown.description}</Text>
           )}
 
-          {!!recipe.uses.length && (
+          {!!shown.uses.length && (
             <View style={styles.block}>
               <Text style={styles.blockLabel}>Ya lo tienes</Text>
-              <Text style={styles.blockBody}>{recipe.uses.join(' · ')}</Text>
+              <Text style={styles.blockBody}>{shown.uses.join(' · ')}</Text>
             </View>
           )}
-          {!!recipe.missing.length && (
+          {!!shown.missing.length && (
             <View style={styles.block}>
               <Text style={[styles.blockLabel, { color: colors.errorText }]}>Si quieres, suma</Text>
-              <Text style={styles.blockBody}>{recipe.missing.join(' · ')}</Text>
+              <Text style={styles.blockBody}>{shown.missing.join(' · ')}</Text>
             </View>
           )}
 
           <Text style={styles.blockLabel}>Cómo se hace</Text>
-          {recipe.steps.map((s, i) => (
-            <View key={`${recipe.title}-d-${i}`} style={styles.stepRow}>
+          {shown.steps.map((s, i) => (
+            <View key={`${shown.title}-d-${i}`} style={styles.stepRow}>
               <View style={styles.stepNum}>
                 <Text style={styles.stepNumTxt}>{i + 1}</Text>
               </View>
@@ -95,7 +99,7 @@ export function RecipeDetailSheet({ recipe, visible, onClose }: Props) {
           </Pressable>
         </ScrollView>
       </View>
-    </Modal>
+    </MotionModal>
   );
 }
 
