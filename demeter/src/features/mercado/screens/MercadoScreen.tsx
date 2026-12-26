@@ -534,9 +534,15 @@ export function MercadoScreen({ onOpenSettings }: Props) {
     return () => loop.stop();
   }, [listening, micPulse]);
 
+  function focusDraft() {
+    const node = draftRef.current as unknown as { focus?: (opts?: { preventScroll?: boolean }) => void } | null;
+    node?.focus?.({ preventScroll: true });
+    if (Platform.OS === 'web' && typeof window !== 'undefined') window.scrollTo(0, 0);
+  }
+
   function openComposer() {
     setComposerOpen(true);
-    setTimeout(() => draftRef.current?.focus(), 80);
+    setTimeout(() => focusDraft(), 80);
   }
 
   function closeComposer() {
@@ -553,7 +559,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       setComposerOpen(true);
       if (!speechAvailable()) {
         showToast('El micrófono no está disponible. Escríbelo aquí.');
-        setTimeout(() => draftRef.current?.focus(), 80);
+        setTimeout(() => focusDraft(), 80);
         return;
       }
       setDraft('');
@@ -759,7 +765,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
         {
           paddingTop: insets.top + (compact ? 4 : 8),
           paddingBottom: trip
-            ? floatingDockBottom(insets.bottom) + (composerOpen ? 248 : FAB_SIZE + 36)
+            ? floatingDockBottom(insets.bottom) + (composerOpen ? 128 : FAB_SIZE + 36)
             : 0,
         },
       ]}
