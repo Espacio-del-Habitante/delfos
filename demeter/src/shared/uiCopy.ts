@@ -76,13 +76,10 @@ export const uiCopy = {
     trendVsPrevious: 'Frente al mes anterior',
     trendPurchases: (count: number) => (count === 1 ? '1 compra' : `${count} compras`),
     budgetLine: (amount: string) => `Presupuesto ${amount}`,
-    shareTitle: 'Mi MercApp en números',
-    shareAction: 'Compartir',
-    shareEmpty: 'Cierra unas compras y aquí te contamos en qué gastaste.',
-    shareOne: (category: string, amount: string) => `En tus compras finalizadas, lo que más pesa es ${category} (${amount}).`,
-    shareTwo: (top: string, topAmount: string, second: string, secondAmount: string) =>
-      `Vas más en ${top} (${topAmount}) que en ${second} (${secondAmount}).`,
-    idealShare: (amount: string) => `Tu mercado habitual ≈ ${amount}`,
+    shareTitle: 'Tu mercado habitual',
+    shareAction: 'Compartir el detalle de tu mercado habitual',
+    shareEmpty: 'Cuando haya una estimación, podrás compartir el detalle.',
+    shareLine: (name: string, qty: string, amount: string) => `${name} · ${qty} · ${amount}`,
     purchaseCount: (count: number) => (count === 1 ? '1 compra' : `${count} compras`),
     priceBefore: (amount: string) => `antes ${amount}`,
     pricePer: (amount: string, unit: string) => `${amount} por ${unit}`,
@@ -121,5 +118,15 @@ export const uiCopy = {
     productHistory: 'Historial de precio',
     accumulated: 'Del primero al último',
     exactPrice: 'Precio exacto',
+  },
+  history: {
+    shareTrip: 'Compartir el detalle de este mercado',
+    paid: 'Pagaste',
+    total: 'Total',
+    noPrice: 'sin precio',
+    ticketLine: (ticket: string, cart: string, gap: string) =>
+      `Factura ${ticket} · detallado ${cart} · diferencia ${gap}`,
+    tripMeta: (count: number, status: string) => `${count} producto${count === 1 ? '' : 's'} · ${status}`,
+    shareLine: (name: string, qty: string, amount: string) => `${name} · ${qty} · ${amount}`,
   },
 } as const;

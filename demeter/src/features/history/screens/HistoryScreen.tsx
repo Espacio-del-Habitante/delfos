@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   Platform,
   Alert,
+  Share,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -32,6 +33,8 @@ import { navPillTop } from '../../../shared/BottomNav';
 import { friendlyError } from '../../../shared/appError';
 import { featureEnabled } from '../../../shared/featureFlags';
 import { textMatches, tripMatchesSearch } from '../../../shared/searchText';
+import { tripShareMessage } from '../../../domain/shareDetail';
+import { uiCopy } from '../../../shared/uiCopy';
 
 type Props = { onNewTrip?: () => void };
 
@@ -343,6 +346,38 @@ function TripDetail({
             <Text style={styles.actionLink}>{t.voided ? 'Reactivar compra' : 'Anular compra'}</Text>
           </Pressable>
         </View>
+        <Pressable
+          onPress={() => {
+            const ticketTotal = Number(t.receipt?.ticketTotal);
+            const paidWithTicket = Number.isFinite(ticketTotal) && ticketTotal > 0;
+            const lines = (t.items || []).map((item) =>
+              uiCopy.history.shareLine(
+                item.name,
+                formatQty(item.qty, item.unit),
+                item.amount == null ? uiCopy.history.noPrice : formatCop(item.amount),
+              ),
+            );
+            void Share.share({
+              message: tripShareMessage({
+                store: t.storeName || 'MercApp',
+                date: tripDate(t),
+                paidLabel: paidWithTicket ? uiCopy.history.paid : uiCopy.history.total,
+                paid: formatCop(total),
+                meta: uiCopy.history.tripMeta(t.items.length, tripStatusLabel(t)),
+                ticketLine:
+                  paidWithTicket && ticketTotal !== cart
+                    ? uiCopy.history.ticketLine(formatCop(ticketTotal), formatCop(cart), formatCop(tripReconcile(t).gap))
+                    : undefined,
+                lines,
+              }),
+            });
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={uiCopy.history.shareTrip}
+          style={styles.shareHit}
+        >
+          <Text style={styles.actionLink}>{uiCopy.history.shareTrip}</Text>
+        </Pressable>
         <Text style={styles.muted}>
           {t.items.length} producto{t.items.length === 1 ? '' : 's'} · {tripStatusLabel(t)}
           {featureEnabled('delfosSync')
@@ -416,6 +451,7 @@ const styles = StyleSheet.create({
   },
   muted: { ...type.label },
   actionLink: { ...type.label, color: colors.primary, fontFamily: 'Inter_600SemiBold', paddingVertical: 8 },
+  shareHit: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   cta: {
     backgroundColor: colors.primary,
     borderRadius: radius.md,

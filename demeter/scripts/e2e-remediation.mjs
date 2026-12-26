@@ -598,7 +598,7 @@ try {
     evidence: await shot(monthPage, 'e2e-15'),
   });
 
-  await monthPage.getByText('Tu mercado habitual').scrollIntoViewIfNeeded();
+  await monthPage.getByText('Tu mercado habitual', { exact: true }).scrollIntoViewIfNeeded();
   const idealText = await bodyText(monthPage);
   const threeOk = idealText.includes(cop(94500)) && idealText.includes(cop(38000)) && idealText.includes(cop(34500)) && idealText.includes(cop(22000)) && /3 de 3/.test(idealText) && /2 de 3/.test(idealText);
   record({
@@ -623,7 +623,7 @@ try {
       await closeTrip(page, 33000);
     }
     await go(page, 'Estadísticas');
-    await page.getByText('Tu mercado habitual').scrollIntoViewIfNeeded().catch(() => {});
+    await page.getByText('Tu mercado habitual', { exact: true }).scrollIntoViewIfNeeded().catch(() => {});
     const text = await bodyText(page);
     await shot(page, clocks.length === 1 ? 'e2e-17-1mes' : 'e2e-17-2meses');
     await context.close();

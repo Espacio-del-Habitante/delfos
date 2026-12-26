@@ -26,7 +26,7 @@ export const STATS_WIDGETS = [
   { id: 'trend', label: 'Gasto mensual', blurb: 'Cómo cambió tu gasto mes a mes' },
   { id: 'ideal', label: 'Tu mercado habitual', blurb: 'Lo que sueles comprar en un mes' },
   { id: 'prices', label: 'Cambios de precio', blurb: 'Si subió o bajó respecto a la compra anterior' },
-  { id: 'share', label: 'Resumen para compartir', blurb: 'Tus dos categorías con más gasto' },
+  { id: 'share', label: 'Compartir el mercado habitual', blurb: 'El detalle de lo que sueles comprar' },
 ] as const;
 
 export type StatsWidgetId = (typeof STATS_WIDGETS)[number]['id'];

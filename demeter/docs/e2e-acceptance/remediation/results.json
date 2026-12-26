@@ -114,7 +114,7 @@
       "id": "E2E-13",
       "scenario": "Evolución del gasto",
       "expected": "Diciembre $107.676, enero $133.100, febrero $106.000. +$25.424 (23,61%) y −$27.100 (20,36%).",
-      "obtained": " Toca un mes para ver el gasto exacto. $150 mil $100 mil $50 mil $0 dic ene feb dic $107.676 1 compra Tu mercado habitual Una estimación basada en lo que compraste durante los últimos tres meses completos. $94.500 huevos x30 2 cubetas · en 3 de 3 meses $38.000 pechuga pollo 1,5 kilos · en 2 de 3 meses $34.500 arroz 1 paquete · en 2 de 3 meses $22.000 ¿Cómo se calcula? Cambios de precio Toca un producto para ver su historial. Todos Subieron Bajaron Sin cambios Mayor subida Mayor baja Nombre arroz",
+      "obtained": " Toca un mes para ver el gasto exacto. $150 mil $100 mil $50 mil $0 dic ene feb dic $107.676 1 compra Tu mercado habitual Una estimación basada en lo que compraste durante los últimos tres meses completos. $94.500 huevos x30 2 cubetas · en 3 de 3 meses $38.000 pechuga pollo 1,5 kilos · en 2 de 3 meses $34.500 arroz 1 paquete · en 2 de 3 meses $22.000 ¿Cómo se calcula? Compartir el detalle de tu mercado habitual Cambios de precio Toca un producto para ver su historial. Todos Subieron Bajaron Sin ",
       "status": "PASS",
       "evidence": "docs/e2e-acceptance/remediation/e2e-13.png"
     },
@@ -138,7 +138,7 @@
       "id": "E2E-17",
       "scenario": "Canasta habitual",
       "expected": "Con 3 meses: huevos 2 × $19.000, pechuga 1,5 kg × $23.000, arroz 1 × $22.000. Total $94.500. Huevos 3/3, pechuga y arroz 2/3.",
-      "obtained": "1 mes:  Una estimación basada en lo que compraste durante los últimos tres meses completos. Hacen falta compras de 3 meses completos. Ahora hay 0. ¿Cómo se calcula? Cambios de precio Toca un producto para ver su historial. Todo || 2 meses:  Una estimación basada en lo que compraste durante los últimos tres meses completos. La muestra todavía es limitada: hay compras en 1 de 3 meses. ¿Cómo se calcula? Cambios de precio Toca un producto para ver su historial || 3 meses:  Una estimación basada en lo que compraste durante los últimos tres meses completos. $94.500 huevos x30 2 cubetas · en 3 de 3 meses $38.000 pechuga pollo 1,5 kilos · en 2 de 3 meses $34.500 arroz 1 paquete · en 2 de 3 meses $22.000 ¿Cómo se calcula? Cambios de precio Toca un prod",
+      "obtained": "1 mes:  Una estimación basada en lo que compraste durante los últimos tres meses completos. Hacen falta compras de 3 meses completos. Ahora hay 0. ¿Cómo se calcula? Cambios de precio Toca un producto para ver su historial. Todo || 2 meses:  Una estimación basada en lo que compraste durante los últimos tres meses completos. La muestra todavía es limitada: hay compras en 1 de 3 meses. ¿Cómo se calcula? Cambios de precio Toca un producto para ver su historial || 3 meses:  Una estimación basada en lo que compraste durante los últimos tres meses completos. $94.500 huevos x30 2 cubetas · en 3 de 3 meses $38.000 pechuga pollo 1,5 kilos · en 2 de 3 meses $34.500 arroz 1 paquete · en 2 de 3 meses $22.000 ¿Cómo se calcula? Compartir el detalle de tu mer",
       "status": "PASS",
       "evidence": "docs/e2e-acceptance/remediation/e2e-17.png, e2e-17-1mes.png, e2e-17-2meses.png"
     },
@@ -242,7 +242,7 @@
       "id": "E2E-G4",
       "scenario": "Tiempo de espera agotado",
       "expected": "Recuperar el flujo sin bloquear el carrito. La espera debe ser menor que los 90 s anteriores.",
-      "obtained": "recuperó=true ms=8333 amount=15000 texto=Recetas Ideas para cocinar con lo que llevas en el carrito. Toca una receta y te contamos el paso a paso. Perfil · 💪 Fitness 1 producto en el carrito · $15.000 La ayuda automática está lista. Pide ideas cuando quieras. ",
+      "obtained": "recuperó=true ms=8338 amount=15000 texto=Recetas Ideas para cocinar con lo que llevas en el carrito. Toca una receta y te contamos el paso a paso. Perfil · 💪 Fitness 1 producto en el carrito · $15.000 La ayuda automática está lista. Pide ideas cuando quieras. ",
       "status": "PASS",
       "evidence": "docs/e2e-acceptance/remediation/e2e-g4.png"
     },

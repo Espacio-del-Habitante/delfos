@@ -132,7 +132,7 @@ try {
     await page.waitForTimeout(300);
     notes.prices = (await bodyText(page)).replace(/\s+/g, ' ');
     notes.pricesShot = await shot(page, 'e2e-15-precios-abajo');
-    await page.getByText('Tu mercado habitual').scrollIntoViewIfNeeded();
+    await page.getByText('Tu mercado habitual', { exact: true }).scrollIntoViewIfNeeded();
     notes.ideal = (await bodyText(page)).replace(/\s+/g, ' ');
     notes.idealShot = await shot(page, 'e2e-17-3meses');
 
@@ -279,7 +279,7 @@ try {
     await addPhrase(page, 'huevos 2 cubetas por 33000 en total');
     await closeTrip(page, 33000);
     await go(page, 'Estadísticas');
-    await page.getByText('Tu mercado habitual').scrollIntoViewIfNeeded();
+    await page.getByText('Tu mercado habitual', { exact: true }).scrollIntoViewIfNeeded();
     notes.two = (await bodyText(page)).replace(/\s+/g, ' ');
     notes.twoShot = await shot(page, 'e2e-17-2meses-abajo');
     await context.close();

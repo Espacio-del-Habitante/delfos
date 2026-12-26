@@ -8,12 +8,10 @@ import { navPillTop } from '../../../shared/BottomNav';
 import { categoryMeta } from '../../../domain/categories';
 import {
   spentTotal,
-  aggregateCategories,
   categoryBars,
   categoryDetail,
   filterPriceRows,
   priceChangeRows,
-  shareBlurb,
   idealMonthlyMarket,
   monthlySpendPoints,
   monthlySpendSummary,
@@ -42,6 +40,7 @@ import { InfoModal } from '../../../shared/InfoModal';
 import { uiCopy } from '../../../shared/uiCopy';
 import { WidgetPicker } from '../components/WidgetPicker';
 import { CategorySpend, PriceHistoryChart, TrendMonthly } from '../components/ChartGadgets';
+import { habitualShareMessage } from '../../../domain/shareDetail';
 
 let rememberedPeriod = 'actual';
 
@@ -133,7 +132,6 @@ export function StatsScreen() {
     }
     const monthKey = period === 'actual' ? currentKey : period === 'todo' ? '' : period;
     const periodTrips = monthKey ? trips.filter((trip) => monthKeyBogota(trip.closedAt || trip.createdAt) === monthKey) : trips;
-    const catTotals = aggregateCategories(periodTrips);
     const monthlyBudget = Number(getState().settings.monthlyBudget) || 0;
     const month = monthlySpendSummary(trips, monthlyBudget, monthKey || currentKey);
     return {
@@ -141,7 +139,6 @@ export function StatsScreen() {
       yearTotal: spentTotal(trips),
       bars: categoryBars(periodTrips, catalog),
       prices: priceChangeRows(products),
-      blurb: shareBlurb(catTotals),
       ideal: idealMonthlyMarket(products),
       months: monthlySpendPoints(trips, 12),
       month,
@@ -162,26 +159,13 @@ export function StatsScreen() {
   const detail = categoryId ? categoryDetail(data.trips, categoryId, data.monthKey) : null;
   const detailMeta = categoryId ? categoryMeta(categoryId, data.catalog) : null;
 
-  function blurbText() {
-    const { blurb, catalog } = data;
-    if (!blurb) return uiCopy.stats.shareEmpty;
-    const top = categoryMeta(blurb.topId, catalog);
-    if (!blurb.secondId) {
-      return uiCopy.stats.shareOne(top.label.toLowerCase(), formatCop(blurb.topAmount));
-    }
-    const second = categoryMeta(blurb.secondId, catalog);
-    return uiCopy.stats.shareTwo(
-      top.label.toLowerCase(),
-      formatCop(blurb.topAmount),
-      second.label.toLowerCase(),
-      formatCop(blurb.secondAmount),
+  async function shareHabitual() {
+    if (!data.ideal.items.length) return;
+    const lines = data.ideal.items.map((item) =>
+      uiCopy.stats.shareLine(item.name, formatQty(item.qty, item.unit), formatCop(item.amount)),
     );
-  }
-
-  async function shareCard() {
-    const idealLine = data.ideal.items.length > 0 ? `\n${uiCopy.stats.idealShare(formatCop(data.ideal.total))}` : '';
     await Share.share({
-      message: `${uiCopy.stats.shareTitle}\n${data.trips.length} mercados · ${formatCop(data.yearTotal)}\n${blurbText()}${idealLine}`,
+      message: habitualShareMessage(formatCop(data.ideal.total), uiCopy.stats.idealHint, lines),
     });
   }
 
@@ -452,6 +436,16 @@ export function StatsScreen() {
                     <Pressable onPress={() => setHowOpen(true)} accessibilityRole="button" accessibilityLabel={uiCopy.stats.idealHow}>
                       <Text style={styles.link}>{uiCopy.stats.idealHow}</Text>
                     </Pressable>
+                    {data.ideal.items.length > 0 ? (
+                      <Pressable
+                        onPress={() => void shareHabitual()}
+                        accessibilityRole="button"
+                        accessibilityLabel={uiCopy.stats.shareAction}
+                        style={styles.shareInline}
+                      >
+                        <Text style={styles.shareInlineTxt}>{uiCopy.stats.shareAction}</Text>
+                      </Pressable>
+                    ) : null}
                   </View>
                 ) : null}
 
@@ -532,13 +526,17 @@ export function StatsScreen() {
                   </View>
                 ) : null}
 
-                {widgets.includes('share') ? (
+                {widgets.includes('share') && !widgets.includes('ideal') ? (
                   <View style={styles.shareCard}>
                     <Text style={styles.shareTitle}>{uiCopy.stats.shareTitle}</Text>
-                    <Text style={styles.shareBody}>{blurbText()}</Text>
-                    <Pressable onPress={shareCard} style={styles.shareBtn}>
-                      <Text style={styles.shareBtnTxt}>{uiCopy.stats.shareAction}</Text>
-                    </Pressable>
+                    <Text style={styles.shareBody}>
+                      {data.ideal.items.length ? uiCopy.stats.idealHint : uiCopy.stats.shareEmpty}
+                    </Text>
+                    {data.ideal.items.length ? (
+                      <Pressable onPress={() => void shareHabitual()} style={styles.shareBtn} accessibilityRole="button" accessibilityLabel={uiCopy.stats.shareAction}>
+                        <Text style={styles.shareBtnTxt}>{uiCopy.stats.shareAction}</Text>
+                      </Pressable>
+                    ) : null}
                   </View>
                 ) : null}
               </>
@@ -635,10 +633,15 @@ const styles = StyleSheet.create({
   shareBody: { color: colors.onPrimaryMuted, fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 20 },
   shareBtn: {
     alignSelf: 'flex-start',
+    maxWidth: '100%',
+    minHeight: 44,
+    justifyContent: 'center',
     backgroundColor: colors.surface,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: radius.pill,
   },
   shareBtnTxt: { color: colors.primaryDark, fontFamily: 'Inter_700Bold', fontSize: 13 },
+  shareInline: { minHeight: 44, justifyContent: 'center' },
+  shareInlineTxt: { fontFamily: 'Inter_600SemiBold', fontSize: 14, color: colors.primary },
 });
