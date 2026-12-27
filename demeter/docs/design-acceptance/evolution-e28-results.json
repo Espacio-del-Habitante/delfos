@@ -1,0 +1,283 @@
+{
+  "startedAt": "2026-12-27T20:07:45.093Z",
+  "updatedAt": "2026-12-27T20:08:33.779Z",
+  "baseUrl": "http://127.0.0.1:8094/",
+  "timezone": "America/Bogota",
+  "evidence": "Interfaz web real en Chrome; respuestas LLM, reloj y notificaciones simulados.",
+  "summary": {
+    "PASS": 1,
+    "FAIL": 0,
+    "BLOCKED": 0
+  },
+  "results": [
+    {
+      "id": "E28",
+      "scenario": "Resoluciones móviles y escritorio, accesibilidad y teclado",
+      "status": "PASS",
+      "durationMs": 48400,
+      "screenshots": [
+        "E28-320-onboarding.jpg",
+        "E28-320-comparacion.jpg",
+        "E28-320-estadisticas.jpg",
+        "E28-320-vencimientos.jpg",
+        "E28-375-onboarding.jpg",
+        "E28-375-comparacion.jpg",
+        "E28-375-estadisticas.jpg",
+        "E28-375-vencimientos.jpg",
+        "E28-430-onboarding.jpg",
+        "E28-430-comparacion.jpg",
+        "E28-430-estadisticas.jpg",
+        "E28-430-vencimientos.jpg",
+        "E28-1280-onboarding.jpg",
+        "E28-1280-comparacion.jpg",
+        "E28-1280-estadisticas.jpg",
+        "E28-1280-vencimientos.jpg"
+      ],
+      "accessibility": [
+        {
+          "screen": "320px Mercado",
+          "controls": 15,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Onboarding",
+          "controls": 22,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Alergias",
+          "controls": 32,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Propuesta",
+          "controls": 44,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Comparación",
+          "controls": 27,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Edición de producto",
+          "controls": 38,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Estadísticas",
+          "controls": 31,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Receta",
+          "controls": 16,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Plan de comidas",
+          "controls": 28,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Vencimientos",
+          "controls": 32,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Detalle de vencimiento",
+          "controls": 29,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Edición de vencimientos",
+          "controls": 40,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Mercado",
+          "controls": 15,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Onboarding",
+          "controls": 22,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Alergias",
+          "controls": 32,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Propuesta",
+          "controls": 44,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Comparación",
+          "controls": 27,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Edición de producto",
+          "controls": 38,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Estadísticas",
+          "controls": 31,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Receta",
+          "controls": 16,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Plan de comidas",
+          "controls": 28,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Vencimientos",
+          "controls": 32,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Detalle de vencimiento",
+          "controls": 29,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Edición de vencimientos",
+          "controls": 40,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Mercado",
+          "controls": 15,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Onboarding",
+          "controls": 22,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Alergias",
+          "controls": 32,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Propuesta",
+          "controls": 44,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Comparación",
+          "controls": 27,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Edición de producto",
+          "controls": 38,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Estadísticas",
+          "controls": 31,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Receta",
+          "controls": 16,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Plan de comidas",
+          "controls": 28,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Vencimientos",
+          "controls": 32,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Detalle de vencimiento",
+          "controls": 29,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Edición de vencimientos",
+          "controls": 40,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Mercado",
+          "controls": 15,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Onboarding",
+          "controls": 22,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Alergias",
+          "controls": 32,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Propuesta",
+          "controls": 44,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Comparación",
+          "controls": 27,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Edición de producto",
+          "controls": 38,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Estadísticas",
+          "controls": 31,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Receta",
+          "controls": 16,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Plan de comidas",
+          "controls": 28,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Vencimientos",
+          "controls": 32,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Detalle de vencimiento",
+          "controls": 29,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Edición de vencimientos",
+          "controls": 40,
+          "unnamed": []
+        }
+      ],
+      "notes": [],
+      "layoutIssues": [],
+      "pageErrors": []
+    }
+  ]
+}

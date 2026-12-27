@@ -1,0 +1,254 @@
+[
+  {
+    "kit": "assets/3d/features/comparar-productos-256.webp",
+    "matches": [
+      "assets/3d/features/comparar-productos-256.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/features/comparar-productos.png",
+    "matches": [
+      "assets/3d/features/comparar-productos.png"
+    ]
+  },
+  {
+    "kit": "assets/3d/features/comparar-productos.webp",
+    "matches": [
+      "assets/3d/features/comparar-productos.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/features/historial-256.webp",
+    "matches": [
+      "assets/3d/features/historial-256.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/features/historial.png",
+    "matches": [
+      "assets/3d/features/historial.png"
+    ]
+  },
+  {
+    "kit": "assets/3d/features/historial.webp",
+    "matches": [
+      "assets/3d/features/historial.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/features/inflacion-personal-256.webp",
+    "matches": [
+      "assets/3d/features/inflacion-personal-256.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/features/inflacion-personal.png",
+    "matches": [
+      "assets/3d/features/inflacion-personal.png"
+    ]
+  },
+  {
+    "kit": "assets/3d/features/inflacion-personal.webp",
+    "matches": [
+      "assets/3d/features/inflacion-personal.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/features/proponer-mercado-256.webp",
+    "matches": [
+      "assets/3d/features/proponer-mercado-256.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/features/proponer-mercado.png",
+    "matches": [
+      "assets/3d/features/proponer-mercado.png"
+    ]
+  },
+  {
+    "kit": "assets/3d/features/proponer-mercado.webp",
+    "matches": [
+      "assets/3d/features/proponer-mercado.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/features/recetas-256.webp",
+    "matches": [
+      "assets/3d/features/recetas-256.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/features/recetas.png",
+    "matches": [
+      "assets/3d/features/recetas.png"
+    ]
+  },
+  {
+    "kit": "assets/3d/features/recetas.webp",
+    "matches": [
+      "assets/3d/features/recetas.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/features/vencimientos-256.webp",
+    "matches": [
+      "assets/3d/features/vencimientos-256.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/features/vencimientos.png",
+    "matches": [
+      "assets/3d/features/vencimientos.png"
+    ]
+  },
+  {
+    "kit": "assets/3d/features/vencimientos.webp",
+    "matches": [
+      "assets/3d/features/vencimientos.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/onboarding/duracion-256.webp",
+    "matches": [
+      "assets/3d/onboarding/duracion-256.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/onboarding/duracion.png",
+    "matches": [
+      "assets/3d/onboarding/duracion.png"
+    ]
+  },
+  {
+    "kit": "assets/3d/onboarding/duracion.webp",
+    "matches": [
+      "assets/3d/onboarding/duracion.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/onboarding/personas-256.webp",
+    "matches": [
+      "assets/3d/onboarding/personas-256.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/onboarding/personas.png",
+    "matches": [
+      "assets/3d/onboarding/personas.png"
+    ]
+  },
+  {
+    "kit": "assets/3d/onboarding/personas.webp",
+    "matches": [
+      "assets/3d/onboarding/personas.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/onboarding/preferencias-256.webp",
+    "matches": [
+      "assets/3d/onboarding/preferencias-256.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/onboarding/preferencias.png",
+    "matches": [
+      "assets/3d/onboarding/preferencias.png"
+    ]
+  },
+  {
+    "kit": "assets/3d/onboarding/preferencias.webp",
+    "matches": [
+      "assets/3d/onboarding/preferencias.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/onboarding/presupuesto-256.webp",
+    "matches": [
+      "assets/3d/onboarding/presupuesto-256.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/onboarding/presupuesto.png",
+    "matches": [
+      "assets/3d/onboarding/presupuesto.png"
+    ]
+  },
+  {
+    "kit": "assets/3d/onboarding/presupuesto.webp",
+    "matches": [
+      "assets/3d/onboarding/presupuesto.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/onboarding/propuesta-lista-256.webp",
+    "matches": [
+      "assets/3d/onboarding/propuesta-lista-256.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/onboarding/propuesta-lista.png",
+    "matches": [
+      "assets/3d/onboarding/propuesta-lista.png"
+    ]
+  },
+  {
+    "kit": "assets/3d/onboarding/propuesta-lista.webp",
+    "matches": [
+      "assets/3d/onboarding/propuesta-lista.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/onboarding/restricciones-256.webp",
+    "matches": [
+      "assets/3d/onboarding/restricciones-256.webp"
+    ]
+  },
+  {
+    "kit": "assets/3d/onboarding/restricciones.png",
+    "matches": [
+      "assets/3d/onboarding/restricciones.png"
+    ]
+  },
+  {
+    "kit": "assets/3d/onboarding/restricciones.webp",
+    "matches": [
+      "assets/3d/onboarding/restricciones.webp"
+    ]
+  },
+  {
+    "kit": "assets/brand/mercapp-icon-192.png",
+    "matches": [
+      "assets/brand/mercapp-icon-192.png"
+    ]
+  },
+  {
+    "kit": "assets/brand/mercapp-icon-512.png",
+    "matches": [
+      "assets/brand/mercapp-icon-512.png"
+    ]
+  },
+  {
+    "kit": "assets/brand/mercapp-icon.webp",
+    "matches": [
+      "assets/brand/mercapp-icon.webp"
+    ]
+  },
+  {
+    "kit": "assets/brand/mercapp-logo.png",
+    "matches": [
+      "assets/brand/mercapp-logo.png"
+    ]
+  },
+  {
+    "kit": "assets/brand/mercapp-logo.webp",
+    "matches": [
+      "assets/brand/mercapp-logo.webp"
+    ]
+  },
+  {
+    "kit": "assets/catalog.json",
+    "matches": [
+      "assets/catalog.json"
+    ]
+  }
+]
