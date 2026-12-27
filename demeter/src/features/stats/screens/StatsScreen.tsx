@@ -389,7 +389,7 @@ export function StatsScreen() {
                           </Text>
                         ) : null}
                       </View>
-                      <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
+                      <View style={{ alignItems: 'flex-end', flexShrink: 0 }}>
                         <Text style={ds.amount}>{formatCop(point.unitPrice)}</Text>
                         <Text style={[ds.meta, { color: changeColor(step), textAlign: 'right' }]}>
                           {step != null ? signedPercent(step, true) : c.firstRecord}
@@ -908,7 +908,7 @@ export function StatsScreen() {
 }
 
 const styles = StyleSheet.create({
-  headRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' },
   customize: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -362,6 +362,7 @@ function TripDetail({
   const [itemQuery, setItemQuery] = useState(() =>
     initialQuery && (t.items || []).some((item) => textMatches(item.name || '', initialQuery)) ? initialQuery : '',
   );
+  const { width } = useWindowDimensions();
   const total = tripTotalDisplay(t);
   const { cart, gap } = tripReconcile(t);
   const ticket = Number(t.receipt?.ticketTotal);
@@ -414,7 +415,15 @@ function TripDetail({
       <StatusBar style="dark" />
       <View style={styles.detailTop}>
         <IconButton icon="chevron-left" accessibilityLabel={c.back} onPress={onBack} />
-        <Text accessibilityRole="header" style={[typography.section, styles.flex]}>{c.detail}</Text>
+        <Text accessibilityRole="header" style={[typography.section, styles.flex, width < 360 && { fontSize: 16, lineHeight: 22 }]}>{c.detail}</Text>
+        <Button
+          label={c.share}
+          accessibilityLabel={uiCopy.history.shareTrip}
+          variant="ghost"
+          icon="arrow-up-right"
+          onPress={() => void share()}
+          style={{ paddingHorizontal: space.xs }}
+        />
       </View>
 
       <FlatList
@@ -434,17 +443,7 @@ function TripDetail({
               <Text style={[typography.label, { marginTop: space.xs }]}>
                 {hasTicket ? uiCopy.history.paid : uiCopy.history.total}
               </Text>
-              <View style={[styles.between, { flexWrap: 'wrap', gap: space.sm }]}>
-                <Money value={total} size="hero" />
-                <Button
-                  label={c.share}
-                  accessibilityLabel={uiCopy.history.shareTrip}
-                  variant="ghost"
-                  icon="arrow-up-right"
-                  onPress={() => void share()}
-                  style={{ paddingHorizontal: space.sm }}
-                />
-              </View>
+              <Money value={total} size="hero" />
               {t.voided || t.excludeFromStats ? (
                 <View style={styles.status}>
                   <Icon name="info" size={18} color={t.voided ? colors.errorText : colors.secondary} />

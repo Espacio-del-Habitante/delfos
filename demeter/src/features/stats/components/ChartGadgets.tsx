@@ -277,7 +277,7 @@ export function PriceHistoryChart({
 }) {
   const [width, setWidth] = useState(0);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const column = width > 0 ? Math.max(52, width / Math.max(1, history.length)) : 52;
+  const column = width > 0 ? Math.max(68, width / Math.max(1, history.length)) : 68;
   const totalWidth = column * history.length;
   const values = history.map((point) => point.unitPrice);
   const min = values.length ? Math.min(...values) : 0;
@@ -550,7 +550,7 @@ const styles = StyleSheet.create({
   barCaptionOn: { backgroundColor: colors.plan },
   barLabel: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, color: colors.text, textAlign: 'center' },
   barYear: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 15, color: colors.secondary, textAlign: 'center' },
-  priceLabel: { minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingVertical: space.xs, borderRadius: radius.sm },
+  priceLabel: { minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingVertical: space.xs, paddingHorizontal: 2, borderRadius: radius.sm },
   inflationPoint: {
     minHeight: 44,
     alignItems: 'center',
