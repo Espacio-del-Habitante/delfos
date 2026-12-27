@@ -329,19 +329,22 @@ export function ExpandableSection({
   subtitle,
   children,
   defaultOpen = false,
+  style,
 }: {
   title: string;
   subtitle?: string;
   children: ReactNode;
   defaultOpen?: boolean;
+  style?: StyleProp<ViewStyle>;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <View style={styles.expand}>
+    <View style={[styles.expand, style]}>
       <Pressable
         onPress={() => setOpen((v) => !v)}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
+        aria-expanded={open}
         accessibilityLabel={title}
         style={styles.expandHead}
       >
