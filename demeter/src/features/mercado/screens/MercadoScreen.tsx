@@ -36,7 +36,7 @@ import { showAlert } from '../../../shared/alerts';
 import { shopProfileMeta } from '../../../domain/shopProfiles';
 import { formatCop, formatQty, formatUnit } from '../../../shared/format';
 import { categoryMeta, mergeCategories } from '../../../domain/categories';
-import { parseUtterance, findItemMatches } from '../../../domain/parseUtterance';
+import { parseUtterance, findItemMatches, applyPendingDiscount } from '../../../domain/parseUtterance';
 import { categoryBars, categoryBreakdown, shareBlurb } from '../../../domain/stats';
 import { budgetUsage, formatUsedPct } from '../../../domain/money';
 import { revisedLine } from '../../../domain/cartLine';
@@ -54,6 +54,7 @@ import {
   removeItem,
   tripTotal,
   findCartItemByName,
+  nameKey,
   lastPriceFor,
   suggestFromHistory,
   recentHabitSuggestions,
@@ -142,6 +143,9 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
     unitPrice?: number | null;
     packQty?: number;
     packUnit?: string;
+    needsConfirm?: boolean;
+    discount?: number;
+    discountPercent?: number;
   } | null>(null);
   // RN tipado de TextInput cambia por SDK; solo necesitamos .focus()
   const draftRef = useRef<any>(null);
@@ -297,7 +301,17 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
     if (mass) {
       showToast(`¿${mass.from} ${formatUnit(unit, mass.from)} eran ${mass.to} ${formatUnit(unit, mass.to)}? Ábrelo y confirma la cantidad.`);
     }
-    const existing = findCartItemByName(item.name);
+    let existing = findCartItemByName(item.name);
+    // Conserva separadas las presentaciones distintas del mismo producto.
+    if (existing && item.packQty) {
+      const samePack = (other: CartItem) =>
+        (other.unit || 'und') === unit &&
+        (!other.packQty || (other.packQty === item.packQty && other.packUnit === item.packUnit));
+      const candidates = (getActiveTrip()?.items || []).filter((other) => nameKey(other.name) === nameKey(item.name));
+      const match = candidates.find(samePack);
+      if (match) existing = match;
+      else if (existing.packQty && (existing.unit || 'und') === unit) existing = null;
+    }
     if (existing) {
       const sameUnit = (existing.unit || 'und') === unit;
       if (!sameUnit) {
@@ -354,11 +368,19 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
       unitPrice?: number | null;
       packQty?: number;
       packUnit?: string;
+      needsConfirm?: boolean;
+      discount?: number;
+      discountPercent?: number;
     },
-    amount: number | null,
+    confirmedAmount: number | null,
     intent: 'add' | 'update' | 'remove' | 'repeat',
     unitPrice?: number,
   ) {
+    const amount = applyPendingDiscount(confirmedAmount, item);
+    if (confirmedAmount != null && amount == null) {
+      showToast('El descuento debe ser menor que el precio. No cambié el carrito.', 'warn');
+      return;
+    }
     if (intent === 'update') {
       const tripNow = getActiveTrip();
       const match =
@@ -368,7 +390,8 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
             ? findItemMatches(tripNow.items, item.name)[0]
             : null;
       if (match) {
-        await updateItem(match.id, { qty: item.qty, unit: item.unit, amount, unitPrice: unitPrice ?? null });
+        await updateItem(match.id, { qty: item.qty, unit: item.unit, amount, unitPrice: unitPrice ?? null,
+          ...(item.packQty ? { packQty: item.packQty, packUnit: item.packUnit } : {}) });
         showToast(`Actualicé ${match.name}`);
         return;
       }
@@ -476,6 +499,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
       qty: next.qty,
       unit: parsed.item.unit && parsed.item.qtyExplicit ? parsed.item.unit : m.unit,
       amount: next.amount,
+      ...(parsed.item.packQty ? { packQty: parsed.item.packQty, packUnit: parsed.item.packUnit } : {}),
     });
     showToast(`Actualicé ${m.name}`);
     } finally {
