@@ -362,7 +362,14 @@ export function ExpiryPanel({
             {web ? <Text style={s.meta}>{webText}</Text> : null}
           </View>
         </View>
-        <Notice text={expired && batch.status === 'available' ? c.expired : c.safety} tone={expired && batch.status === 'available' ? 'warn' : 'info'} />
+        {expired && batch.status === 'available' ? (
+          <Notice text={c.expired} tone="warn" />
+        ) : (
+          <View style={[s.card, s.inline, { alignItems: 'flex-start' }]}>
+            <Icon name="info" size={20} color={colors.expiry} />
+            <Text style={[planningStyles.body, { flex: 1 }]}>{c.safety}</Text>
+          </View>
+        )}
         {conflict ? <Notice text={c.allergy(conflict.term)} tone="warn" /> : null}
         {batch.status === 'available' ? (
           <View style={planningStyles.stack}>

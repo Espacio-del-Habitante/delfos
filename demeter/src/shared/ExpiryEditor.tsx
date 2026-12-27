@@ -118,7 +118,6 @@ export function ExpiryEditor({
       <Button
         label={value.length ? c.addBatch : c.addFirst}
         variant="secondary"
-        icon="plus"
         wrap
         onPress={() => onChange([...value, { id: uid('lote'), date: '', qty: null, status: 'available' }])}
       />

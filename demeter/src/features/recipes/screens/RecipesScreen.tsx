@@ -107,10 +107,10 @@ export function RecipesScreen({ initialFocusFood }: { initialFocusFood?: string 
         <SoftCard tone="plan" style={styles.hero}>
           <View style={styles.heroTop}>
             <View style={{ flex: 1, minWidth: 0, gap: space.sm }}>
-              <Text style={styles.heroTitle} accessibilityRole="header">{c.heroTitle}</Text>
+              <Text style={[styles.heroTitle, width < layout.smallScreen && { fontSize: 22, lineHeight: 27 }]} accessibilityRole="header">{c.heroTitle}</Text>
               <Text style={styles.heroText}>{c.heroText}</Text>
             </View>
-            <Illustration name="recetas" size={width < layout.smallScreen ? 76 : 104} />
+            <Illustration name="recetas" size={width < layout.smallScreen ? 68 : 104} />
           </View>
           <Text style={styles.heroText}>
             {items.length
@@ -137,7 +137,6 @@ export function RecipesScreen({ initialFocusFood }: { initialFocusFood?: string 
           >
             <Icon name="calendar" size={22} color={colors.plan} />
             <Text style={styles.entryText}>{c.planTitle}</Text>
-            <Icon name="chevron-right" size={18} color={colors.plan} />
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -147,7 +146,6 @@ export function RecipesScreen({ initialFocusFood }: { initialFocusFood?: string 
           >
             <Icon name="utensils" size={22} color={colors.plan} />
             <Text style={styles.entryText}>{uiCopy.planning.structuredRecipes}</Text>
-            <Icon name="chevron-right" size={18} color={colors.plan} />
           </Pressable>
         </View>
 
@@ -257,7 +255,7 @@ const styles = StyleSheet.create({
   entry: {
     ...card(),
     flexGrow: 1,
-    flexBasis: 140,
+    flexBasis: 120,
     minWidth: 0,
     minHeight: 64,
     padding: space.md,

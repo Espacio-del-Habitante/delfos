@@ -131,23 +131,23 @@ export function ExpiryAddProduct({
   return (
     <View style={{ gap: space.lg }}>
       <View style={[planningStyles.card, { padding: space.lg, gap: space.md }]}>
-      <Text style={typography.section} accessibilityRole="header">{c.productDetails}</Text>
-      <Field label={c.productName} value={name} onChangeText={setName} />
-      {existing ? <Notice text={c.duplicate} /> : null}
-      <Field label={c.productQty} value={qty} onChangeText={setQty} numeric />
-      <Text style={planningStyles.label}>{c.productUnit}</Text>
-      <View style={planningStyles.row}>
-        {UNITS.map((u) => (
-          <Choice
-            key={u.id}
-            compact
-            tone="expiry"
-            label={u.label}
-            accessibilityLabel={`${c.productUnit}: ${u.label}`}
-            selected={unit === u.id}
-            onPress={() => setUnit(u.id)}
-          />
-        ))}
+        <Text style={typography.section} accessibilityRole="header">{c.productDetails}</Text>
+        <Field label={c.productName} value={name} onChangeText={setName} />
+        {existing ? <Notice text={c.duplicate} /> : null}
+        <Field label={c.productQty} value={qty} onChangeText={setQty} numeric />
+        <Text style={planningStyles.label}>{c.productUnit}</Text>
+        <View style={planningStyles.row}>
+          {UNITS.map((u) => (
+            <Choice
+              key={u.id}
+              compact
+              tone="expiry"
+              label={u.label}
+              accessibilityLabel={`${c.productUnit}: ${u.label}`}
+              selected={unit === u.id}
+              onPress={() => setUnit(u.id)}
+            />
+          ))}
       </View>
       <Field label={c.price} value={price} onChangeText={setPrice} numeric />
       </View>
