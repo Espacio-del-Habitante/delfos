@@ -171,7 +171,7 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
             {risky && (
               <View style={styles.gapBox} accessibilityLiveRegion="polite">
                 <Text style={styles.gapTitle}>
-                  ! {gapAck ? f.confirmDifference : f.reviewDifference}
+                  ⚠️ {gapAck ? f.confirmDifference : f.reviewDifference}
                 </Text>
                 <Text style={styles.gapBody}>
                   {f.receiptComparison(formatCop(ticketN || 0), formatCop(cart))}

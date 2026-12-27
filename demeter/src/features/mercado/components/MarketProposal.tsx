@@ -764,7 +764,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
           {saved.budget != null ? (
             <Text style={[p.body, { color: colors.onPlan, fontFamily: fonts.semibold }]}>
               {totals.known > saved.budget
-                ? `! ${c.over(formatCop(totals.known - saved.budget))}`
+                ? `⚠️ ${c.over(formatCop(totals.known - saved.budget))}`
                 : totals.pending > 0
                   ? c.budgetValue(formatCop(saved.budget))
                   : c.within(formatCop(saved.budget))}

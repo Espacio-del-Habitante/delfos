@@ -274,7 +274,7 @@ export function Field({
         style={[multiline && { minHeight: 96, textAlignVertical: 'top' }, error ? { borderColor: colors.errorText, borderWidth: 2 } : undefined]}
       />
       {hint ? <Text style={planningStyles.muted}>{hint}</Text> : null}
-      {error ? <Text style={planningStyles.error} accessibilityLiveRegion="polite">! {error}</Text> : null}
+      {error ? <Text style={planningStyles.error} accessibilityLiveRegion="polite">⚠️ {error}</Text> : null}
     </View>
   );
 }
@@ -299,7 +299,7 @@ export function Notice({
       style={[s.notice, tone !== 'info' && { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.expiryAccent }]}
     >
       <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
-        <Icon name={tone === 'info' ? 'info' : 'alert'} size={20} color={tone === 'info' ? colors.primaryDark : colors.errorText} />
+        <Text aria-hidden accessibilityElementsHidden importantForAccessibility="no" style={{ fontSize: 18, lineHeight: 22 }}>{tone === 'info' ? 'ℹ️' : tone === 'warn' ? '⚠️' : '❌'}</Text>
         <Text style={[planningStyles.body, { flex: 1 }, tone !== 'info' && { color: colors.errorText }]}>{text}</Text>
       </View>
       {action && onAction ? <Button label={action} variant="ghost" onPress={onAction} /> : null}

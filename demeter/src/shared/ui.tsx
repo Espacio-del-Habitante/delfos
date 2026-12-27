@@ -539,7 +539,7 @@ export function BudgetSummary({
           {hasBudget ? (
             <Text style={[typography.label, { color: colors.onPrimary, fontVariant: ['tabular-nums'] }]}>
               {usage.over
-                ? `! ${uiCopy.common.over(formatCop(usage.excess))}`
+                ? `⚠️ ${uiCopy.common.over(formatCop(usage.excess))}`
                 : uiCopy.common.available(formatCop(usage.remaining))}
             </Text>
           ) : null}

@@ -944,7 +944,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
                     )}
                     {budget > 0 ? (
                       <Text style={[typography.label, { color: colors.onPrimary, fontVariant: ['tabular-nums'] }]}>
-                        {over || pct >= 80 ? '! ' : ''}{budgetMessage}
+                        {over || pct >= 80 ? '⚠️ ' : ''}{budgetMessage}
                       </Text>
                     ) : null}
                   </View>

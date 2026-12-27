@@ -13,9 +13,9 @@ const ENTER_MS = motion.transitionMs;
 const EXIT_MS = motion.transitionMs;
 
 const TONE: Record<AlertTone, { title: string; mark: string; icon: string }> = {
-  info: { title: uiCopy.common.alerts.info, mark: '✓', icon: colors.primary },
-  warn: { title: uiCopy.common.alerts.warn, mark: '!', icon: colors.warn },
-  error: { title: uiCopy.common.alerts.error, mark: '×', icon: colors.danger },
+  info: { title: uiCopy.common.alerts.info, mark: '✅', icon: colors.primarySoft },
+  warn: { title: uiCopy.common.alerts.warn, mark: '⚠️', icon: colors.bg },
+  error: { title: uiCopy.common.alerts.error, mark: '❌', icon: colors.errorBg },
 };
 
 /** Aviso global: encima de cualquier pantalla, se va solo o con la X. */
@@ -95,7 +95,7 @@ export function AlertHost() {
         style={[styles.alert, { opacity, transform: [{ translateY: shift }] }]}
       >
         <View style={[styles.icon, { backgroundColor: tone.icon }]}>
-          <Text style={styles.iconTxt}>{tone.mark}</Text>
+          <Text aria-hidden accessibilityElementsHidden importantForAccessibility="no" style={styles.iconTxt}>{tone.mark}</Text>
         </View>
         <View style={styles.copy}>
           <Text style={styles.title}>{tone.title}</Text>
@@ -147,10 +147,8 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   iconTxt: {
-    color: colors.onPrimary,
-    fontFamily: fonts.bold,
-    fontSize: 16,
-    lineHeight: 18,
+    fontSize: 20,
+    lineHeight: 26,
   },
   copy: { flex: 1, minWidth: 0, gap: 2 },
   title: { ...typography.label, color: colors.text, fontFamily: fonts.bold },

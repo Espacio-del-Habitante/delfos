@@ -207,7 +207,7 @@ export function ExpiryPanel({
               {formatExpiryDate(batch.date)}
               {batch.qty != null ? ` · ${formatQty(batch.qty, item.unit)}` : ''}
             </Text>
-            {expired && active ? <Text style={s.expiry}>! {c.expiredShort}</Text> : null}
+            {expired && active ? <Text style={s.expiry}>⚠️ {c.expiredShort}</Text> : null}
           </View>
           {!(withAction && active && !expired) ? <Icon name="chevron-right" size={20} color={colors.expiry} /> : null}
         </Pressable>
