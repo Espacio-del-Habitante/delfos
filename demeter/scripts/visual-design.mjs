@@ -114,7 +114,8 @@ try {
         });
         await close().catch(() => {});
         await run('vencimientos', async () => {
-          await page.getByRole('button', { name: /^Ver yogur, vencimiento/ }).first().click();
+          await page.getByRole('button', { name: 'Ver y gestionar vencimientos', exact: true }).click();
+          await page.getByRole('dialog').last().getByRole('button', { name: /^Ver yogur, vencimiento/ }).first().click();
           await page.getByRole('dialog').last().waitFor();
         });
         await page.keyboard.press('Escape');

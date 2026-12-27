@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { colors, layout } from './theme';
 
@@ -60,11 +61,13 @@ export function Icon({
       xml={xml}
       width={size}
       height={size}
-      accessible={!hidden}
-      accessibilityRole={hidden ? undefined : 'image'}
+      {...(Platform.OS === 'web' ? {} : {
+        accessible: !hidden,
+        accessibilityRole: hidden ? undefined : 'image' as const,
+        accessibilityElementsHidden: hidden,
+        importantForAccessibility: hidden ? 'no-hide-descendants' as const : 'yes' as const,
+      })}
       accessibilityLabel={accessibilityLabel}
-      accessibilityElementsHidden={hidden}
-      importantForAccessibility={hidden ? 'no-hide-descendants' : 'yes'}
       aria-hidden={hidden}
     />
   );

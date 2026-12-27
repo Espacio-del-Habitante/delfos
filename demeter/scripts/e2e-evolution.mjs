@@ -1062,7 +1062,8 @@ test('E22', 'Consumir alimento y cancelar su recordatorio', async (t) => {
   await setTime(a, '2027-01-17T10:00:00-05:00');
   assert.equal((await notificationLog(a)).length, 2, 'Se mostró una notificación de un alimento consumido');
   await see(a, 'Por consumir pronto');
-  await absent(a, /Por consumir pronto ·/);
+  await absent(a, /\d+ alimentos? vence/);
+  await see(a, 'Agrega una fecha de vencimiento cuando quieras');
   assert.equal(await control(a, /^Ver leche, vencimiento/).count(), 0);
 });
 
@@ -1103,12 +1104,12 @@ test('E24', 'Denegar notificaciones y conservar avisos internos', async (t) => {
   await enableReminders(a);
   await see(a, 'El navegador bloqueó las notificaciones. Verás los recordatorios dentro de MercApp.');
   await closeDialog(a);
-  await see(a, 'Por consumir pronto · 1');
-  await see(a, 'leche vence en tres días');
+  await see(a, 'Por consumir pronto');
+  await see(a, '1 alimento vence en tres días');
   await see(a, 'vence en tres días');
   await reload(a);
-  await see(a, 'Por consumir pronto · 1');
-  await see(a, 'leche vence en tres días');
+  await see(a, 'Por consumir pronto');
+  await see(a, '1 alimento vence en tres días');
   assert.deepEqual(await notificationLog(a), []);
   await shot(t);
 
@@ -1121,8 +1122,8 @@ test('E24', 'Denegar notificaciones y conservar avisos internos', async (t) => {
   assert.equal(await c.page.evaluate(() => localStorage.getItem('__e2e_permission_requests')), '1');
   await see(c, 'El navegador bloqueó las notificaciones.');
   await closeDialog(c);
-  await see(c, 'Por consumir pronto · 1');
-  await see(c, 'leche vence en tres días');
+  await see(c, 'Por consumir pronto');
+  await see(c, '1 alimento vence en tres días');
   assert.deepEqual(await notificationLog(c), []);
   t.current = a;
 });
