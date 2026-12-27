@@ -123,4 +123,3 @@ assert.deepEqual(resolveProductVisual('Croquetas especiales', 'mascotas', null, 
 assert.deepEqual(resolveProductVisual('Producto desconocido', 'otros'), { kind: 'generic', icon: '🧺' });
 assert.deepEqual(resolveProductVisual('', null), { kind: 'generic', icon: '🧺' });
 console.log('productIcons check ok');
-
