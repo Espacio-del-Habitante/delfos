@@ -7,8 +7,8 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const BASE = 'http://127.0.0.1:8081/';
-const OUT = path.resolve('docs/e2e-acceptance/remediation');
+const BASE = process.env.E2E_BASE_URL || 'http://127.0.0.1:8081/';
+const OUT = path.resolve(process.env.E2E_OUT || 'docs/e2e-acceptance/remediation');
 const CHROME = '/usr/bin/google-chrome-stable';
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -24,7 +24,7 @@ function record(row) {
 async function shot(page, name) {
   const file = path.join(OUT, `${name}.png`);
   await page.screenshot({ path: file, fullPage: true });
-  return `docs/e2e-acceptance/remediation/${name}.png`;
+  return process.env.E2E_OUT ? file : `docs/e2e-acceptance/remediation/${name}.png`;
 }
 async function bodyText(page) {
   return page.locator('body').innerText();
