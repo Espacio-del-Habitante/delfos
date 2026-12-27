@@ -655,6 +655,7 @@ test('MOVIL', 'Respetar áreas seguras y teclado en pantallas pequeñas', async 
     await click(a, 'Comparar productos');
     await click(a, 'Escribir producto');
     await a.page.waitForTimeout(150);
+    await click(a, 'Opciones avanzadas');
     await a.page.getByLabel('Unidades por empaque, producto A', { exact: true }).focus();
     await keyboard(amount);
     await accessible(a.page.getByLabel('Unidades por empaque, producto A', { exact: true }), height - amount);
