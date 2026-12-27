@@ -1,5 +1,6 @@
 export const compareCopy = {
   title: 'Comparar productos',
+  startTitle: 'Agrega el primer producto',
   intro: 'Compara presentaciones por su precio total y por el precio de una misma unidad.',
   camera: 'Tomar foto',
   gallery: 'Elegir de galería',
