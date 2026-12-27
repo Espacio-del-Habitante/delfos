@@ -206,18 +206,18 @@ try {
       lineTotal(trip) === 391700 &&
       trip.budget === 400000 &&
       text.includes('$8.300');
-    const pctOk = pctShown === '97,925' || pctShown === '97.925';
+    const pctOk = pctShown === '97,93' || pctShown === '97.93';
     const ev = await shot(page, 'e2e-01-carrito');
     record({
       id: 'E2E-01',
       scenario: 'Crear y registrar un mercado real',
-      expected: '6 productos, total $391.700, disponible $8.300, 97,925% usado. Cada acumulado visible.',
+      expected: '6 productos, total $391.700, disponible $8.300, 97,93% usado. Cada acumulado visible.',
       obtained: `${acc.join(' | ')}. productos=${trip?.items?.length} total=${lineTotal(trip)} pct=${pctShown || 'no visible'} texto disponible=${text.includes('$8.300')}`,
       status: moneyOk && ok && pctOk ? 'PASS' : 'FAIL',
       evidence: ev,
     });
     if (moneyOk && !pctOk) {
-      bug('media', 'El porcentaje de presupuesto se redondea', `La tarjeta muestra ${pctShown || 'nada'}% y el criterio pide 97,925%.`);
+      bug('media', 'El porcentaje de presupuesto se redondea', `La tarjeta muestra ${pctShown || 'nada'}% y el criterio pide 97,93%.`);
     }
     if (!moneyOk || !ok) {
       bug('crítica', 'El mercado de $391.700 no quedó registrado como se pidió', acc.join('; '));
@@ -232,12 +232,12 @@ try {
       overTrip.items.length === 7 &&
       lineTotal(overTrip) === 414100 &&
       overText.includes('Te pasaste por $14.100') &&
-      (overPct === '103,525' || overPct === '103.525');
+      (overPct === '103,53' || overPct === '103.53');
     const ev2 = await shot(page, 'e2e-02-exceso');
     record({
       id: 'E2E-02',
       scenario: 'Superar el presupuesto',
-      expected: '7 productos, total $414.100, exceso $14.100, 103,525%, mensaje con el exceso.',
+      expected: '7 productos, total $414.100, exceso $14.100, 103,53%, mensaje con el exceso.',
       obtained: `productos=${overTrip.items.length} total=${lineTotal(overTrip)} pct=${overPct} mensaje=${overText.includes('Te pasaste por $14.100')}`,
       status: overOk ? 'PASS' : 'FAIL',
       evidence: ev2,
@@ -567,7 +567,7 @@ try {
   record({
     id: 'E2E-12',
     scenario: 'Validación del resumen mensual',
-    expected: 'Al elegir cada mes: diciembre 1 compra $107.676 disponible $42.324 71,784%; enero 2 compras $133.100 disponible $16.900 88,733%; febrero 1 compra $106.000 disponible $44.000 70,667%. Acumulado $346.776.',
+    expected: 'Al elegir cada mes: diciembre 1 compra $107.676 disponible $42.324 71,78%; enero 2 compras $133.100 disponible $16.900 88,73%; febrero 1 compra $106.000 disponible $44.000 70,67%. Acumulado $346.776.',
     obtained: `selector de meses visible=${selector > 0}. Texto: ${statsText.replace(/\s+/g, ' ').slice(0, 700)}`,
     status: 'FAIL',
     evidence: await shot(monthPage, 'e2e-12-resumen'),

@@ -7,6 +7,7 @@ export const dataCopy = {
     ongoing: 'En curso',
     completeMonth: 'Mes completo',
     currentMonths: (count: number) => `Ahora hay ${count}.`,
+    noRepeatedProducts: 'Todavía no hay productos que hayas comprado en al menos dos de los últimos tres meses.',
     completed: 'Finalizadas',
     average: 'Promedio por compra',
     used: (pct: string) => `${pct} del presupuesto`,

@@ -1,5 +1,6 @@
 export const mercadoFormsCopy = {
   noAutomaticPrice: 'Sin precio automático',
+  invalidPrice: 'Escribe un precio válido en pesos, por ejemplo 12.000. No cambié el producto.',
   editTitle: 'Editar producto',
   productName: 'Nombre del producto',
   productPlaceholder: 'Producto',

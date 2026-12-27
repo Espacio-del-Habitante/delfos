@@ -793,7 +793,9 @@ export function StatsScreen() {
                       <Text style={ds.body}>
                         {data.ideal.limited
                           ? uiCopy.stats.idealLimited(data.ideal.monthsSampled)
-                          : `${uiCopy.stats.idealNeed} ${c.currentMonths(data.ideal.monthsSampled)}`}
+                          : data.ideal.ready
+                            ? c.noRepeatedProducts
+                            : `${uiCopy.stats.idealNeed} ${c.currentMonths(data.ideal.monthsSampled)}`}
                       </Text>
                     ) : (
                       <View>

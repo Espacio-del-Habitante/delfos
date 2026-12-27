@@ -217,11 +217,11 @@ try {
     const trip = activeTrip(await stored(page));
     const text = await bodyText(page);
     const pct = (text.match(/(\d+(?:[.,]\d+)?)%\s*utilizado/) || [])[1] || '';
-    const pass = ok && trip.items.length === 6 && lineTotal(trip) === 391700 && text.includes('$8.300') && (pct === '97,925' || pct === '97.925');
+    const pass = ok && trip.items.length === 6 && lineTotal(trip) === 391700 && text.includes('$8.300') && (pct === '97,93' || pct === '97.93');
     record({
       id: 'E2E-01',
       scenario: 'Crear y registrar un mercado real',
-      expected: '6 productos, total $391.700, disponible $8.300, 97,925% usado.',
+      expected: '6 productos, total $391.700, disponible $8.300, 97,93% usado.',
       obtained: `${acc.join(' | ')} pct=${pct} nombres=${trip.items.map((i) => i.name).join(',')}`,
       status: pass ? 'PASS' : 'FAIL',
       evidence: await shot(page, 'e2e-01'),
@@ -231,11 +231,11 @@ try {
     const over = activeTrip(await stored(page));
     const overText = await bodyText(page);
     const overPct = (overText.match(/(\d+(?:[.,]\d+)?)%\s*utilizado/) || [])[1] || '';
-    const overOk = over.items.length === 7 && lineTotal(over) === 414100 && overText.includes('Te pasaste por $14.100') && (overPct === '103,525' || overPct === '103.525');
+    const overOk = over.items.length === 7 && lineTotal(over) === 414100 && overText.includes('Te pasaste por $14.100') && (overPct === '103,53' || overPct === '103.53');
     record({
       id: 'E2E-02',
       scenario: 'Superar el presupuesto',
-      expected: '7 productos, $414.100, exceso $14.100, 103,525%.',
+      expected: '7 productos, $414.100, exceso $14.100, 103,53%.',
       obtained: `productos=${over.items.length} total=${lineTotal(over)} pct=${overPct}`,
       status: overOk ? 'PASS' : 'FAIL',
       evidence: await shot(page, 'e2e-02'),
@@ -513,9 +513,9 @@ try {
   await freezeClock(monthPage);
   await go(monthPage, 'Estadísticas');
   const monthExpect = [
-    ['diciembre de 2026', 107676, 42324, '71,784', 1],
-    ['enero de 2027', 133100, 16900, '88,733', 2],
-    ['febrero de 2027', 106000, 44000, '70,667', 1],
+    ['diciembre de 2026', 107676, 42324, '71,78', 1],
+    ['enero de 2027', 133100, 16900, '88,73', 2],
+    ['febrero de 2027', 106000, 44000, '70,67', 1],
   ];
   const monthNotes = [];
   let monthsOk = true;
@@ -532,7 +532,7 @@ try {
   record({
     id: 'E2E-12',
     scenario: 'Validación del resumen mensual',
-    expected: 'Diciembre $107.676 disponible $42.324 71,784%. Enero $133.100 disponible $16.900 88,733%. Febrero $106.000 disponible $44.000 70,667%. Acumulado $346.776.',
+    expected: 'Diciembre $107.676 disponible $42.324 71,78%. Enero $133.100 disponible $16.900 88,73%. Febrero $106.000 disponible $44.000 70,67%. Acumulado $346.776.',
     obtained: `${monthNotes.join(' | ')} acumulado=${marchText.includes(cop(346776))}`,
     status: monthsOk && marchText.includes(cop(346776)) ? 'PASS' : 'FAIL',
     evidence: await shot(monthPage, 'e2e-12'),

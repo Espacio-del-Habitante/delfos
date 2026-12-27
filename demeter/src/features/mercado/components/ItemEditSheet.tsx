@@ -151,6 +151,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   const [unit, setUnit] = useState('und');
   const [category, setCategory] = useState('otros');
   const [amountDigits, setAmountDigits] = useState('');
+  const [invalidPrice, setInvalidPrice] = useState<string | null>(null);
   const [unitDigits, setUnitDigits] = useState('');
   const [priceMode, setPriceMode] = useState<PriceMode>('unit');
   const [priceLoading, setPriceLoading] = useState(false);
@@ -207,6 +208,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     setMassDecision(null);
     setMassPrompt(null);
     setSaveHint(null);
+    setInvalidPrice(null);
   }, [item]);
 
   const catalog = useMemo(() => {
@@ -339,7 +341,20 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     setMassPrompt(null);
   }
 
+  function rejectInvalidPrice(t: string) {
+    const text = String(t).trim();
+    const invalid = text !== '' && (!/^\$?\s*\d[\d.\s]*$/.test(text));
+    setInvalidPrice(invalid ? String(t) : null);
+    if (invalid) {
+      setSaveHint(f.invalidPrice);
+    } else if (invalidPrice !== null) {
+      setSaveHint(null);
+    }
+    return invalid;
+  }
+
   function onAmountType(t: string) {
+    if (rejectInvalidPrice(t)) return;
     const digits = String(t).replace(/\D/g, '');
     setAmountDigits(digits);
     const amt = digits ? Number(digits) : NaN;
@@ -354,6 +369,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   }
 
   function onUnitPriceType(t: string) {
+    if (rejectInvalidPrice(t)) return;
     const digits = String(t).replace(/\D/g, '');
     setUnitDigits(digits);
     const rate = digits ? Number(digits) : NaN;
@@ -397,6 +413,10 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   }
 
   function save() {
+    if (invalidPrice !== null) {
+      setSaveHint(f.invalidPrice);
+      return;
+    }
     const typed = Number(String(qtyText).replace(',', '.'));
     if (!Number.isFinite(typed) || typed <= 0) {
       setSaveHint('Esa cantidad no cuadra. No cambié el producto.');
@@ -491,6 +511,8 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   function useApprox(approx: number | null) {
     if (approx == null) return;
     const digits = String(Math.round(approx));
+    if (invalidPrice !== null) setSaveHint(null);
+    setInvalidPrice(null);
     setAmountDigits(digits);
     if (qty > 0) unitRateRef.current = Number(digits) / qty;
   }
@@ -693,7 +715,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                 {priceMode === 'unit' ? (
                   <TextInput
                     style={styles.priceInput}
-                    value={unitPriceDisplay}
+                    value={invalidPrice ?? unitPriceDisplay}
                     onChangeText={onUnitPriceType}
                     keyboardType="number-pad"
                     placeholder={f.unitPlaceholder(unitLabel)}
@@ -703,7 +725,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                 ) : (
                   <TextInput
                     style={styles.priceInput}
-                    value={amountDisplay}
+                    value={invalidPrice ?? amountDisplay}
                     onChangeText={onAmountType}
                     keyboardType="number-pad"
                     placeholder={f.totalPlaceholder}
