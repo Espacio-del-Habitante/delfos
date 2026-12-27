@@ -47,3 +47,5 @@ E2E_ONLY=E01,E07 npm run e2e:evolution
 ```
 
 Los fixtures están en `demeter/fixtures/evolution/`. Las etiquetas sintéticas se regeneran con `node scripts/make-evolution-labels.mjs`.
+
+Los resultados y la evidencia están en [INFORME_EVOLUCION.md](INFORME_EVOLUCION.md).
