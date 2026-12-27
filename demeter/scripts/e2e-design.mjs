@@ -589,12 +589,21 @@ test('D04', 'Conservar el texto escrito al abrir la comparación manual', async 
     };
     window.restoreTimeout = () => { window.setTimeout = original; };
   });
-  await control(a, 'Escribir producto').click();
-  const name = a.page.getByLabel('Nombre, producto A', { exact: true });
-  await name.focus();
-  await a.page.keyboard.type('C');
+  const tabTo = async (locator) => {
+    await locator.waitFor();
+    for (let i = 0; i < 100; i++) {
+      if (await locator.evaluate((e) => e === document.activeElement)) return;
+      await a.page.keyboard.press('Tab');
+    }
+    throw new Error(`No se alcanzó con Tab: ${locator}`);
+  };
+  await tabTo(control(a, 'Escribir producto'));
+  await a.page.keyboard.press('Enter');
+  const name = a.page.getByRole('textbox', { name: /^Nombre( del producto)?, producto A$/ });
+  await tabTo(name);
+  await a.page.keyboard.type('Ca');
   await a.page.waitForTimeout(800);
-  await a.page.keyboard.type('afé');
+  await a.page.keyboard.type('fé');
   assert.equal(await name.inputValue(), 'Café');
   assert(await name.evaluate((e) => e === document.activeElement));
   await a.page.evaluate(() => window.restoreTimeout());
@@ -653,6 +662,8 @@ test('MOVIL', 'Respetar áreas seguras y teclado en pantallas pequeñas', async 
     await accessible(dialog(a).getByRole('button', { name: 'Cerrar', exact: true }), height - amount);
     await keyboard(0);
     await dialog(a).getByRole('button', { name: 'Cerrar', exact: true }).click();
+    await click(a, 'Salir');
+    await until(async () => (await a.page.getByRole('dialog').count()) === 0, 'No se cerró la comparación');
 
     await edit(a, 'arroz');
     await dialog(a).getByLabel('Precio total', { exact: true }).focus();
