@@ -9,6 +9,7 @@ export const tokens = {
     border: '#ECEFEC',
     borderStrong: '#D8DFDA',
     controlBorder: '#A7B2AB',
+    focus: '#7A857E',
     brand: { primary: '#087646', deep: '#00663C', light: '#E3F4E9', on: '#FFFFFF', progress: '#9CD9A2', heroSecondary: '#DAF5DF' },
     plan: { primary: '#6135C5', deep: '#5730B6', light: '#F1EBFA', on: '#FFFFFF' },
     compare: { primary: '#FFDE21', on: '#3D3420', light: '#FFF9D9' },
