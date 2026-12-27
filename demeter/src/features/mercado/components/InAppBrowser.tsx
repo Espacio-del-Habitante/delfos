@@ -1,3 +1,4 @@
+import { ProductIcon } from '../../../shared/ProductIcon';
 import { useEffect, useState } from 'react';
 import {
   View,
@@ -124,7 +125,7 @@ export function InAppBrowser({
                   <Image source={{ uri: h.image }} style={styles.hitImg} />
                 ) : (
                   <View style={[styles.hitImg, styles.hitImgFallback]}>
-                    <Text style={styles.hitImgLetter}>{(h.store || '?').slice(0, 1)}</Text>
+                    <ProductIcon name={h.title} photo={photoDataUrl} size={32} />
                   </View>
                 )}
               </View>

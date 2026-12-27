@@ -571,7 +571,7 @@ try {
   });
 
   await go(monthPage, 'Historial');
-  await monthPage.getByLabel('Buscar en historial').fill('huevos x30');
+  await monthPage.getByLabel('Buscar en historial').fill('huevos');
   await monthPage.getByLabel(/Ver compras de/).first().click();
   const eggSearch = await bodyText(monthPage);
   await monthPage.getByLabel('Volver al historial').click();

@@ -70,6 +70,9 @@ export const settingsCopy = {
   currentProvider: (name: string) => `En uso: ${name}`,
   textModel: 'Modelo de texto',
   visionModel: 'Modelo de visión',
+  visionSuggestion: (model: string) => `Sugerido para leer fotos y devolver datos: ${model} o gemini-3.5-flash-lite.`,
+  imageGenerationWarning: (model: string) =>
+    `${model.trim()} sirve para generar imágenes y no devuelve los datos en JSON que necesita MercApp para leer fotos. Escribe un modelo que lea imágenes, como gemini-3.8-flash o gemini-3.5-flash-lite. Conservamos tu configuración hasta que la cambies.`,
   serviceUrl: 'Dirección del servicio',
   apiKey: 'Clave de acceso',
   apiKeyPlaceholder: 'Pega tu clave aquí',

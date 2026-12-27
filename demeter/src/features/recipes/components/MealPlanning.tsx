@@ -1,3 +1,4 @@
+import { ProductIcon } from '../../../shared/ProductIcon';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { foldFood, parseDecimal } from '../../../domain/food';
@@ -437,9 +438,12 @@ export function MealPlanning({
               <Text style={p.muted}>{c.availabilityHint}</Text>
               {ctx.available.length ? ctx.available.map((a, index) => (
                 <View key={index} style={p.divider}>
-                  <Text style={s.itemTitle}>
-                    {a.name}: <Text style={s.quantity}>{c.quantity(a.qty, a.unit)}</Text>
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <ProductIcon name={a.name} size={22} />
+                    <Text style={[s.itemTitle, { flexShrink: 1 }]}>
+                      {a.name}: <Text style={s.quantity}>{c.quantity(a.qty, a.unit)}</Text>
+                    </Text>
+                  </View>
                   <Text style={p.muted}>
                     {a.source === 'cart' ? c.cartSource : c.purchaseSource}
                     {a.expires ? <Text style={{ color: colors.expiry }}>{` · ${c.expires(formatDate(a.expires))}`}</Text> : null}

@@ -15,6 +15,7 @@ import { chartPalette, colors, field, fonts, layout, motion, radius, shadow, sof
 import { uiCopy } from './uiCopy';
 import { Illustration, type IllustrationName } from './assets';
 import { Icon, type IconName } from './icons';
+import { ProductIcon } from './ProductIcon';
 import { useReducedMotion } from './modalMotion';
 import { formatCop, formatCopDecimal, formatPercent } from './format';
 import { budgetUsage } from '../domain/money';
@@ -314,7 +315,6 @@ export function ProductList({ children }: { children: ReactNode }) {
 }
 
 export function ProductRow({
-  icon,
   name,
   meta,
   amount,
@@ -322,8 +322,12 @@ export function ProductRow({
   edge = 'middle',
   onPress,
   trailing,
+  category,
+  photo,
 }: {
   icon: string;
+  category?: string | null;
+  photo?: string | null;
   name: string;
   meta: string;
   amount: string;
@@ -343,7 +347,7 @@ export function ProductRow({
   const content = (
     <>
       <View style={styles.rowIcon} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Text style={styles.rowEmoji}>{icon}</Text>
+        <ProductIcon name={name} category={category} photo={photo} size={photo ? 40 : 28} />
       </View>
       <View style={styles.rowBody}>
         <Text style={styles.rowName} numberOfLines={2}>
@@ -898,7 +902,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowEmoji: { fontSize: 24 },
   rowBody: { flex: 1, minWidth: 0 },
   rowName: {
     color: colors.text,

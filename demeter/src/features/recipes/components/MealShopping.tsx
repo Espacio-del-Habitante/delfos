@@ -1,3 +1,4 @@
+import { ProductIcon } from '../../../shared/ProductIcon';
 import { Text, View } from 'react-native';
 import { foodKey } from '../../../domain/food';
 import type { ConsolidatedIngredient } from '../../../domain/meals';
@@ -36,20 +37,24 @@ export function MealShopping({
           const checked = selected.some((x) => x.key === i.key);
           const inCart = cart.some((x) => foodKey(x.name) === foodKey(i.name));
           return (
-            <Choice
-              key={i.key}
-              multiple
-              variant="row"
-              tone="plan"
-              label={c.ingredient(i.name, i.qty, i.unit, i.state ? c.states[i.state] : undefined)}
-              accessibilityLabel={c.selectIngredient(i.name, i.qty, i.unit)}
-              description={inCart ? c.inCart : undefined}
-              selected={checked}
-              disabled={disabled}
-              onPress={() =>
-                onChange(checked ? selected.filter((x) => x.key !== i.key) : [...selected, i])
-              }
-            />
+            <View key={i.key} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              <ProductIcon name={i.name} size={24} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+              <Choice
+                multiple
+                variant="row"
+                tone="plan"
+                label={c.ingredient(i.name, i.qty, i.unit, i.state ? c.states[i.state] : undefined)}
+                accessibilityLabel={c.selectIngredient(i.name, i.qty, i.unit)}
+                description={inCart ? c.inCart : undefined}
+                selected={checked}
+                disabled={disabled}
+                onPress={() =>
+                  onChange(checked ? selected.filter((x) => x.key !== i.key) : [...selected, i])
+                }
+              />
+              </View>
+            </View>
           );
         })}
       </SoftCard>

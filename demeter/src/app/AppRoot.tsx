@@ -10,15 +10,20 @@ import { BottomNav, type BottomNavId } from '../shared/BottomNav';
 import { TourBootstrap } from '../features/onboarding/TourBootstrap';
 import { colors } from '../shared/theme';
 import { AlertHost } from '../shared/AlertHost';
+import { ProductVisualProvider } from '../shared/ProductIcon';
+import { getState, subscribe } from '../services/store';
 
 export function AppRoot() {
   const [tab, setTab] = useState<BottomNavId>('mercado');
   const [tourForce, setTourForce] = useState(0);
   const [focusFood, setFocusFood] = useState<string | null>(null);
+  const [, setStoreTick] = useState(0);
 
   useEffect(() => startExpiryReminderSync(), []);
+  useEffect(() => subscribe(() => setStoreTick((n) => n + 1)), []);
 
   return (
+    <ProductVisualProvider state={getState()}>
     <View style={styles.root}>
       <View style={styles.body}>
         {tab === 'mercado' && (
@@ -54,6 +59,7 @@ export function AppRoot() {
       <TourBootstrap go={setTab} forceToken={tourForce} />
       <AlertHost />
     </View>
+    </ProductVisualProvider>
   );
 }
 

@@ -1,3 +1,4 @@
+import { ProductIcon } from '../../../shared/ProductIcon';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
@@ -193,9 +194,7 @@ export function ExpiryPanel({
             : c.archiveOpen(item.name, status, formatExpiryDate(batch.date))) + (multiple ? `, ${c.batch(batchNumber)}` : '')}
           style={({ pressed }) => [s.rowMain, pressed && { opacity: 0.7 }]}
         >
-          <Text style={s.emoji} aria-hidden accessibilityElementsHidden importantForAccessibility="no">
-            {categoryMeta(item.category || '', state.settings.customCategories).emoji}
-          </Text>
+          <ProductIcon name={item.name} category={item.category} photo={item.photoDataUrl} size={28} />
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text style={s.name}>
               {item.name}
@@ -321,9 +320,7 @@ export function ExpiryPanel({
       <>
         <View style={s.card}>
           <View style={s.inline}>
-            <Text style={s.detailEmoji} aria-hidden accessibilityElementsHidden importantForAccessibility="no">
-              {categoryMeta(item.category || '', state.settings.customCategories).emoji}
-            </Text>
+            <ProductIcon name={item.name} category={item.category} photo={item.photoDataUrl} size={40} />
             <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
               <Text style={typography.title} accessibilityRole="header">{item.name}</Text>
               <Text style={batch.status === 'available' ? s.expiry : s.meta}>
@@ -455,9 +452,7 @@ export function ExpiryPanel({
               style={({ pressed }) => [s.row, s.selectRow, pressed && { opacity: 0.7 }]}
               onPress={() => push({ view: 'edit', tripId: trip.id, itemId: item.id })}
             >
-              <Text style={s.emoji} aria-hidden accessibilityElementsHidden importantForAccessibility="no">
-                {categoryMeta(item.category || '', state.settings.customCategories).emoji}
-              </Text>
+              <ProductIcon name={item.name} category={item.category} photo={item.photoDataUrl} size={28} />
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 <Text style={s.name}>{item.name}</Text>
                 <Text style={s.meta}>

@@ -1,3 +1,4 @@
+import { ProductIcon } from '../../../shared/ProductIcon';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { personalInflation, statsHistoryName, type InflationProduct } from '../../../domain/personalInflation';
@@ -128,6 +129,7 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
         style={({ pressed }) => [styles.product, pressed && styles.pressed]}
       >
         <View style={styles.between}>
+          <ProductIcon name={name} size={24} />
           <Text style={[styles.name, styles.flex]}>{name}</Text>
           <Text style={[styles.amount, { color: product.difference > 0 ? colors.priceUp : product.difference < 0 ? colors.priceDown : colors.secondary }]}>
             {signedMoney(product.difference)} · {percent(product.pct, true)}
@@ -340,9 +342,12 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
               accessibilityLabel={`${copy.openProduct(product.name || copy.unknownProduct)}, ${formatUnit(product.unit)}`}
               style={({ pressed }) => [styles.product, pressed && styles.pressed]}
             >
-              <Text style={styles.name}>
-                {product.name || copy.unknownProduct} · {formatUnit(product.unit)}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <ProductIcon name={product.name || copy.unknownProduct} size={24} />
+                <Text style={[styles.name, { flexShrink: 1 }]}>
+                  {product.name || copy.unknownProduct} · {formatUnit(product.unit)}
+                </Text>
+              </View>
               <Text style={styles.meta}>{copy.excludedReason[product.reason]}</Text>
             </Pressable>
           ))}

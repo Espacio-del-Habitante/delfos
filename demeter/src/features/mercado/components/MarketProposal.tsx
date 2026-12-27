@@ -1,3 +1,4 @@
+import { ProductIcon } from '../../../shared/ProductIcon';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { FOOD_GROUPS, foldFood, parseMoney } from '../../../domain/food';
@@ -844,6 +845,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
                         <View style={[styles.checkbox, checked && styles.checkboxOn]}>
                           {checked ? <Icon name="check" size={16} color={colors.onPrimary} strokeWidth={3} /> : null}
                         </View>
+                        <ProductIcon name={item.name} category={item.category} size={24} />
                         <View style={{ flex: 1, minWidth: 0 }}>
                           <Text style={p.heading}>{item.name}</Text>
                           <Text style={price == null ? p.muted : p.amount}>{price == null ? c.pending : c.estimated(formatCop(price))}</Text>
