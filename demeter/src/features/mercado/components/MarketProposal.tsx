@@ -757,7 +757,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
               <Text style={[p.muted, { color: colors.onPlan }]}>{totals.pending ? c.partial(totals.pending) : c.total}</Text>
               <Text style={styles.total}>{totals.pending === items.length && items.length > 0 ? c.pending : formatCop(totals.known)}</Text>
             </View>
-            <Illustration name="propuesta-lista" size={width < 360 ? 56 : 80} />
+            <Illustration name="propuesta-lista" size={width < 360 ? 48 : 80} />
           </View>
           {saved.budget != null ? (
             <Text style={[p.body, { color: colors.onPlan, fontFamily: fonts.semibold }]}>
@@ -772,7 +772,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
           <View style={p.between}>
             <Text style={[p.muted, { color: colors.onPlan, flexShrink: 1 }]}>{proposal?.source === 'ai' ? c.sourceAi : c.sourceLocal}</Text>
             <Button label={c.change} accessibilityLabel={c.modify} variant="secondary" disabled={adding}
-              style={{ borderColor: colors.surface, paddingHorizontal: space.lg }}
+              style={{ borderColor: colors.surface, paddingHorizontal: width < 360 ? space.md : space.lg }}
               onPress={() => void leaveResults(() => editProfile(0))} />
           </View>
         </SoftCard>
@@ -799,18 +799,18 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
           </SoftCard>
         ) : (
           <View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.sm }}>
-              <Text style={[typography.section, width < 360 && { fontSize: 18, lineHeight: 24 }]} accessibilityRole="header">{c.recommendations}</Text>
+            <Text style={typography.section} accessibilityRole="header">{c.recommendations}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
+              <Text style={[p.muted, styles.flex]}>{c.selectionHint}</Text>
               <Button
                 label={chosen.length === available.length && available.length > 0 ? c.clearSelection : c.selectAll}
                 variant="ghost"
                 disabled={adding || !available.length}
                 onPress={() => setSelected(chosen.length === available.length ? [] : available.map((i) => i.id))}
                 wrap
-                style={{ paddingHorizontal: space.xs, marginLeft: 'auto' }}
+                style={{ paddingHorizontal: space.xs, flexShrink: 1 }}
               />
             </View>
-            <Text style={p.muted}>{c.selectionHint}</Text>
           </View>
         )}
 
@@ -862,7 +862,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
                           keyboardType="decimal-pad"
                           accessibilityLabel={c.quantity(item.name, formatUnit(item.unit, 2))}
                           editable={!inCart && !adding}
-                          style={[styles.quantity, qty == null && { borderColor: colors.errorText }]}
+                          style={[styles.quantity, width < 360 && { width: 56 }, qty == null && { borderColor: colors.errorText }]}
                         />
                         <IconButton icon="plus" disabled={inCart || adding} accessibilityLabel={c.increase(item.name)} onPress={() => { if (!inCart && !adding) nudge(item, 1); }}>
                         </IconButton>
