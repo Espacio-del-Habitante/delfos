@@ -277,7 +277,7 @@ export function PriceHistoryChart({
 }) {
   const [width, setWidth] = useState(0);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const column = width > 0 ? Math.max(68, width / Math.max(1, history.length)) : 68;
+  const column = width > 0 ? Math.max(48, width / Math.max(1, history.length)) : 48;
   const totalWidth = column * history.length;
   const values = history.map((point) => point.unitPrice);
   const min = values.length ? Math.min(...values) : 0;
@@ -374,7 +374,7 @@ export function PriceHistoryChart({
           <View style={{ flexDirection: 'row' }}>
             {history.map((point, index) => {
               const on = index === active;
-              const date = point.date ? formatDate(point.date, { day: 'numeric', month: 'short' }).replace('.', '') : '—';
+              const date = point.date ? formatDate(point.date, { day: 'numeric', month: 'short' }).replace('.', '').replace(' de ', '\n') : '—';
               return (
                 <Pressable
                   key={`label-${index}`}

@@ -362,7 +362,6 @@ function TripDetail({
   const [itemQuery, setItemQuery] = useState(() =>
     initialQuery && (t.items || []).some((item) => textMatches(item.name || '', initialQuery)) ? initialQuery : '',
   );
-  const { width } = useWindowDimensions();
   const total = tripTotalDisplay(t);
   const { cart, gap } = tripReconcile(t);
   const ticket = Number(t.receipt?.ticketTotal);
@@ -415,15 +414,7 @@ function TripDetail({
       <StatusBar style="dark" />
       <View style={styles.detailTop}>
         <IconButton icon="chevron-left" accessibilityLabel={c.back} onPress={onBack} />
-        <Text accessibilityRole="header" style={[typography.section, styles.flex, width < 360 && { fontSize: 16, lineHeight: 22 }]}>{c.detail}</Text>
-        <Button
-          label={c.share}
-          accessibilityLabel={uiCopy.history.shareTrip}
-          variant="ghost"
-          icon="arrow-up-right"
-          onPress={() => void share()}
-          style={{ paddingHorizontal: space.xs }}
-        />
+        <Text accessibilityRole="header" style={[typography.section, styles.flex]}>{c.detail}</Text>
       </View>
 
       <FlatList
@@ -435,9 +426,19 @@ function TripDetail({
         ListHeaderComponent={
           <View style={{ gap: space.lg, paddingBottom: space.md }}>
             <View style={[styles.card, { gap: space.sm }]}>
-              <View style={styles.date}>
-                <Icon name="calendar" size={16} />
-                <Text style={[typography.caption, { flexShrink: 1 }]}>{tripDate(t)}</Text>
+              <View style={[styles.between, { gap: space.sm }]}>
+                <View style={[styles.date, styles.flex]}>
+                  <Icon name="calendar" size={16} />
+                  <Text style={[typography.caption, { flexShrink: 1 }]}>{tripDate(t)}</Text>
+                </View>
+            <Button
+              label={c.share}
+              accessibilityLabel={uiCopy.history.shareTrip}
+              variant="ghost"
+              icon="arrow-up-right"
+              onPress={() => void share()}
+              style={{ paddingHorizontal: space.xs }}
+            />
               </View>
               <Text style={styles.store}>{t.storeName || c.defaultStore}</Text>
               <Text style={[typography.label, { marginTop: space.xs }]}>
