@@ -154,3 +154,9 @@ slots: desayuno, almuerzo, cena o adicional.
 No incluyas calorías ni precios. No generes dietas restrictivas, déficits calóricos ni metas de pérdida de peso.
 Responde SOLO JSON: ${AI_PROMPTS.structuredRecipes.output}`;
 }
+
+export function appendDietaryPrompt(prompt: string, profile: AiProfile) {
+  return `${prompt}
+Preferencias alimentarias del usuario: ${JSON.stringify(profile)}.
+Excluye estrictamente alergias, intolerancias y sus derivados, y respeta la dieta, los alimentos evitados y los que no le gustan.`;
+}

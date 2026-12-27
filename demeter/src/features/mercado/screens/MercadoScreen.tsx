@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getPlanning } from '../../../services/store';
+import { foodConflict } from '../../../domain/planning';
 import {
   View,
   Text,
@@ -242,7 +244,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
 
   const habits = useMemo(() => {
     tick;
-    return recentHabitSuggestions(8).filter((h) => !findCartItemByName(h.name));
+    return recentHabitSuggestions(8).filter((h) => !findCartItemByName(h.name) && !foodConflict(getPlanning().profile, [h.name]));
   }, [tick]);
 
   const profileHints = useMemo(() => {
@@ -252,7 +254,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       trip?.items || [],
       getProducts(),
       4,
-    ).filter((h) => !findCartItemByName(h.name));
+    ).filter((h) => !findCartItemByName(h.name) && !foodConflict(getPlanning().profile, [h.name]));
   }, [tick, shopProfile, trip]);
 
   const liveCats = useMemo(() => {

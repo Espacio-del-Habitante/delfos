@@ -8,7 +8,9 @@ import { friendlyError, friendlyNotice } from '../shared/appError';
 import { buildRecipesPrompt } from '../domain/aiPrompts';
 import { aiReady, completeJson } from './aiComplete';
 import { attachRecipeImages } from './recipeImages';
-import { getAiSettings, getActiveTrip, getState } from './store';
+import { getAiSettings, getActiveTrip, getPlanning, getState } from './store';
+import { foodConflict, profileForAi } from '../domain/planning';
+import { appendDietaryPrompt } from '../domain/aiPrompts';
 
 export type { RecipeIdea };
 
@@ -25,7 +27,8 @@ export async function proposeRecipes(opts?: {
   profile?: ShopProfileId | string;
 }): Promise<ProposeRecipesResult> {
   const trip = getActiveTrip();
-  const items = trip?.items || [];
+  const dietary = getPlanning().profile;
+  const items = (trip?.items || []).filter((item) => !foodConflict(dietary, [item.name]));
   const profile = normalizeShopProfile(
     opts?.profile ?? getState().settings.shopProfile,
   );
@@ -39,7 +42,9 @@ export async function proposeRecipes(opts?: {
     };
   }
 
-  const local = recipesFromCart(items, profile, 3);
+  const compatible = (r: RecipeIdea) =>
+    !foodConflict(getPlanning().profile, [r.title, ...r.uses, ...r.missing, ...r.steps, r.description]);
+  const local = recipesFromCart(items, profile, dietary ? 20 : 3).filter(compatible).slice(0, 3);
   const ai = getAiSettings();
 
   let recipes = local;
@@ -49,8 +54,9 @@ export async function proposeRecipes(opts?: {
 
   if (aiReady(ai)) {
     try {
-      const raw = await completeJson(ai, buildRecipesPrompt(items, profile));
-      const parsed = parseRecipesJson(raw);
+      const basePrompt = buildRecipesPrompt(items, profile);
+      const raw = await completeJson(ai, dietary ? appendDietaryPrompt(basePrompt, profileForAi(dietary)) : basePrompt);
+      const parsed = parseRecipesJson(raw).filter(compatible);
       if (parsed.length) {
         recipes = parsed;
         source = 'ai';

@@ -14,6 +14,7 @@ import { colors, radius, space, type, card } from '../../../shared/theme';
 import { navPillTop } from '../../../shared/BottomNav';
 import {
   getActiveTrip,
+  getPlanning,
   getAiSettings,
   getShopProfile,
   subscribe,
@@ -21,6 +22,7 @@ import {
 } from '../../../services/store';
 import { proposeRecipes, type RecipeIdea } from '../../../services/recipes';
 import { shopProfileMeta } from '../../../domain/shopProfiles';
+import { foodConflict } from '../../../domain/planning';
 import { formatCop } from '../../../shared/format';
 import { aiReady } from '../../../services/aiComplete';
 import { friendlyError } from '../../../shared/appError';
@@ -43,6 +45,9 @@ export function RecipesScreen() {
   const items = trip?.items || [];
   const profile = getShopProfile();
   const meta = shopProfileMeta(profile);
+  const compatible = (r: RecipeIdea) =>
+    !foodConflict(getPlanning().profile, [r.title, ...r.uses, ...r.missing, ...r.steps, r.description]);
+  const visibleRecipes = recipes.filter(compatible);
 
   const showToast = useCallback((msg: string, tone: 'info' | 'warn' | 'error' = 'info') => {
     showAlert(msg, tone);
@@ -125,7 +130,7 @@ export function RecipesScreen() {
           </Text>
         ) : null}
 
-        {recipes.map((r) => (
+        {visibleRecipes.map((r) => (
           <Pressable
             key={r.title}
             onPress={() => setSelected(r)}
@@ -166,8 +171,8 @@ export function RecipesScreen() {
       </ScrollView>
 
       <RecipeDetailSheet
-        recipe={selected}
-        visible={Boolean(selected)}
+        recipe={selected && compatible(selected) ? selected : null}
+        visible={Boolean(selected && compatible(selected))}
         onClose={() => setSelected(null)}
       />
       <InfoModal
