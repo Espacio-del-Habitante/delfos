@@ -847,12 +847,12 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
         >
         {pageTitle}
         <Surface tone="brand" style={[styles.hero, small && { padding: space.lg }]}>
-          <View style={styles.heroMain}>
-            <View style={styles.flex}>
-              <Text style={[typography.section, { color: colors.onPrimary }]} accessibilityRole="header">{uiCopy.startTitle}</Text>
-              <Text style={[styles.heroText, { marginTop: space.xs }]}>{uiCopy.startText}</Text>
+          <View style={{ gap: space.xs }}>
+            <View style={styles.heroMain}>
+              <Text style={[typography.section, styles.flex, { color: colors.onPrimary }, small && { fontSize: 18, lineHeight: 23 }]} accessibilityRole="header">{uiCopy.startTitle}</Text>
+              <Illustration name="presupuesto" size={small ? 56 : 80} />
             </View>
-            <Illustration name="presupuesto" size={small ? 64 : 88} />
+            <Text style={styles.heroText}>{uiCopy.startText}</Text>
           </View>
           <View style={styles.startBudget}>
             <Text style={styles.startBudgetLabel}>{uiCopy.startBudget}</Text>
@@ -1085,8 +1085,8 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
             styles.dock,
             {
               bottom: floatingDockBottom(insets.bottom) + keyboardInset,
-              left: Math.max(space.lg, insets.left),
-              right: Math.max(space.lg, insets.right),
+              left: Math.max(composerOpen && winW < 360 ? space.sm : space.lg, insets.left),
+              right: Math.max(composerOpen && winW < 360 ? space.sm : space.lg, insets.right),
             },
           ]}
         >
@@ -1157,20 +1157,20 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
             </View>
           ) : null}
           {composerOpen ? (
-            <View style={styles.composer}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.xs, marginBottom: space.xs }}>
+            <View style={[styles.composer, winW < 360 && { paddingHorizontal: space.xs }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: winW < 360 ? 0 : space.xs, marginBottom: space.xs }}>
                 <Button
                   label={uiCopy.closeTrip}
                   variant="secondary"
                   onPress={onFinish}
                   disabled={!trip?.items?.length}
-                  style={{ paddingHorizontal: space.sm }}
+                  style={{ paddingHorizontal: winW < 360 ? space.xs + 2 : space.sm }}
                 />
                 <Button
                   label={uiCopy.expiry.composer}
                   accessibilityLabel={uiCopy.expiry.composerLabel}
                   variant="ghost"
-                  style={{ marginLeft: 'auto', paddingHorizontal: space.xs }}
+                  style={{ marginLeft: 'auto', paddingHorizontal: winW < 360 ? 2 : space.xs }}
                   disabled={listening}
                   onPress={() => setExpiryDraft(draft)}
                 />

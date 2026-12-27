@@ -748,16 +748,16 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
     const hasHistory = trips.some((t) => t.status === 'closed' && !t.voided && !t.excludeFromStats && t.items.length > 0);
     return (
       <>
-        <SoftCard tone="plan" style={styles.summary}>
+        <SoftCard tone="plan" style={[styles.summary, width < 360 && { padding: space.md, gap: space.sm }]}>
+          <Text ref={heading} style={[styles.summaryTitle, styles.heading, width < 360 && { fontSize: 17, lineHeight: 23 }]} accessibilityRole="header">
+            {c.summary(c.peopleSummary(saved.people), duration(saved.days), DIETS.find((d) => d.id === saved.diet)?.label || '')}
+          </Text>
           <View style={styles.intro}>
             <View style={styles.flex}>
-              <Text ref={heading} style={[styles.summaryTitle, styles.heading]} accessibilityRole="header">
-                {c.summary(c.peopleSummary(saved.people), duration(saved.days), DIETS.find((d) => d.id === saved.diet)?.label || '')}
-              </Text>
-              <Text style={[p.muted, { color: colors.onPlan, marginTop: space.md }]}>{totals.pending ? c.partial(totals.pending) : c.total}</Text>
+              <Text style={[p.muted, { color: colors.onPlan }]}>{totals.pending ? c.partial(totals.pending) : c.total}</Text>
               <Text style={styles.total}>{totals.pending === items.length && items.length > 0 ? c.pending : formatCop(totals.known)}</Text>
             </View>
-            <Illustration name="propuesta-lista" size={width < 360 ? 64 : 88} />
+            <Illustration name="propuesta-lista" size={width < 360 ? 56 : 80} />
           </View>
           {saved.budget != null ? (
             <Text style={[p.body, { color: colors.onPlan, fontFamily: fonts.semibold }]}>
@@ -798,18 +798,19 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
             <Button label={c.changeAnswers} variant="plan" onPress={() => editProfile(0)} wrap />
           </SoftCard>
         ) : (
-          <View style={p.between}>
-            <View style={styles.flex}>
-              <Text style={typography.section} accessibilityRole="header">{c.recommendations}</Text>
-              <Text style={p.muted}>{c.selectionHint}</Text>
+          <View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.sm }}>
+              <Text style={[typography.section, width < 360 && { fontSize: 18, lineHeight: 24 }]} accessibilityRole="header">{c.recommendations}</Text>
+              <Button
+                label={chosen.length === available.length && available.length > 0 ? c.clearSelection : c.selectAll}
+                variant="ghost"
+                disabled={adding || !available.length}
+                onPress={() => setSelected(chosen.length === available.length ? [] : available.map((i) => i.id))}
+                wrap
+                style={{ paddingHorizontal: space.xs, marginLeft: 'auto' }}
+              />
             </View>
-            <Button
-              label={chosen.length === available.length && available.length > 0 ? c.clearSelection : c.selectAll}
-              variant="ghost"
-              disabled={adding || !available.length}
-              onPress={() => setSelected(chosen.length === available.length ? [] : available.map((i) => i.id))}
-              wrap
-            />
+            <Text style={p.muted}>{c.selectionHint}</Text>
           </View>
         )}
 
@@ -847,7 +848,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
                         </View>
                       </Pressable>
                       <View style={styles.quantityRow}>
-                        <Text style={[p.label, { flex: 1 }]}>{c.quantityLabel(formatUnit(item.unit, qty ?? item.qty))}</Text>
+                        <Text style={[p.label, { flex: 1, minWidth: width < 360 ? 88 : 100 }]}>{c.quantityLabel(formatUnit(item.unit, qty ?? item.qty))}</Text>
                         <IconButton icon="minus" disabled={inCart || adding} accessibilityLabel={c.decrease(item.name)} onPress={() => { if (!inCart && !adding) nudge(item, -1); }}>
                         </IconButton>
                         <Input
