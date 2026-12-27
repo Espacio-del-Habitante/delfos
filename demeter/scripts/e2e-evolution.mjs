@@ -249,6 +249,7 @@ async function shot(t, name) {
     buffer = await a.page.screenshot({ type: 'jpeg', quality, fullPage: false, animations: 'disabled', timeout: 10000 });
     if (buffer.length <= 150 * 1024) break;
   }
+  assert.ok(buffer.length <= 150 * 1024, `La captura ${path.basename(file)} supera 150 KB`);
   fs.writeFileSync(file, buffer);
   const rel = path.basename(file);
   if (!t.screenshots.includes(rel)) t.screenshots.push(rel);
@@ -666,6 +667,27 @@ test('E08', 'Fotografía sin precio visible', async (t) => {
   await click(a, 'Guardar producto');
   await see(a, '$23.000', dialog(a));
   await see(a, '$46.000 por kilo', dialog(a));
+
+  // Las fotografías externas son opcionales para que la suite sea reproducible.
+  const realDir = process.env.E2E_REAL_PHOTOS;
+  if (realDir) {
+    for (const [file, brand, content] of [['colcafe.jpg', 'Colcafé', 170], ['juan-valdez.jpg', 'Juan Valdez', 95]]) {
+      const b = await open(t);
+      await openCompare(b);
+      await upload(b, path.resolve(realDir, file), {
+        ...llm.noPrice, name: 'Café', brand, price: null, content, unit: 'g', packCount: 1, contentBasis: 'total',
+      });
+      await see(b, 'Revisa los datos');
+      assert.equal(await field(b, 'Precio total del empaque (COP), producto A').inputValue(), '');
+      assert.equal(await field(b, 'Contenido neto, producto A').inputValue(), String(content));
+      await see(b, 'Escribe el precio total del empaque.');
+      assert.ok(b.ai.requests.some((r) => r.kind === 'photo' && r.image));
+      await shot(t, file.replace('.jpg', ''));
+      await b.context.close();
+    }
+    t.notes.push('Se cargaron fotografías reales de Colcafé (170 g) y Juan Valdez (95 g). La extracción fue simulada con los datos impresos en los empaques, que no muestran precio.');
+    t.current = a;
+  }
 });
 
 test('E09', 'Comparar 500 g con 1 kg', async (t) => {
@@ -959,7 +981,8 @@ test('E19', 'Comprar un producto sin fecha de vencimiento', async (t) => {
   await tab(a, 'Historial');
   await see(a, /14\.000/);
   await tab(a, 'Mercado');
-  await see(a, 'No tienes alimentos disponibles con fecha de vencimiento.');
+  await see(a, 'Por consumir pronto');
+  assert.equal(await control(a, /^Ver .*, vencimiento/).count(), 0);
   assert.deepEqual(await notificationLog(a), []);
   await shot(t);
 });
@@ -1033,7 +1056,9 @@ test('E22', 'Consumir alimento y cancelar su recordatorio', async (t) => {
   await shot(t);
   await setTime(a, '2027-01-12T10:00:00-05:00');
   assert.equal((await notificationLog(a)).length, 2, 'Se repitió una notificación cancelada');
-  await absent(a, /Recordatorio: revisa/);
+  await see(a, 'Por consumir pronto');
+  await absent(a, /Por consumir pronto ·/);
+  assert.equal(await control(a, /^Ver leche, vencimiento/).count(), 0);
 });
 
 test('E23', 'Cambiar vencimiento y reprogramar sin duplicados', async (t) => {
@@ -1073,10 +1098,12 @@ test('E24', 'Denegar notificaciones y conservar avisos internos', async (t) => {
   await enableReminders(a);
   await see(a, 'El navegador bloqueó las notificaciones. Verás los recordatorios dentro de MercApp.');
   await closeDialog(a);
-  await see(a, 'Recordatorio: revisa 1 alimento que vence pronto o ya venció.');
+  await see(a, 'Por consumir pronto · 1');
+  await see(a, 'leche vence en tres días');
   await see(a, 'vence en tres días');
   await reload(a);
-  await see(a, 'Recordatorio: revisa 1 alimento que vence pronto o ya venció.');
+  await see(a, 'Por consumir pronto · 1');
+  await see(a, 'leche vence en tres días');
   assert.deepEqual(await notificationLog(a), []);
   await shot(t);
 
@@ -1089,7 +1116,8 @@ test('E24', 'Denegar notificaciones y conservar avisos internos', async (t) => {
   assert.equal(await c.page.evaluate(() => localStorage.getItem('__e2e_permission_requests')), '1');
   await see(c, 'El navegador bloqueó las notificaciones.');
   await closeDialog(c);
-  await see(c, 'Recordatorio: revisa 1 alimento');
+  await see(c, 'Por consumir pronto · 1');
+  await see(c, 'leche vence en tres días');
   assert.deepEqual(await notificationLog(c), []);
   t.current = a;
 });
@@ -1429,17 +1457,22 @@ test('E29', 'Respuesta inválida y timeout del LLM', async (t) => {
     a.ai.override = value;
     await upload(a, 'coffee-b.png');
     await see(a, 'La respuesta del análisis no es válida.');
+    await click(a, 'Atrás', 'button', dialog(a));
     await see(a, 'A · Café', dialog(a));
+    assert.equal(await control(a, 'Editar producto A').count(), 1);
     assert.equal(await control(a, 'Editar producto B').count(), 0);
     assert.deepEqual(await stored(a), before);
   }
   a.ai.override = undefined;
   a.ai.mode = 'timeout';
   await upload(a, 'coffee-b.png');
-  await see(a, 'El análisis de la foto tardó demasiado.', undefined, 25000);
+  await see(a, 'El análisis de la foto tardó demasiado.', undefined, 50000);
   await releaseLate(a);
   assert.deepEqual(await stored(a), before);
   await shot(t, 'foto');
+  await click(a, 'Atrás', 'button', dialog(a));
+  await see(a, 'A · Café', dialog(a));
+  assert.equal(await control(a, 'Editar producto B').count(), 0);
   await closeDialog(a);
   await click(a, 'Salir');
 
@@ -1471,6 +1504,11 @@ if (unknown.length) {
 }
 const selected = requested.length ? tests.filter((t) => requested.includes(t.id)) : tests;
 fs.mkdirSync(OUT, { recursive: true });
+// Elimina solo las capturas anteriores de los escenarios que se vuelven a ejecutar.
+for (const file of fs.readdirSync(OUT)) {
+  const id = file.match(/^(E\d{2})(?:-.*)?\.jpg$/)?.[1];
+  if (id && selected.some((t) => t.id === id)) fs.unlinkSync(path.join(OUT, file));
+}
 
 let browser;
 const results = [];
