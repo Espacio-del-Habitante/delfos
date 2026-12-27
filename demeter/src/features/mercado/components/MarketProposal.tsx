@@ -605,13 +605,15 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
                   {active ? (
                     <View style={styles.restrictionDetails}>
                       {key === 'allergies' ? <Notice text={uiCopy.planning.allergyWarning} tone="warn" /> : null}
-                      <Field
-                        label={c.restrictions[key]}
-                        accessibilityLabel={c.restrictionInput(c.restrictions[key])}
-                        value={draft.foods[key]}
-                        onChangeText={(text) => patch({ foods: { ...draft.foods, [key]: text } })}
-                        placeholder={c.restrictionPlaceholder}
-                      />
+                      <View style={{ gap: space.xs }}>
+                        <Text style={p.label}>{c.restrictions[key]}</Text>
+                        <Input
+                          accessibilityLabel={c.restrictionInput(c.restrictions[key])}
+                          value={draft.foods[key]}
+                          onChangeText={(text) => patch({ foods: { ...draft.foods, [key]: text } })}
+                          placeholder={c.restrictionPlaceholder}
+                        />
+                      </View>
                       <Text style={p.muted}>{c.separate}</Text>
                       <View style={p.row}>
                         {SUGGESTIONS[key].map((food) => (
