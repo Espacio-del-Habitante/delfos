@@ -25,6 +25,8 @@ export function FeaturePage({
   scrollKey,
   children,
   footer,
+  onBack,
+  scrollKey,
 }: {
   visible: boolean;
   title: string;
@@ -34,6 +36,8 @@ export function FeaturePage({
   scrollKey?: string;
   children: ReactNode;
   footer?: ReactNode;
+  onBack?: () => void;
+  scrollKey?: string;
 }) {
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
