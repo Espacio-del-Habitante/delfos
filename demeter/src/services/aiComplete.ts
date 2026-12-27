@@ -32,11 +32,18 @@ function imageParts(image?: AiImage) {
 /** Completar texto o imagen → JSON, usando la config de MercApp. */
 export async function completeJson(ai: AiSettings, prompt: string, image?: AiImage): Promise<string> {
   imageParts(image);
+  if (
+    effectiveProvider(ai) !== 'local' &&
+    typeof navigator !== 'undefined' &&
+    navigator.onLine === false
+  ) {
+    throw new Error('offline');
+  }
   try {
     return await completeJsonOnce(ai, prompt, image);
   } catch (e) {
     const msg = e instanceof Error ? e.message : '';
-    if (/Falta la clave|HTTP 4\d\d|timeout/.test(msg)) throw e;
+    if (/Falta la clave|HTTP 4\d\d|timeout|offline/.test(msg)) throw e;
     return completeJsonOnce(ai, prompt, image);
   }
 }

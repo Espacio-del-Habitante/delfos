@@ -29,6 +29,7 @@ export const proposalCopy = {
     avoids: 'Ingredientes que no consumo',
     dislikes: 'Alimentos que no me gustan',
   },
+  restrictionInput: (label: string) => `${label}: escribe los alimentos`,
   restrictionDescriptions: {
     allergies: 'Restricción estricta: excluimos estos alimentos y sus derivados.',
     intolerances: 'Excluimos los alimentos que no toleras.',

@@ -611,6 +611,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
                       {key === 'allergies' ? <Notice text={uiCopy.planning.allergyWarning} tone="warn" /> : null}
                       <Field
                         label={c.restrictions[key]}
+                        accessibilityLabel={c.restrictionInput(c.restrictions[key])}
                         value={draft.foods[key]}
                         onChangeText={(text) => patch({ foods: { ...draft.foods, [key]: text } })}
                         placeholder={c.restrictionPlaceholder}
