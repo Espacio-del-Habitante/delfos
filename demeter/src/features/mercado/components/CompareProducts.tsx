@@ -301,7 +301,9 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
       return;
     }
     if (step === 'edit' && editor) {
-      const changed = editor.fromPhoto || JSON.stringify(editor) !== originalEditor.current;
+      const changed =
+        (editor.fromPhoto && !entries.some((e) => e.id === editor.id)) ||
+        JSON.stringify(editor) !== originalEditor.current;
       if (changed) {
         setConfirmation({ title: c.discardTitle, action: c.discard, run: leaveEditor });
       } else leaveEditor();
@@ -669,12 +671,12 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
       onClose={close}
       onBack={back}
       wide={step === 'compare'}
-      scrollKey={step}
+      scrollKey={`${step}:${message}`}
       footer={footer}
     >
       {step === 'start' ? (
         <>
-          {title(entries.length ? c.addAnother : c.title)}
+          {title(entries.length ? c.addAnother : c.startTitle)}
           <Text style={ps.body}>{c.intro}</Text>
           {status}
           <View style={[s.grid, desktop && s.gridDesktop]}>
