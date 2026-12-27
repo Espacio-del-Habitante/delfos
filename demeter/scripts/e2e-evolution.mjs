@@ -931,7 +931,7 @@ async function showAllExpiry(a) {
 }
 async function expiryDetail(a, date, name = 'leche', batch = null) {
   await showAllExpiry(a);
-  const suffix = batch ? `, Lote ${batch}$` : '';
+  const suffix = batch ? `.*Lote ${batch}$` : '';
   await control(a, new RegExp(`^Ver ${name}, vencimiento ${date.replaceAll('/', '\\/')},${suffix}`), 'button', dialog(a)).click();
   await see(a, `Fecha de vencimiento: ${date}`);
 }
