@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "brand": {
+    "logo": {
+      "png": "assets/brand/mercapp-logo.png",
+      "webp": "assets/brand/mercapp-logo.webp",
+      "alt": "MercApp"
+    },
+    "icon": {
+      "png": "assets/brand/mercapp-icon-512.png",
+      "webp": "assets/brand/mercapp-icon.webp",
+      "smallPng": "assets/brand/mercapp-icon-192.png",
+      "alt": "Mascota MercApp: ticket sonriente"
+    }
+  },
+  "illustrations": {
+    "proponer-mercado": {
+      "png": "assets/3d/features/proponer-mercado.png",
+      "webp": "assets/3d/features/proponer-mercado.webp",
+      "webp256": "assets/3d/features/proponer-mercado-256.webp",
+      "alt": "Canasta con alimentos",
+      "usage": "Hero de carrito o acceso a propuesta",
+      "decorativeWhenAdjacentLabelExists": true,
+      "fit": "contain"
+    },
+    "comparar-productos": {
+      "png": "assets/3d/features/comparar-productos.png",
+      "webp": "assets/3d/features/comparar-productos.webp",
+      "webp256": "assets/3d/features/comparar-productos-256.webp",
+      "alt": "Cámara y productos",
+      "usage": "Acceso a comparación por foto",
+      "decorativeWhenAdjacentLabelExists": true,
+      "fit": "contain"
+    },
+    "inflacion-personal": {
+      "png": "assets/3d/features/inflacion-personal.png",
+      "webp": "assets/3d/features/inflacion-personal.webp",
+      "webp256": "assets/3d/features/inflacion-personal-256.webp",
+      "alt": "Barras de colores y moneda",
+      "usage": "Entrada a evolución de precios",
+      "decorativeWhenAdjacentLabelExists": true,
+      "fit": "contain"
+    },
+    "recetas": {
+      "png": "assets/3d/features/recetas.png",
+      "webp": "assets/3d/features/recetas.webp",
+      "webp256": "assets/3d/features/recetas-256.webp",
+      "alt": "Bol de verduras y utensilios",
+      "usage": "Entrada o estado vacío de recetas",
+      "decorativeWhenAdjacentLabelExists": true,
+      "fit": "contain"
+    },
+    "vencimientos": {
+      "png": "assets/3d/features/vencimientos.png",
+      "webp": "assets/3d/features/vencimientos.webp",
+      "webp256": "assets/3d/features/vencimientos-256.webp",
+      "alt": "Calendario coral, reloj y leche",
+      "usage": "Vencimientos y recordatorios",
+      "decorativeWhenAdjacentLabelExists": true,
+      "fit": "contain"
+    },
+    "historial": {
+      "png": "assets/3d/features/historial.png",
+      "webp": "assets/3d/features/historial.webp",
+      "webp256": "assets/3d/features/historial-256.webp",
+      "alt": "Recibo con lista azul y check verde",
+      "usage": "Historial y confirmación",
+      "decorativeWhenAdjacentLabelExists": true,
+      "fit": "contain"
+    },
+    "personas": {
+      "png": "assets/3d/onboarding/personas.png",
+      "webp": "assets/3d/onboarding/personas.webp",
+      "webp256": "assets/3d/onboarding/personas-256.webp",
+      "alt": "Familia con ropa de colores",
+      "usage": "Pregunta de tamaño del hogar",
+      "decorativeWhenAdjacentLabelExists": true,
+      "fit": "contain"
+    },
+    "duracion": {
+      "png": "assets/3d/onboarding/duracion.png",
+      "webp": "assets/3d/onboarding/duracion.webp",
+      "webp256": "assets/3d/onboarding/duracion-256.webp",
+      "alt": "Calendario morado y reloj azul",
+      "usage": "Pregunta de duración",
+      "decorativeWhenAdjacentLabelExists": true,
+      "fit": "contain"
+    },
+    "preferencias": {
+      "png": "assets/3d/onboarding/preferencias.png",
+      "webp": "assets/3d/onboarding/preferencias.webp",
+      "webp256": "assets/3d/onboarding/preferencias-256.webp",
+      "alt": "Aguacate, tomate y huevo",
+      "usage": "Preferencias alimentarias",
+      "decorativeWhenAdjacentLabelExists": true,
+      "fit": "contain"
+    },
+    "restricciones": {
+      "png": "assets/3d/onboarding/restricciones.png",
+      "webp": "assets/3d/onboarding/restricciones.webp",
+      "webp256": "assets/3d/onboarding/restricciones-256.webp",
+      "alt": "Escudo coral, trigo y maní",
+      "usage": "Restricciones y alergias; no certifica seguridad",
+      "decorativeWhenAdjacentLabelExists": true,
+      "fit": "contain"
+    },
+    "presupuesto": {
+      "png": "assets/3d/onboarding/presupuesto.png",
+      "webp": "assets/3d/onboarding/presupuesto.webp",
+      "webp256": "assets/3d/onboarding/presupuesto-256.webp",
+      "alt": "Billetera verde y monedas",
+      "usage": "Presupuesto opcional",
+      "decorativeWhenAdjacentLabelExists": true,
+      "fit": "contain"
+    },
+    "propuesta-lista": {
+      "png": "assets/3d/onboarding/propuesta-lista.png",
+      "webp": "assets/3d/onboarding/propuesta-lista.webp",
+      "webp256": "assets/3d/onboarding/propuesta-lista-256.webp",
+      "alt": "Lista violeta, tomate y zanahoria",
+      "usage": "Resultado de la propuesta",
+      "decorativeWhenAdjacentLabelExists": true,
+      "fit": "contain"
+    }
+  }
+}
