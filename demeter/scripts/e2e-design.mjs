@@ -341,17 +341,22 @@ async function audit(a, label) {
         if ((ps.overflowX === 'auto' || ps.overflowX === 'scroll') && p.scrollWidth > p.clientWidth + 1) horizontal = true;
       }
       if (!horizontal && (r.left < -1 || r.right > W + 1)) out.clipped.push({ text: own, reason: 'fuera del ancho', left: Math.round(r.left), right: Math.round(r.right) });
+      let scrollX = false, scrollY = false;
       for (let p = el; p && p !== root.parentElement; p = p.parentElement) {
         const ps = getComputedStyle(p);
         const pr = p.getBoundingClientRect();
-        if (['hidden', 'clip'].includes(ps.overflowX) && (r.left < pr.left - 2 || r.right > pr.right + 2)) {
+        if (p !== el && ['auto', 'scroll'].includes(ps.overflowX) && p.scrollWidth > p.clientWidth + 1) scrollX = true;
+        if (p !== el && (['auto', 'scroll'].includes(ps.overflowY) || (ps.overflowY === 'hidden' && p.scrollHeight > p.clientHeight + 4)) && p.scrollHeight > p.clientHeight + 4) scrollY = true;
+        if (!scrollX && ['hidden', 'clip'].includes(ps.overflowX) && (r.left < pr.left - 2 || r.right > pr.right + 2)) {
           out.clipped.push({ text: own, reason: 'recorte horizontal' }); break;
         }
-        if (['hidden', 'clip'].includes(ps.overflowY) && (r.top < pr.top - 3 || r.bottom > pr.bottom + 3)) {
-          // Un contenedor desplazable por código puede ocultar contenido fuera de pantalla.
-          if (p.scrollHeight > p.clientHeight + 4 && p !== el) break;
+        if (!scrollY && ['hidden', 'clip'].includes(ps.overflowY) && (r.top < pr.top - 3 || r.bottom > pr.bottom + 3)) {
           out.clipped.push({ text: own, reason: 'recorte vertical' }); break;
         }
+      }
+      if ((cs.textOverflow === 'ellipsis' || (cs.webkitLineClamp && cs.webkitLineClamp !== 'none')) &&
+          (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)) {
+        out.clipped.push({ text: own, reason: 'texto truncado' });
       }
       const disabled = el.closest('[disabled],[aria-disabled="true"]');
       if (!disabled && /[\p{L}\p{N}$]/u.test(own)) {
@@ -400,6 +405,17 @@ async function audit(a, label) {
           const cx = Math.max(x.r.left, y.r.left) + w / 2, cy = Math.max(x.r.top, y.r.top) + h / 2;
           const hit = document.elementFromPoint(cx, cy);
           if (!hit) continue;
+          // Ignora textos ocultos por el desplazamiento dentro de otra sección.
+          const clippedAt = (e) => {
+            for (let p = e.parentElement; p; p = p.parentElement) {
+              const cs = getComputedStyle(p);
+              const b = p.getBoundingClientRect();
+              if (cs.overflowY !== 'visible' && (cy < b.top || cy > b.bottom)) return true;
+              if (cs.overflowX !== 'visible' && (cx < b.left || cx > b.right)) return true;
+            }
+            return false;
+          };
+          if (clippedAt(x.el) || clippedAt(y.el)) continue;
           out.overlaps.push([x.own.slice(0, 70), y.own.slice(0, 70)]);
         }
       }
@@ -535,16 +551,20 @@ test('B05', 'Rechazar cantidades y precios inválidos sin cambiar el carrito', a
 });
 
 test('B06', 'Consultar tres meses cerrados y el acumulado', async (t) => {
+  const percentageIssues = [];
   const a = await open(t, { state: monthly(), clock: '2027-03-10T10:00:00-05:00' });
   await tab(a, 'Estadísticas');
   for (const [key, spent, count, available, pct] of [
     ['2026-12', 107676, 1, 42324, '71,78'],
     ['2027-01', 133100, 2, 16900, '88,73'],
-    ['2027-02', 106000, 1, 44000, '70,6(?:67|7)'],
+    ['2027-02', 106000, 1, 44000, '70,67'],
   ]) {
-    await checkMonth(a, key, [cop(spent), count === 1 ? '1 compra' : `${count} compras`, cop(available), new RegExp(pct.replace(',', ',') + '\\d*\\s*%'), 'Mes completo']);
+    await checkMonth(a, key, [cop(spent), count === 1 ? '1 compra' : `${count} compras`, cop(available), new RegExp(pct + '\\d*\\s*%'), 'Mes completo']);
+    const actual = await summary(a);
+    if (!new RegExp(pct + '\\s*%').test(actual)) percentageIssues.push(`${monthName(key)}: se esperaba ${pct} %; se mostró ${actual.match(/[\d,]+\s*%/)?.[0]}`);
   }
   await see(a, '$346.776');
+  assert.deepEqual(percentageIssues, [], 'Los porcentajes deben mostrarse con dos decimales');
 });
 
 test('B07', 'Anular una compra y excluir compras abiertas, de prueba y anuladas', async (t) => {
@@ -736,7 +756,7 @@ test('B15', 'Editar sin conexión, cerrar dos veces y restaurar un respaldo', as
   const a = await open(t);
   await start(a, 100000);
   await a.context.setOffline(true);
-  await add(a, 'papa 2 kg a 4000 el kilo');
+  await add(a, '2 kg de papa a 4000 el kilo');
   await edit(a, 'papa');
   await a.page.getByLabel('Cantidad (admite decimales)').fill('3');
   await saveEdit(a);
@@ -816,7 +836,8 @@ test('F01', 'Resumen del presupuesto en cuatro anchos', async (t) => {
       if (!b || b.x < 0 || b.right > width + 1 || b.y < 0 || b.bottom > 844) issues.push(`${width}px: ${key} no visible ${JSON.stringify(b)}`);
     }
     for (const c of r.contrast) if (['$53.750', '$46.250'].some((v) => c.text.includes(v)) || c.text.includes('53,75')) issues.push(`${width}px: contraste ${JSON.stringify(c)}`);
-    for (const c of r.clipped) if (/\$|%/.test(c.text)) issues.push(`${width}px: recorte ${JSON.stringify(c)}`);
+    // Los productos del carrito pueden quedar parcialmente fuera del área desplazable.
+    for (const c of r.clipped) if (/\$53\.750|\$46\.250|\$100\.000|53,75/.test(c.text)) issues.push(`${width}px: recorte ${JSON.stringify(c)}`);
     await a.context.close();
   }
   assert.deepEqual(issues, []);
@@ -842,6 +863,8 @@ test('F02', 'Navegación flotante, teclado y final de listas en cuatro anchos', 
   for (const width of WIDTHS) {
     const s = trendFixture();
     const active = b01();
+    active.trips[0].id = 'trip_active';
+    active.activeTripId = 'trip_active';
     s.trips.push(active.trips[0]);
     s.activeTripId = active.activeTripId;
     for (let i = 1; i <= 12; i++) s.trips.at(-1).items.push({
@@ -936,6 +959,22 @@ test('F02', 'Navegación flotante, teclado y final de listas en cuatro anchos', 
       if (await a.page.evaluate(() => document.activeElement?.getAttribute('role') === 'tab')) { reached = true; break; }
     }
     if (!reached) issues.push(`${width}px: no se alcanzó la navegación con Tab`);
+
+    const cdp = await a.context.newCDPSession(a.page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 44, bottom: 34, left: 0, right: 0 } });
+    await a.page.waitForTimeout(500);
+    await a.page.evaluate(() => {
+      for (const el of document.querySelectorAll('*')) if (el.scrollTop) el.scrollTop = 0;
+    });
+    await a.page.waitForTimeout(200);
+    const safe = await a.page.evaluate(() => ({
+      bottomGap: innerHeight - document.querySelector('[role="tablist"]').getBoundingClientRect().bottom,
+      logoTop: document.querySelector('img')?.getBoundingClientRect().top,
+    }));
+    t.notes.push(`${width}px áreas seguras emuladas (superior 44, inferior 34): ${JSON.stringify(safe)}`);
+    if (safe.bottomGap < 46 || safe.logoTop == null || safe.logoTop < 44) issues.push(`${width}px: área segura ${JSON.stringify(safe)}`);
+    await shot(a, `${width}-area-segura`);
+    await cdp.detach();
     await a.context.close();
   }
   assert.deepEqual([...new Set(issues)], []);
@@ -1066,7 +1105,7 @@ test('F06', 'Revisar fotografías simuladas y recuperarse de imágenes inválida
   await see(a, 'Escribir producto');
 
   await uploadPhoto(a, { name: 'invalida.png', mimeType: 'image/png', buffer: Buffer.from('no es una imagen') });
-  await see(a, /No pudimos leer la imagen/);
+  await see(a, /No pudimos abrir la imagen/);
   await see(a, 'Escribir producto');
   await shot(a, 'imagen-invalida');
   if (await control(a, 'Atrás', 'button', dialog(a)).isVisible().catch(() => false)) {
@@ -1156,14 +1195,14 @@ test('F08', 'Editar porciones y consultar preferencias desde recetas y ajustes',
   await click(a, 'Generar recetas con IA');
   await click(a, 'Ver receta Arroz con lentejas de prueba');
   await a.page.getByLabel('Porciones', { exact: true }).fill('4');
-  await seeAll(a, ['arroz: 400 g (crudo)', 'lentejas: 300 g (crudo)']);
+  await seeAll(a, ['arroz: 600 g (crudo)', 'lentejas: 300 g (crudo)', 'Nutrición estimada', 'USDA FoodData Central', 'MercApp no puede garantizar la ausencia de trazas.']);
   await audit(a, 'receta');
   await a.page.getByLabel('Porciones', { exact: true }).fill('0');
   await a.page.waitForTimeout(300);
   t.notes.push(`Porciones inválidas: ${(await text(a, dialog(a))).slice(0, 700)}`);
   await see(a, /entre 1 y 100/);
   await a.page.getByLabel('Porciones', { exact: true }).fill('3');
-  await seeAll(a, ['arroz: 300 g (crudo)', 'lentejas: 225 g (crudo)']);
+  await seeAll(a, ['arroz: 450 g (crudo)', 'lentejas: 225 g (crudo)']);
   await click(a, 'Guardar receta');
   await until(async () => (await stored(a)).planning?.savedRecipes?.[0]?.servings === 3);
   await reload(a);
@@ -1214,18 +1253,16 @@ test('F09', 'Revisar textos, imágenes y diseño de todas las secciones en cuatr
     const empty = await open(t, { fresh: true, tour: true, width });
     await see(empty, 'Te mostramos cómo registrar tus compras');
     await audit(empty, 'recorrido');
-    for (let i = 0; i < 8; i++) {
-      const next = control(empty, 'Siguiente');
-      if (!(await next.isVisible().catch(() => false))) break;
-      await next.click();
-      await empty.page.waitForTimeout(250);
+    for (let i = 1; i < 8; i++) {
+      await empty.page.getByText(`${i} de 8`, { exact: true }).waitFor();
+      await click(empty, 'Siguiente');
+      await empty.page.getByText(`${i + 1} de 8`, { exact: true }).waitFor();
       if (i === 2) await audit(empty, 'recorrido-navegacion');
     }
-    const done = control(empty, /^(¡Vamos!|Listo)$/);
-    if (await done.isVisible().catch(() => false)) await done.click();
-    else if (await control(empty, 'Omitir').isVisible().catch(() => false)) await click(empty, 'Omitir');
-    await until(async () => !(await empty.page.getByText('Te mostramos cómo registrar tus compras').isVisible().catch(() => false)));
+    await click(empty, '¡Vamos!');
+    await until(async () => await empty.page.evaluate(() => localStorage.getItem('@tour_guide:mercapp-welcome-v3') === 'completed'));
     await reload(empty);
+    await empty.page.waitForTimeout(1200);
     assert.equal(await empty.page.getByText('Te mostramos cómo registrar tus compras').isVisible().catch(() => false), false);
     await audit(empty, 'usuario-nuevo');
     await tab(empty, 'Ajustes');

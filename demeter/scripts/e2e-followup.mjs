@@ -48,9 +48,7 @@ function lineTotal(trip) {
   return (trip?.items || []).reduce((s, it) => s + (Number(it.amount) || 0), 0);
 }
 async function go(page, label) {
-  const tab = page.getByRole('tab', { name: label });
-  if (await tab.count()) await tab.first().click();
-  else await page.getByText(label, { exact: true }).last().click();
+  await page.getByRole('tab', { name: label }).first().click();
   await page.waitForTimeout(300);
 }
 async function startTrip(page, budget) {

@@ -213,9 +213,9 @@ try {
       const budgetVisible = budgetText.includes('Te quedan') || budgetText.includes('Presupuesto');
       const budgetMs = Date.now() - budgetStart;
       const editStart = Date.now();
-      await page.getByText('papa', { exact: true }).first().click();
+      await page.getByText('papa 2 kg', { exact: true }).first().click();
       await page.getByLabel('Cantidad (admite decimales)').fill('3');
-      await page.getByText('Listo', { exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Listo', exact: true }).click();
       await page.waitForTimeout(300);
       const editMs = Date.now() - editStart;
       const edited = activeTrip(await stored(page))?.items?.[0]?.qty === 3;

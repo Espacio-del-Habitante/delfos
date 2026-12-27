@@ -256,7 +256,7 @@ try {
     await page.getByText(/huevos/).first().click();
     const qty = page.getByLabel('Cantidad (admite decimales)');
     await qty.fill('3');
-    await page.getByText('Listo', { exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Listo', exact: true }).click();
     await page.waitForTimeout(400);
     mid = activeTrip(await stored(page));
     const eggs = mid.items.find((it) => /huevo/.test(it.name));
@@ -264,7 +264,7 @@ try {
 
     await page.getByText(/huevos/).first().click();
     await page.getByLabel('Cantidad (admite decimales)').fill('2');
-    await page.getByText('Listo', { exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Listo', exact: true }).click();
     await page.waitForTimeout(400);
     mid = activeTrip(await stored(page));
     const names = mid.items.map((it) => it.name);
@@ -919,7 +919,7 @@ try {
       const budgetVisible = addText.includes('Te quedan') || addText.includes('Presupuesto');
       await page.getByText('papa').first().click();
       await page.getByLabel('Cantidad (admite decimales)').fill('3');
-      await page.getByText('Listo', { exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Listo', exact: true }).click();
       const edited = activeTrip(await stored(page)).items[0]?.qty === 3;
       const navs = ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Ajustes'];
       for (const n of navs) {
@@ -1152,7 +1152,7 @@ try {
     await addPhrase(page, 'papa por 8000');
     await page.getByText('papa').first().click();
     await page.getByLabel('Cantidad (admite decimales)').fill('-3');
-    await page.getByText('Listo', { exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Listo', exact: true }).click();
     await page.waitForTimeout(400);
     const trip = activeTrip(await stored(page));
     const qty = trip.items[0]?.qty;
