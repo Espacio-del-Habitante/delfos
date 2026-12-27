@@ -258,7 +258,8 @@ async function month(a, key) {
   await click(a, 'Elegir periodo');
   await click(a, `Elegir mes ${monthName(key)}`);
 }
-const section = (a, heading) => a.page.getByRole('heading', { name: heading, exact: true }).locator('xpath=..');
+const section = (a, heading) => a.page.getByRole('heading', { name: heading, exact: true })
+  .locator(heading === 'Cambios de precio' ? 'xpath=../..' : 'xpath=..');
 async function summary(a) {
   // El resumen mensual es el contenedor de la superficie principal y sus indicadores.
   return text(a, a.page.getByRole('progressbar', { name: 'Presupuesto utilizado' }).locator('xpath=../../..').first());
