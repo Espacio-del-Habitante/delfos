@@ -12,7 +12,20 @@ export function friendlyError(
 
   if (!msg) return fallback;
 
-  if (/failed to fetch|network request failed|load failed|net::|econnrefused|cors/i.test(msg)) {
+  const translated: Record<string, string> = {
+    'Ese backup vino vacío': 'La copia de seguridad está vacía. Elige otro archivo.',
+    'Ese backup no trae datos': 'La copia de seguridad no tiene datos. Elige otro archivo.',
+    'Ese archivo no parece un backup de MercApp': 'Ese archivo no es una copia de seguridad de MercApp.',
+    'Ese backup trae mercados inválidos': 'La copia de seguridad tiene compras con datos incorrectos. Tus compras actuales se conservaron.',
+    'El sync con Delfos viene en una próxima versión': 'Todavía no puedes sincronizar tus compras con Delfos.',
+    'Pon la URL de Delfos en Ajustes': 'Escribe la dirección de Delfos en Ajustes.',
+  };
+  if (Object.prototype.hasOwnProperty.call(translated, msg)) return translated[msg];
+
+  if (/quotaexceeded|quota exceeded|exceeded the quota/i.test(msg)) {
+    return 'No hay espacio suficiente para guardar. Libera espacio en tu dispositivo e inténtalo de nuevo.';
+  }
+  if (/offline|failed to fetch|network request failed|load failed|net::|econnrefused|cors/i.test(msg)) {
     return 'No hay conexión con el servicio. Revisa tu red o la dirección del servicio. Tus compras siguen guardadas en este teléfono.';
   }
   if (/timeout|timed out|aborted/i.test(msg)) {
@@ -34,8 +47,14 @@ export function friendlyError(
     return 'La respuesta no se pudo leer. Inténtalo de nuevo.';
   }
 
-  // Mensajes cortos en español / ya amigables: se quedan.
-  if (msg.length <= 140 && !/^[A-Za-z]+Error\b/.test(msg) && !/^HTTP\s*\d/i.test(msg)) {
+  // Conserva los mensajes comprensibles y oculta detalles internos.
+  if (
+    msg.length <= 140 &&
+    !/^[A-Za-z]+Error\b/.test(msg) &&
+    !/\b(HTTP|undefined|null|NaN|qty|closed|open|invalid|cannot|can't|failed|failure|exception|stack|undefined|internal|unavailable|not valid|no valid|busy|cancelled|changed|conflict)\b/i.test(msg) &&
+    !/\b[a-z][a-z0-9]*_[a-z0-9_]+\b|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i.test(msg) &&
+    !(err instanceof TypeError || err instanceof ReferenceError || err instanceof RangeError)
+  ) {
     return msg;
   }
 
