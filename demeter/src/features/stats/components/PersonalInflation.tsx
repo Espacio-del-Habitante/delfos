@@ -299,7 +299,7 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
           </Text>
           <Text style={styles.meta}>{copy.chartHint}</Text>
           <InflationChart points={chartPoints} selectedKey={activePoint?.month || null} onSelect={setChartMonth} />
-          {activeChart && activePoint ? (
+          {activeChart && activePoint && (chartMonth != null || activePoint.month !== selected?.month) ? (
             <View style={styles.chartDetail} accessibilityLiveRegion="polite">
               <Text style={styles.name}>{activeChart.detail}</Text>
               {activePoint.status === 'ready' ? (

@@ -36,3 +36,7 @@ App.tsx
 3. La pantalla solo muestra y llama esa función.
 4. El texto visible nuevo, si se repite, va a `shared/uiCopy.ts`.
 5. Correr `cd demeter && npm run check`.
+
+## Planificación
+
+La evolución hacia reglas de dominio separadas se hizo dentro de estas mismas capas. Ver `docs/PLANIFICACION.md`.

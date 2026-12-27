@@ -577,12 +577,16 @@ try {
   await monthPage.getByLabel('Volver al historial').click();
     await go(monthPage, 'Estadísticas');
     await monthPage.getByText('Cambios de precio').scrollIntoViewIfNeeded();
-    const eggBtn = monthPage.getByRole('button', { name: /Ver historial de .*huevo/i });
+    const priceHistoryButton = (pattern) =>
+      monthPage.getByText('Cambios de precio', { exact: true })
+        .locator('xpath=following::button[@role="button"]')
+        .and(monthPage.getByRole('button', { name: pattern }));
+    const eggBtn = priceHistoryButton(/Ver historial de .*huevo/i);
     if (await eggBtn.count()) await eggBtn.first().click();
     const eggHist = await bodyText(monthPage);
     const backFromEgg = monthPage.getByRole('button', { name: 'Volver' });
     if (await backFromEgg.count()) await backFromEgg.click();
-    const chickenBtn = monthPage.getByRole('button', { name: /Ver historial de .*pechuga/i });
+    const chickenBtn = priceHistoryButton(/Ver historial de .*pechuga/i);
     if (await chickenBtn.count()) await chickenBtn.first().click();
     const chickenHist = await bodyText(monthPage);
     const backFromChicken = monthPage.getByRole('button', { name: 'Volver' });

@@ -96,7 +96,6 @@ export const expiryCopy = {
   webAvailable: 'Este navegador puede mostrar notificaciones mientras MercApp está abierta. No se garantizan notificaciones con la app cerrada; verás los recordatorios dentro de MercApp.',
   webUnsupported: 'Este navegador no permite mostrar notificaciones. Verás los recordatorios dentro de MercApp.',
   webDenied: 'El navegador bloqueó las notificaciones. Verás los recordatorios dentro de MercApp.',
-  inApp: (n: number) => (n === 1 ? 'Recordatorio: revisa 1 alimento que vence pronto o ya venció.' : `Recordatorio: revisa ${n} alimentos que vencen pronto o ya vencieron.`),
   channel: 'Vencimientos de alimentos',
   composer: '+ Vencimiento',
   composerLabel: 'Agregar producto con vencimiento',

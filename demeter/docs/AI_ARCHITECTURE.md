@@ -6,8 +6,9 @@ Ninguna pantalla llama a un modelo. El único cliente HTTP de LLM es `services/a
 
 `services/aiSettings.ts` describe local (Ollama), Gemini y compatible (OpenAI, OpenRouter, Groq). Ajustes elige proveedor, URL y modelo. `completeJson` arma la petición.
 
-- Timeout: 45 s.
-- Un reintento si falla la red o el tiempo. No reintenta una clave faltante ni un HTTP 4xx.
+- Timeout: 8 s para texto y 20 s para imágenes. La propuesta de mercado limita además la espera a 10 s.
+- Un reintento si falla la red o el servidor. No reintenta una clave faltante, un HTTP 4xx ni un timeout.
+- Las imágenes JPEG, PNG y WebP se envían en el formato de cada proveedor.
 - La clave va en SecureStore. Gemini la manda en `x-goog-api-key`, no en la URL.
 - Si la IA falla, recetas y búsqueda siguen con el resultado local o crudo.
 
@@ -19,10 +20,23 @@ Registro: `domain/aiPrompts.ts`.
 | --- | --- | --- | --- |
 | `recipes` | 1 | Recetas del carrito | `parseRecipesJson` |
 | `price-cards` | 1 | Tarjetas de precio | `parseSearchCardsJson` |
+| `market-proposal` | 1 | Propuesta de mercado personalizada | `parseMarketProposal` |
+| `product-photo` | 2 | Lectura de producto, presentación y precio | `parseProductExtraction` |
+| `structured-recipes` | 1 | Recetas con porciones e ingredientes exactos | `parseStructuredRecipes` |
 
 La interpretación de productos es local (`parseUtterance`). No hay prompt de carrito. El OCR de factura no está en esta versión.
 
 Los totales, el presupuesto y el redondeo a peso se calculan en `domain/money.ts` y `domain/stats.ts`. El modelo no escribe esos números en la compra.
+
+## Contratos de planificación
+
+- **Propuesta:** entrada con el perfil alimentario reducido por `profileForAi`, nombres de compras habituales y catálogo compatible. Salida: `items` con nombre, cantidad, unidad y categoría. El dominio excluye alimentos incompatibles, rechaza duplicados, unidades o categorías inválidas y descarta cualquier precio enviado por el modelo. Los precios estimados salen de compras cerradas.
+- **Foto:** entrada con una imagen. Salida: `name`, `brand`, `price`, `content`, `unit`, `contentBasis`, `packCount` y `ambiguousPromotion`. Un dato no visible debe ser `null`. El usuario revisa y completa los campos antes de comparar. Las promociones ambiguas requieren confirmación.
+- **Recetas:** entrada con perfil, alimentos disponibles, porciones y alimento opcional. Salida con nombre, porciones, minutos, ingredientes con cantidad, unidad y estado, pasos y momentos de comida. Las calorías se calculan con `domain/nutritionData.ts`.
+
+Si la respuesta es inválida o el proveedor falla, no se guarda esa respuesta. La interfaz informa el error y ofrece una alternativa local o manual. Al proveedor solo se envían las preferencias alimentarias necesarias para la consulta, sin identificadores del usuario.
+
+Pruebas: `src/services/aiComplete.contract.check.mjs` y los checks de `marketProposal`, `compareProducts` y `meals`.
 
 ## Cómo agregar un proveedor
 
