@@ -1,26 +1,27 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   AccessibilityInfo,
   Animated,
   Easing,
-  Image,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { colors } from '../../shared/theme';
+import { colors, fonts, motion, radius, shadow, space } from '../../shared/theme';
+import { BrandLogo } from '../../shared/assets';
+import { useReducedMotion } from '../../shared/modalMotion';
+import { uiCopy } from '../../shared/uiCopy';
 
 type Props = { onDone: () => void };
 
-const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+const EASE_OUT = Easing.bezier(...motion.easeOut);
 
 /**
  * Splash de marca (raro / una vez por arranque): el carrito “entra” al mercado.
  * Solo transform + opacity. Respeta reduce-motion.
  */
 export function MercappSplash({ onDone }: Props) {
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const reduceMotion = useReducedMotion();
   const rootOp = useRef(new Animated.Value(1)).current;
   const logoOp = useRef(new Animated.Value(0)).current;
   const logoX = useRef(new Animated.Value(-56)).current;
@@ -34,18 +35,6 @@ export function MercappSplash({ onDone }: Props) {
   const tagOp = useRef(new Animated.Value(0)).current;
   const tagY = useRef(new Animated.Value(12)).current;
   const doneRef = useRef(false);
-
-  useEffect(() => {
-    let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((v) => {
-        if (alive) setReduceMotion(Boolean(v));
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   useEffect(() => {
     const finish = () => {
@@ -218,17 +207,8 @@ export function MercappSplash({ onDone }: Props) {
       style={[styles.root, { opacity: rootOp }]}
       pointerEvents="auto"
       accessibilityViewIsModal
-      accessibilityLabel="MercApp cargando"
+      accessibilityLabel={uiCopy.common.loadingBrand}
     >
-      <LinearGradient
-        colors={[colors.splashFrom, colors.primary, colors.splashTo]}
-        start={{ x: 0.15, y: 0 }}
-        end={{ x: 0.9, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <View style={styles.glowBlob} />
-      <View style={styles.glowBlobSoft} />
-
       <View style={styles.stage}>
         <Animated.View
           style={[
@@ -326,21 +306,15 @@ export function MercappSplash({ onDone }: Props) {
         <Animated.View
           style={{
             opacity: logoOp,
-            transform: [
+            transform: reduceMotion ? [] : [
               { translateX: logoX },
               { rotate: logoRotate },
               { scale: logoScale },
             ],
           }}
         >
-          {/* Halo claro: el wordmark oscuro del logo se lee sobre el verde. */}
           <View style={styles.logoHalo}>
-            <Image
-              source={require('../../../assets/mercapp-logo.png')}
-              style={styles.logo}
-              accessibilityIgnoresInvertColors
-              accessibilityLabel="Logo MercApp"
-            />
+            <BrandLogo width={236} />
           </View>
         </Animated.View>
 
@@ -350,7 +324,7 @@ export function MercappSplash({ onDone }: Props) {
             transform: [{ translateY: tagY }],
           }}
         >
-          <Text style={styles.tag}>Tu asistente de mercado</Text>
+          <Text style={styles.tag}>{uiCopy.common.tagline}</Text>
         </Animated.View>
       </View>
     </Animated.View>
@@ -363,71 +337,47 @@ const styles = StyleSheet.create({
     zIndex: 100,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primaryDark,
-  },
-  glowBlob: {
-    position: 'absolute',
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    backgroundColor: colors.primarySoft,
-    top: '28%',
-  },
-  glowBlobSoft: {
-    position: 'absolute',
-    width: 420,
-    height: 420,
-    borderRadius: 210,
-    backgroundColor: colors.primarySoft,
-    bottom: '8%',
+    backgroundColor: colors.bg,
   },
   stage: {
     alignItems: 'center',
     justifyContent: 'center',
-    width: 280,
+    width: '100%',
+    maxWidth: 320,
     height: 280,
   },
   ring: {
     position: 'absolute',
-    borderRadius: 999,
+    borderRadius: radius.pill,
     borderWidth: 2,
-    borderColor: colors.onPrimaryMuted,
+    borderColor: colors.primaryLine,
   },
-  ringOuter: { width: 220, height: 220 },
-  ringInner: { width: 168, height: 168, borderColor: colors.primaryLine },
+  ringOuter: { width: 280, height: 280 },
+  ringInner: { width: 220, height: 220, borderColor: colors.primaryLine },
   spark: {
     position: 'absolute',
     width: 8,
     height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.onPrimaryMuted,
+    borderRadius: radius.pill,
+    backgroundColor: colors.plan,
   },
   spark1: { top: 42, right: 58 },
   spark2: { top: 68, right: 36, width: 6, height: 6 },
-  spark3: { top: 34, right: 88, width: 5, height: 5, backgroundColor: colors.surface },
+  spark3: { top: 34, right: 88, width: 5, height: 5, backgroundColor: colors.primary },
   logoHalo: {
     backgroundColor: colors.surface,
-    borderRadius: 36,
-    paddingHorizontal: 22,
-    paddingTop: 18,
-    paddingBottom: 14,
-    shadowColor: colors.shadow,
-    shadowOffset: { width: 0, height: 16 },
-    shadowOpacity: 0.22,
-    shadowRadius: 28,
-    elevation: 10,
-  },
-  logo: {
-    width: 168,
-    height: 158,
-    resizeMode: 'contain',
+    borderRadius: radius.hero,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.md,
+    ...shadow.card,
   },
   tag: {
-    marginTop: 22,
-    color: colors.onPrimary,
-    fontFamily: 'Inter_600SemiBold',
+    marginTop: space.xxl,
+    color: colors.secondary,
+    fontFamily: fonts.semibold,
     fontSize: 15,
-    letterSpacing: 0.2,
     textAlign: 'center',
   },
 });

@@ -1,3 +1,4 @@
+import { bogotaYmd } from '../domain/dates';
 export function formatCop(amount: number | null | undefined) {
   const n = Math.round(Number(amount) || 0);
   const abs = Math.abs(n).toLocaleString('es-CO');
@@ -99,4 +100,43 @@ export function uid(prefix = 'id') {
 
 export function todayIso() {
   return new Date().toISOString();
+}
+
+/** Porcentaje exacto es-CO: 53,75 %. Recibe el valor en escala 0–100. */
+export function formatPercent(value: number | null | undefined, decimals = 2) {
+  if (value == null || !Number.isFinite(value)) return '—';
+  const d = Math.min(20, Math.max(0, Math.trunc(decimals)));
+  const rounded = Math.round((Math.abs(value) + Number.EPSILON) * 10 ** d) / 10 ** d;
+  const text = rounded.toLocaleString('es-CO', {
+    minimumFractionDigits: d,
+    maximumFractionDigits: d,
+  });
+  return `${value < 0 && rounded > 0 ? '-' : ''}${text} %`;
+}
+
+export function formatPlural(count: number, singular: string, plural: string) {
+  return `${formatCompareNumber(count)} ${Math.abs(count) === 1 ? singular : plural}`;
+}
+
+/** Fecha en America/Bogota; las fechas YYYY-MM-DD conservan su día de calendario. */
+export function formatDate(
+  value: string | Date | null | undefined,
+  options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' },
+) {
+  const ymd = bogotaYmd(value);
+  if (!ymd) return '—';
+  const date = new Date(Date.UTC(ymd.year, ymd.month - 1, ymd.day, 12));
+  return date.toLocaleDateString('es-CO', { ...options, timeZone: 'UTC' });
+}
+
+/** Mes YYYY-MM, por ejemplo «diciembre de 2026». */
+export function formatMonth(key: string, month: 'long' | 'short' = 'long') {
+  const match = /^(\d{4})-(\d{2})$/.exec(key);
+  if (!match) return '—';
+  const year = Number(match[1]);
+  const m = Number(match[2]);
+  if (m < 1 || m > 12) return '—';
+  const date = new Date(Date.UTC(year, m - 1, 15));
+  const name = date.toLocaleDateString('es-CO', { month, timeZone: 'UTC' });
+  return `${name} de ${year}`;
 }

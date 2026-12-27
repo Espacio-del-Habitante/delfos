@@ -8,7 +8,9 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 import type { TooltipProps } from '@wrack/react-native-tour-guide';
-import { colors, radius } from '../../shared/theme';
+import { colors, fonts, layout, radius, shadow, space, typography } from '../../shared/theme';
+import { BrandLogo, Illustration, type IllustrationName } from '../../shared/assets';
+import { useReducedMotion } from '../../shared/modalMotion';
 
 const CARD_W = 312;
 const CARD_W_NARROW = 268;
@@ -22,8 +24,18 @@ function splitEmoji(title?: string) {
     /^(\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*)\s*(.*)$/u,
   );
   if (m) return { emoji: m[1], rest: m[2] || t };
-  return { emoji: '🌿', rest: t };
+  return { emoji: '', rest: t };
 }
+
+const TOUR_ILLUSTRATIONS: Record<string, IllustrationName> = {
+  'El carrito': 'proponer-mercado',
+  Recetas: 'recetas',
+  Historial: 'historial',
+  Estadísticas: 'inflacion-personal',
+  Personalizar: 'preferencias',
+  Ajustes: 'presupuesto',
+  Listo: 'propuesta-lista',
+};
 
 /**
  * Tooltip MercApp: card anclada al target, centrada bajo/sobre el foco,
@@ -52,6 +64,7 @@ export function MercappTooltip({
   config,
 }: TooltipProps) {
   const win = useWindowDimensions();
+  const reduced = useReducedMotion();
   const W = screenWidth || win.width;
   const H = screenHeight || win.height;
   const { emoji, rest } = splitEmoji(title);
@@ -141,7 +154,13 @@ export function MercappTooltip({
         )}
 
         <View style={styles.emojiWrap}>
-          <Text style={styles.emoji}>{emoji}</Text>
+          {emoji ? (
+            <Text style={styles.emoji}>{emoji}</Text>
+          ) : rest === 'Hola' ? (
+            <BrandLogo width={148} />
+          ) : TOUR_ILLUSTRATIONS[rest] && win.height >= 600 ? (
+            <Illustration name={TOUR_ILLUSTRATIONS[rest]} size={72} />
+          ) : null}
         </View>
 
         <Text style={styles.title}>{rest}</Text>
@@ -158,7 +177,7 @@ export function MercappTooltip({
           {!hidePrevButton && stepNum > 1 && (
             <Pressable
               onPress={onPrev}
-              style={({ pressed }) => [styles.btnGhost, pressed && styles.btnPressed]}
+              style={({ pressed }) => [styles.btnGhost, pressed && (reduced ? styles.btnReduced : styles.btnPressed)]}
               accessibilityRole="button"
               accessibilityLabel={prevLabel}
             >
@@ -172,7 +191,7 @@ export function MercappTooltip({
               style={({ pressed }) => [
                 styles.btnPrimary,
                 nextDisabled && styles.btnDisabled,
-                pressed && !nextDisabled && styles.btnPressed,
+                pressed && !nextDisabled && (reduced ? styles.btnReduced : styles.btnPressed),
                 { flex: 1 },
               ]}
               accessibilityRole="button"
@@ -195,17 +214,13 @@ const styles = StyleSheet.create({
   card: {
     position: 'absolute',
     backgroundColor: colors.surface,
-    borderRadius: 28,
+    borderRadius: radius.hero,
     paddingTop: 18,
     paddingBottom: 16,
     paddingHorizontal: 18,
     borderWidth: 1,
     borderColor: colors.border,
-    shadowColor: colors.shadow,
-    shadowOffset: { width: 0, height: 18 },
-    shadowOpacity: 0.18,
-    shadowRadius: 28,
-    elevation: 16,
+    ...shadow.floatingNav,
   },
   arrowUp: {
     position: 'absolute',
@@ -235,43 +250,39 @@ const styles = StyleSheet.create({
   },
   skip: {
     position: 'absolute',
-    top: 14,
-    right: 14,
+    top: space.sm,
+    right: space.sm,
     zIndex: 2,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    minWidth: layout.minTouchTarget,
+    minHeight: layout.minTouchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: space.sm,
+    paddingVertical: space.xs,
   },
   skipTxt: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: fonts.semibold,
     fontSize: 13,
     color: colors.muted,
   },
   emojiWrap: {
     alignSelf: 'center',
-    width: 56,
-    height: 56,
-    borderRadius: 20,
-    backgroundColor: colors.primarySoft,
+    minHeight: 56,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
-    marginTop: 4,
+    marginTop: space.section,
   },
   emoji: { fontSize: 28 },
   title: {
-    fontFamily: 'Inter_800ExtraBold',
-    fontSize: 20,
-    color: colors.text,
+    ...typography.section,
     textAlign: 'center',
-    letterSpacing: -0.3,
     marginBottom: 8,
     paddingHorizontal: 8,
   },
   body: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.muted,
+    ...typography.body,
+    color: colors.secondary,
     textAlign: 'center',
     marginBottom: 16,
     paddingHorizontal: 4,
@@ -289,8 +300,8 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   counter: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 11,
+    fontFamily: fonts.semibold,
+    fontSize: 12,
     color: colors.muted,
     textAlign: 'center',
     marginBottom: 14,
@@ -301,6 +312,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   btnPrimary: {
+    minHeight: layout.primaryButtonHeight,
+    justifyContent: 'center',
     backgroundColor: colors.primary,
     borderRadius: radius.pill,
     paddingVertical: 12,
@@ -309,10 +322,12 @@ const styles = StyleSheet.create({
   },
   btnPrimaryTxt: {
     color: colors.surface,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: fonts.bold,
     fontSize: 15,
   },
   btnGhost: {
+    minHeight: layout.minTouchTarget,
+    justifyContent: 'center',
     backgroundColor: colors.surface,
     borderWidth: 1.5,
     borderColor: colors.primary,
@@ -323,9 +338,10 @@ const styles = StyleSheet.create({
   },
   btnGhostTxt: {
     color: colors.primaryDark,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: fonts.bold,
     fontSize: 14,
   },
   btnPressed: { transform: [{ scale: 0.97 }] },
-  btnDisabled: { backgroundColor: colors.muted },
+  btnReduced: { opacity: 0.8 },
+  btnDisabled: { backgroundColor: colors.disabledSurface },
 });

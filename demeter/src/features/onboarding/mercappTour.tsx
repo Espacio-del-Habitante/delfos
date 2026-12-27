@@ -1,7 +1,7 @@
 import type { TourStep } from '@wrack/react-native-tour-guide';
 import { createTheme } from '@wrack/react-native-tour-guide';
 import type { BottomNavId } from '../../shared/BottomNav';
-import { colors } from '../../shared/theme';
+import { colors, radius } from '../../shared/theme';
 import { MercappTooltip } from './MercappTooltip';
 
 /** v3: flecha del tooltip + card centrada en el logo. */
@@ -16,10 +16,10 @@ export const mercappTourTheme = createTheme({
     primaryButtonColor: colors.primary,
     secondaryButtonColor: colors.surface,
     skipButtonColor: colors.muted,
-    borderRadius: 28,
+    borderRadius: radius.hero,
   },
   spotlightStyles: {
-    overlayColor: colors.primaryDark,
+    overlayColor: colors.text,
     overlayOpacity: 0.78,
     enablePulse: true,
     pulseColor: colors.brandSecondary,

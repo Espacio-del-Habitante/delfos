@@ -7,6 +7,7 @@ import { uid } from './format';
 import { Button } from './ui';
 import { Choice, Field, planningStyles } from './planningUi';
 import { colors, radius, space } from './theme';
+import { Icon } from './icons';
 import { uiCopy } from './uiCopy';
 
 const c = uiCopy.expiry;
@@ -42,7 +43,10 @@ function BatchFields({
   return (
     <View style={s.batch}>
       <View style={planningStyles.between}>
-        <Text style={planningStyles.label}>{c.batch(n)}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <Icon name="calendar" size={18} color={colors.expiry} />
+          <Text style={[planningStyles.label, { color: colors.expiry }]}>{c.batch(n)}</Text>
+        </View>
         <Button
           label={c.removeBatch}
           accessibilityLabel={c.removeBatchLabel(n)}
@@ -82,6 +86,7 @@ function BatchFields({
             label={c.statuses[status]}
             accessibilityLabel={c.statusLabel(n, c.statuses[status])}
             selected={batch.status === status}
+            tone="expiry"
             onPress={() => onChange({ ...batch, status })}
           />
         ))}
@@ -121,13 +126,15 @@ export function ExpiryEditor({
 
 const s = StyleSheet.create({
   batch: {
-    gap: space.sm,
-    padding: space.sm,
+    gap: space.md,
+    padding: space.md,
     borderWidth: 1,
     borderColor: colors.border,
+    borderLeftWidth: 4,
+    borderLeftColor: colors.expiryAccent,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
     minWidth: 0,
   },
-  hint: { ...planningStyles.muted, color: colors.text },
+  hint: { ...planningStyles.muted, color: colors.secondary },
 });

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import {
+  ActivityIndicator,
   Pressable,
   StyleSheet,
   Text,
@@ -7,21 +8,46 @@ import {
   View,
   type StyleProp,
   type TextInputProps,
+  type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { colors, field, radius, softCard, space, type } from './theme';
+import { chartPalette, colors, field, fonts, layout, motion, radius, shadow, softCard, space, tones, type, typography, type Tone } from './theme';
 import { uiCopy } from './uiCopy';
+import { Illustration, type IllustrationName } from './assets';
+import { Icon, type IconName } from './icons';
+import { useReducedMotion } from './modalMotion';
+import { formatCop, formatCopDecimal, formatPercent } from './format';
+import { budgetUsage } from '../domain/money';
 import { SHOP_PROFILES, type ShopProfileId } from '../domain/shopProfiles';
 
 export function SoftCard({
   children,
   style,
+  tone = 'default',
+  padded = false,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  tone?: Tone;
+  padded?: boolean;
 }) {
-  return <View style={[styles.soft, style]}>{children}</View>;
+  return (
+    <View
+      style={[
+        styles.soft,
+        tone !== 'default' && { backgroundColor: tones[tone].background },
+        (tone === 'brand' || tone === 'plan') && { borderColor: tones[tone].background, borderRadius: radius.hero },
+        tone === 'expiry' && { borderLeftWidth: 4, borderLeftColor: colors.expiryAccent },
+        padded && styles.padded,
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
 }
+
+export const Surface = SoftCard;
 
 export function Button({
   label,
@@ -31,40 +57,63 @@ export function Button({
   accessibilityLabel,
   style,
   wrap = false,
+  icon,
+  loading = false,
 }: {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'ghost' | 'danger';
+  variant?: 'primary' | 'ghost' | 'danger' | 'secondary' | 'plan' | 'compare';
   disabled?: boolean;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
   wrap?: boolean;
+  icon?: IconName;
+  loading?: boolean;
 }) {
+  const reduced = useReducedMotion();
+  const off = !!disabled || loading;
+  const main = variant === 'primary' || variant === 'plan' || variant === 'compare';
+  const foreground = off
+    ? colors.disabledText
+    : variant === 'plan' ? colors.onPlan
+    : variant === 'compare' ? colors.onCompare
+    : variant === 'danger' ? colors.errorText
+    : variant === 'ghost' || variant === 'secondary' ? colors.primaryDark
+    : colors.onPrimary;
   return (
     <Pressable
       onPress={onPress}
-      disabled={disabled}
+      disabled={off}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || label}
-      accessibilityState={{ disabled: !!disabled }}
+      accessibilityState={{ disabled: off, busy: loading }}
+      aria-disabled={off}
       style={({ pressed }) => [
         styles.btn,
+        main && styles.btnMain,
         variant === 'primary' && styles.btnPrimary,
+        variant === 'plan' && styles.btnPlan,
+        variant === 'compare' && styles.btnCompare,
+        variant === 'secondary' && styles.btnSecondary,
         variant === 'ghost' && styles.btnGhost,
         variant === 'danger' && styles.btnDanger,
-        disabled && styles.btnOff,
-        pressed && !disabled && { opacity: 0.92 },
+        off && styles.btnOff,
+        pressed && !off && {
+          opacity: 0.92,
+          transform: reduced ? [] : [{ scale: motion.pressScale }],
+        },
         style,
+        main && styles.btnMain,
       ]}
     >
+      {loading ? <ActivityIndicator color={foreground} /> : icon ? <Icon name={icon} size={20} color={foreground} /> : null}
       <Text
         style={[
           styles.btnTxt,
+          { color: foreground },
           variant === 'ghost' && styles.btnGhostTxt,
-          variant === 'danger' && styles.btnDangerTxt,
           wrap && { textAlign: 'center' },
         ]}
-        numberOfLines={wrap ? undefined : 1}
       >
         {label}
       </Text>
@@ -77,25 +126,35 @@ export function IconButton({
   accessibilityLabel,
   selected,
   children,
+  icon,
+  disabled = false,
+  style,
 }: {
   onPress: () => void;
   accessibilityLabel: string;
   selected?: boolean;
-  children: ReactNode;
+  children?: ReactNode;
+  icon?: IconName;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
 }) {
+  const reduced = useReducedMotion();
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ selected: !!selected }}
+      accessibilityState={{ selected: !!selected, disabled }}
       style={({ pressed }) => [
         styles.iconBtn,
         selected && styles.iconBtnOn,
-        pressed && { transform: [{ scale: 0.97 }] },
+        disabled && styles.btnOff,
+        pressed && !disabled && (reduced ? { opacity: 0.8 } : { transform: [{ scale: motion.pressScale }] }),
+        style,
       ]}
     >
-      {children}
+      {children ?? (icon ? <Icon name={icon} size={22} color={disabled ? colors.disabledText : selected ? colors.primary : colors.secondary} /> : null)}
     </Pressable>
   );
 }
@@ -119,16 +178,22 @@ export function EmptyState({
   title,
   text,
   action,
+  illustration,
 }: {
-  icon: string;
+  icon?: string;
   title: string;
   text: string;
   action?: ReactNode;
+  illustration?: IllustrationName;
 }) {
   return (
     <SoftCard style={styles.empty}>
-      <Text style={styles.emptyIcon}>{icon}</Text>
-      <Text style={styles.emptyTitle}>{title}</Text>
+      {illustration ? (
+        <Illustration name={illustration} size={112} style={{ marginBottom: space.md }} />
+      ) : icon ? (
+        <Text style={styles.emptyIcon} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{icon}</Text>
+      ) : null}
+      <Text style={styles.emptyTitle} accessibilityRole="header">{title}</Text>
       <Text style={styles.emptyText}>{text}</Text>
       {action}
     </SoftCard>
@@ -173,7 +238,6 @@ export function BudgetCard({
   onPress: () => void;
   editing?: boolean;
 }) {
-  const width = `${Math.min(100, Math.max(0, pct))}%` as const;
   return (
     <Pressable
       onPress={onPress}
@@ -189,9 +253,7 @@ export function BudgetCard({
       ) : (
         amount
       )}
-      <View style={styles.barTrack}>
-        <View style={[styles.barFill, { width }, over && styles.barOver]} />
-      </View>
+      <ProgressBar value={pct} tone={over ? 'danger' : 'brand'} accessibilityLabel={label} style={{ marginTop: space.sm }} />
       <Text style={styles.sideMeta} numberOfLines={1}>
         {editing ? ' ' : usedLabel}
       </Text>
@@ -258,6 +320,8 @@ export function ProductRow({
   amount,
   missing,
   edge = 'middle',
+  onPress,
+  trailing,
 }: {
   icon: string;
   name: string;
@@ -265,6 +329,8 @@ export function ProductRow({
   amount: string;
   missing?: boolean;
   edge?: 'only' | 'first' | 'middle' | 'last';
+  onPress?: () => void;
+  trailing?: ReactNode;
 }) {
   const radiusStyle =
     edge === 'only'
@@ -274,22 +340,33 @@ export function ProductRow({
         : edge === 'last'
           ? styles.rowLast
           : null;
-  return (
-    <View style={[styles.row, radiusStyle, edge !== 'last' && edge !== 'only' && styles.rowLine]}>
-      <View style={styles.rowIcon}>
+  const content = (
+    <>
+      <View style={styles.rowIcon} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Text style={styles.rowEmoji}>{icon}</Text>
       </View>
       <View style={styles.rowBody}>
-        <Text style={styles.rowName} numberOfLines={1}>
+        <Text style={styles.rowName} numberOfLines={2}>
           {name}
         </Text>
-        <Text style={styles.rowMeta} numberOfLines={2}>
-          {meta}
-        </Text>
+        <Text style={styles.rowMeta}>{meta}</Text>
       </View>
-      <Text style={[styles.rowAmt, missing && styles.rowAmtMissing]} numberOfLines={1}>
-        {amount}
-      </Text>
+      <Text style={[styles.rowAmt, missing && styles.rowAmtMissing]}>{amount}</Text>
+    </>
+  );
+  return (
+    <View style={[styles.row, radiusStyle, edge !== 'last' && edge !== 'only' && styles.rowLine]}>
+      {onPress ? (
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={[name, meta, amount].filter(Boolean).join(', ')}
+          style={({ pressed }) => [styles.rowPress, pressed && { opacity: 0.8 }]}
+        >
+          {content}
+        </Pressable>
+      ) : content}
+      {trailing}
     </View>
   );
 }
@@ -311,7 +388,8 @@ export function ProfileSelector({
             onPress={() => onChange(p.id)}
             style={({ pressed }) => [styles.profile, on && styles.profileOn, pressed && { opacity: 0.88 }]}
             accessibilityRole="radio"
-            accessibilityState={{ selected: on }}
+            accessibilityState={{ selected: on, checked: on }}
+            aria-checked={on}
             accessibilityLabel={p.label}
           >
             <Text style={[styles.profileTxt, on && styles.profileTxtOn]} numberOfLines={1}>
@@ -356,37 +434,320 @@ export function ExpandableSection({
             </Text>
           )}
         </View>
-        <Text style={styles.expandChev}>{open ? '⌃' : '⌄'}</Text>
+        <Icon name={open ? 'chevron-up' : 'chevron-down'} size={20} />
       </Pressable>
       {open ? <View style={styles.expandBody}>{children}</View> : null}
     </View>
   );
 }
 
+export function Money({
+  value,
+  size = 'amount',
+  tone = 'default',
+  unit,
+  decimal = false,
+  style,
+}: {
+  value: number | null | undefined;
+  size?: 'hero' | 'amount' | 'body';
+  tone?: Tone;
+  unit?: string;
+  decimal?: boolean;
+  style?: StyleProp<TextStyle>;
+}) {
+  const text = value == null || !Number.isFinite(value)
+    ? '—'
+    : decimal ? formatCopDecimal(value) : formatCop(value);
+  return (
+    <Text
+      style={[
+        size === 'hero' ? typography.heroAmount : size === 'amount' ? typography.amount : styles.moneyBody,
+        { color: tone === 'expiry' ? colors.text : tones[tone].foreground },
+        style,
+      ]}
+    >
+      {text}{unit ? ` / ${unit}` : ''}
+    </Text>
+  );
+}
+
+export function ProgressBar({
+  value,
+  tone = 'brand',
+  accessibilityLabel = uiCopy.common.progress,
+  style,
+}: {
+  /** Porcentaje de 0 a 100. La barra se limita visualmente; el texto puede mostrar el exceso. */
+  value: number;
+  tone?: 'brand' | 'plan' | 'compare' | 'danger' | 'hero';
+  accessibilityLabel?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const pct = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0;
+  const fill = {
+    brand: colors.primary,
+    plan: colors.plan,
+    compare: colors.compare,
+    danger: colors.danger,
+    hero: colors.heroProgress,
+  }[tone];
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityValue={{ min: 0, max: 100, now: pct, text: formatPercent(pct) }}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={pct}
+      style={[styles.barTrack, tone === 'hero' && { backgroundColor: colors.heroTrack }, style]}
+    >
+      <View style={[styles.barFill, { width: `${pct}%`, backgroundColor: fill }]} />
+    </View>
+  );
+}
+
+export function BudgetSummary({
+  spent,
+  budget,
+  label = uiCopy.totalLabel,
+  illustration,
+  onPress,
+  children,
+  style,
+}: {
+  spent: number;
+  budget?: number | null;
+  label?: string;
+  illustration?: IllustrationName;
+  onPress?: () => void;
+  children?: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const hasBudget = budget != null && Number.isFinite(budget) && budget > 0;
+  const usage = budgetUsage(spent, hasBudget ? budget! : 0);
+  const content = (
+    <>
+      <View style={styles.budgetMain}>
+        <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
+          <Text style={[typography.label, { color: colors.onPrimary }]}>{label}</Text>
+          <Money value={spent} size="hero" tone="brand" />
+          <Text style={[typography.body, { color: colors.onPrimaryMuted }]}>
+            {hasBudget ? uiCopy.common.budget(formatCop(budget)) : uiCopy.common.noBudget}
+          </Text>
+          {hasBudget ? (
+            <Text style={[typography.label, { color: colors.onPrimary, fontVariant: ['tabular-nums'] }]}>
+              {usage.over
+                ? `! ${uiCopy.common.over(formatCop(usage.excess))}`
+                : uiCopy.common.available(formatCop(usage.remaining))}
+            </Text>
+          ) : null}
+          {hasBudget ? (
+            <Text style={[typography.caption, { color: colors.onPrimaryMuted, fontVariant: ['tabular-nums'] }]}>
+              {formatPercent(usage.usedPct)}
+            </Text>
+          ) : null}
+        </View>
+        {illustration ? <Illustration name={illustration} size={88} /> : null}
+      </View>
+      {hasBudget ? (
+        <ProgressBar value={usage.usedPct} tone="hero" accessibilityLabel={uiCopy.budgetLabel} />
+      ) : null}
+      {children}
+    </>
+  );
+  return (
+    <Surface tone="brand" style={[styles.budget, style]}>
+      {onPress ? (
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityHint={uiCopy.editBudget}
+          style={({ pressed }) => [{ gap: space.md }, pressed && { opacity: 0.9 }]}
+        >
+          {content}
+        </Pressable>
+      ) : content}
+    </Surface>
+  );
+}
+
+export function SectionHeader({
+  title,
+  subtitle,
+  action,
+  onAction,
+  style,
+}: {
+  title: string;
+  subtitle?: string;
+  action?: string;
+  onAction?: () => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <View style={[styles.section, style]}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={typography.section} accessibilityRole="header">{title}</Text>
+        {subtitle ? <Text style={[typography.caption, { marginTop: space.xs }]}>{subtitle}</Text> : null}
+      </View>
+      {action && onAction ? <Button label={action} onPress={onAction} variant="ghost" wrap /> : null}
+    </View>
+  );
+}
+
+/** Compara dos precios ya normalizados a la misma unidad. */
+export function PriceChange({
+  current,
+  previous,
+  unit,
+  showDifference = true,
+  style,
+}: {
+  current: number | null | undefined;
+  previous: number | null | undefined;
+  unit?: string;
+  showDifference?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const comparable =
+    current != null && previous != null &&
+    Number.isFinite(current) && Number.isFinite(previous) &&
+    current >= 0 && previous > 0;
+  if (!comparable) {
+    return (
+      <View style={[styles.priceChange, style]}>
+        <Text style={typography.caption}>{uiCopy.common.priceUnavailable}</Text>
+      </View>
+    );
+  }
+  const diff = current! - previous!;
+  const pct = (diff / previous!) * 100;
+  const color = diff > 0 ? colors.priceUp : diff < 0 ? colors.priceDown : colors.secondary;
+  const label = diff > 0 ? uiCopy.common.priceUp : diff < 0 ? uiCopy.common.priceDown : uiCopy.common.priceSame;
+  const sign = diff > 0 ? '+' : diff < 0 ? '−' : '';
+  const difference = `${sign}${formatCopDecimal(Math.abs(diff))}${unit ? ` / ${unit}` : ''}`;
+  const percentage = `${sign}${formatPercent(Math.abs(pct))}`;
+  return (
+    <View
+      accessible
+      accessibilityLabel={diff === 0 ? label : `${label} ${percentage}, ${difference}`}
+      style={[styles.priceChange, style]}
+    >
+      <Text style={[typography.label, { color, fontVariant: ['tabular-nums'] }]}>
+        {diff > 0 ? '↑ ' : diff < 0 ? '↓ ' : '= '}{label}{diff !== 0 ? ` ${percentage}` : ''}
+      </Text>
+      {showDifference && diff !== 0 ? (
+        <Text style={[typography.caption, { color, fontVariant: ['tabular-nums'] }]}>{difference}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+export type ChartDatum = {
+  id: string;
+  label: string;
+  value: number;
+  color?: string;
+  detail?: string;
+};
+
+/** Gráfico de barras horizontales con valores exactos y selección opcional. */
+export function Chart({
+  data,
+  title,
+  formatValue = formatCop,
+  onSelect,
+  selectedId,
+  style,
+}: {
+  data: readonly ChartDatum[];
+  title: string;
+  formatValue?: (value: number) => string;
+  onSelect?: (datum: ChartDatum) => void;
+  selectedId?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const max = Math.max(0, ...data.map((d) => Number.isFinite(d.value) ? Math.abs(d.value) : 0));
+  return (
+    <View style={[{ gap: space.sm }, style]} accessibilityLabel={title}>
+      <Text style={typography.section} accessibilityRole="header">{title}</Text>
+      {data.length === 0 ? <Text style={typography.body}>{uiCopy.common.noChartData}</Text> : null}
+      {data.map((d, index) => {
+        const value = Number.isFinite(d.value) ? Math.abs(d.value) : 0;
+        const width = max > 0 ? (value / max) * 100 : 0;
+        const selected = selectedId === d.id;
+        const content = (
+          <>
+            <View style={styles.chartLabels}>
+              <Text style={[typography.label, { flex: 1, minWidth: 0, color: colors.text }]}>
+                {selected ? '✓ ' : ''}{d.label}
+              </Text>
+              <Text style={[typography.label, { color: colors.text, fontVariant: ['tabular-nums'], flexShrink: 1, textAlign: 'right' }]}>
+                {Number.isFinite(d.value) ? formatValue(d.value) : '—'}
+              </Text>
+            </View>
+            <View style={styles.barTrack} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <View style={[styles.barFill, { width: `${width}%`, backgroundColor: d.color || chartPalette[index % chartPalette.length] }]} />
+            </View>
+            {d.detail ? <Text style={typography.caption}>{d.detail}</Text> : null}
+          </>
+        );
+        return onSelect ? (
+          <Pressable
+            key={d.id}
+            onPress={() => onSelect(d)}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            aria-selected={selected}
+            accessibilityLabel={[d.label, Number.isFinite(d.value) ? formatValue(d.value) : '—', d.detail].filter(Boolean).join(', ')}
+            style={({ pressed }) => [styles.chartRow, selected && styles.chartSelected, pressed && { opacity: 0.8 }]}
+          >
+            {content}
+          </Pressable>
+        ) : (
+          <View key={d.id} style={styles.chartRow}>{content}</View>
+        );
+      })}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   soft: { ...softCard() },
+  padded: { padding: space.lg, gap: space.md },
   btn: {
-    minHeight: 48,
+    minHeight: layout.minTouchTarget,
+    minWidth: layout.minTouchTarget,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 18,
+    flexDirection: 'row',
+    gap: space.sm,
+    paddingHorizontal: space.xl,
+    paddingVertical: space.sm,
   },
-  btnPrimary: { backgroundColor: colors.primary },
-  btnGhost: { backgroundColor: 'transparent', paddingHorizontal: 8 },
+  btnMain: { minHeight: layout.primaryButtonHeight, borderRadius: radius.pill },
+  btnPrimary: { backgroundColor: colors.primary, ...shadow.primaryButton },
+  btnPlan: { backgroundColor: colors.plan, ...shadow.planButton },
+  btnCompare: { backgroundColor: colors.compare },
+  btnSecondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary },
+  btnGhost: { backgroundColor: colors.transparent, paddingHorizontal: space.sm },
   btnDanger: { backgroundColor: colors.errorBg },
-  btnOff: { opacity: 0.4 },
+  btnOff: { backgroundColor: colors.disabledSurface, borderColor: colors.disabledSurface, ...shadow.none },
   btnTxt: {
     color: colors.onPrimary,
-    fontFamily: 'Inter_700Bold',
-    fontSize: 15,
+    fontFamily: fonts.bold,
+    fontSize: typography.body.fontSize,
+    flexShrink: 1,
+    textAlign: 'center',
   },
-  btnGhostTxt: { color: colors.primaryDark, fontFamily: 'Inter_600SemiBold' },
-  btnDangerTxt: { color: colors.errorText },
+  btnGhostTxt: { fontFamily: fonts.semibold },
   iconBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: layout.minTouchTarget,
+    height: layout.minTouchTarget,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surface,
@@ -399,50 +760,51 @@ const styles = StyleSheet.create({
   },
   input: {
     ...field(),
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
+    minHeight: layout.minTouchTarget,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    fontSize: typography.body.fontSize,
     color: colors.text,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: fonts.medium,
   },
   empty: {
     alignItems: 'center',
-    padding: space.xl,
+    padding: space.xxl,
     marginHorizontal: space.lg,
   },
-  emptyIcon: { fontSize: 32, marginBottom: 8 },
-  emptyTitle: { ...type.title, fontSize: 18, textAlign: 'center' },
+  emptyIcon: { fontSize: 32, marginBottom: space.sm },
+  emptyTitle: { ...typography.section, textAlign: 'center' },
   emptyText: {
-    ...type.body,
+    ...typography.body,
     color: colors.muted,
     textAlign: 'center',
-    marginTop: 4,
-    marginBottom: 14,
+    marginTop: space.xs,
+    marginBottom: space.lg,
   },
-  bento: { paddingHorizontal: space.lg, gap: 8, marginBottom: 8 },
+  bento: { paddingHorizontal: layout.pageInset, gap: space.sm, marginBottom: space.sm },
   summary: {
     backgroundColor: colors.primary,
-    borderRadius: radius.xl,
-    paddingHorizontal: space.lg,
-    paddingVertical: 12,
+    borderRadius: radius.hero,
+    paddingHorizontal: space.xl,
+    paddingVertical: space.lg,
     minHeight: 76,
     justifyContent: 'center',
   },
   summaryLabel: {
     color: colors.onPrimaryMuted,
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: fonts.semibold,
     fontSize: 13,
   },
   summaryAmount: {
+    ...typography.heroAmount,
     color: colors.onPrimary,
-    fontFamily: 'Inter_800ExtraBold',
-    fontSize: 30,
     letterSpacing: -1,
     marginTop: 2,
   },
   sideCard: {
     flex: 1,
     minWidth: 0,
+    ...shadow.card,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
@@ -452,63 +814,62 @@ const styles = StyleSheet.create({
   },
   sideLabel: {
     color: colors.muted,
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: fonts.semibold,
     fontSize: 12,
   },
   sideValue: {
+    fontVariant: ['tabular-nums'],
     color: colors.text,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: fonts.bold,
     fontSize: 16,
     marginTop: 4,
   },
   sideMeta: {
     color: colors.muted,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: fonts.regular,
     fontSize: 12,
     marginTop: 4,
   },
   barTrack: {
-    height: 6,
-    borderRadius: 3,
+    height: 8,
+    borderRadius: radius.pill,
     backgroundColor: colors.track,
-    marginTop: 10,
     overflow: 'hidden',
   },
-  barFill: { height: '100%', backgroundColor: colors.brandSecondary },
-  barOver: { backgroundColor: colors.errorText },
+  barFill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.primary },
   indicator: {
     marginHorizontal: space.lg,
     marginBottom: space.sm,
     borderRadius: radius.md,
     backgroundColor: colors.primarySoft,
     paddingHorizontal: space.md,
-    paddingVertical: 10,
+    paddingVertical: space.sm,
   },
   indicatorOver: { backgroundColor: colors.errorBg },
   indicatorLow: { backgroundColor: colors.errorBg },
   indicatorNone: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   indicatorTxt: {
     color: colors.primaryDark,
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: fonts.semibold,
     fontSize: 13,
     textAlign: 'center',
   },
   indicatorOverTxt: { color: colors.errorText },
   indicatorLowTxt: { color: colors.errorText },
   productList: {
+    ...shadow.card,
     marginHorizontal: space.lg,
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.border,
-    overflow: 'hidden',
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
     backgroundColor: colors.surface,
     width: '100%',
     minHeight: 64,
@@ -528,43 +889,48 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: radius.xl,
     borderBottomWidth: 1,
   },
+  rowPress: { flex: 1, minWidth: 0, minHeight: layout.minTouchTarget, flexDirection: 'row', alignItems: 'center', gap: space.md },
   rowIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
+    width: 40,
+    height: 40,
+    borderRadius: radius.sm,
     backgroundColor: colors.bg,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowEmoji: { fontSize: 18 },
+  rowEmoji: { fontSize: 24 },
   rowBody: { flex: 1, minWidth: 0 },
   rowName: {
     color: colors.text,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: fonts.bold,
     fontSize: 15,
   },
   rowMeta: {
     color: colors.muted,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: fonts.regular,
     fontSize: 12,
     marginTop: 2,
   },
   rowAmt: {
-    color: colors.primaryDark,
-    fontFamily: 'Inter_700Bold',
-    fontSize: 14,
-    maxWidth: 108,
+    color: colors.text,
+    fontFamily: fonts.bold,
+    fontSize: typography.body.fontSize,
+    fontVariant: ['tabular-nums'],
+    maxWidth: '40%',
+    textAlign: 'right',
   },
-  rowAmtMissing: { color: colors.muted, fontFamily: 'Inter_600SemiBold', fontSize: 12 },
-  profiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  rowAmtMissing: { color: colors.muted, fontFamily: fonts.semibold, fontSize: 12 },
+  profiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   profile: {
-    paddingHorizontal: 10,
-    paddingVertical: 7,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    minHeight: 36,
+    minHeight: layout.minTouchTarget,
+    minWidth: layout.minTouchTarget,
+    alignItems: 'center',
     justifyContent: 'center',
   },
   profileOn: {
@@ -572,12 +938,13 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
   },
   profileTxt: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: fonts.semibold,
     fontSize: 12,
     color: colors.muted,
   },
   profileTxtOn: { color: colors.primaryDark },
   expand: {
+    ...shadow.card,
     marginHorizontal: space.lg,
     marginTop: space.sm,
     marginBottom: space.sm,
@@ -598,15 +965,22 @@ const styles = StyleSheet.create({
   expandCopy: { flex: 1, minWidth: 0 },
   expandTitle: {
     color: colors.text,
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: fonts.semibold,
     fontSize: 14,
   },
   expandSub: {
     color: colors.muted,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: fonts.regular,
     fontSize: 12,
     marginTop: 2,
   },
-  expandChev: { color: colors.muted, fontSize: 18 },
   expandBody: { paddingHorizontal: space.md, paddingBottom: space.md },
+  moneyBody: { ...typography.body, fontFamily: fonts.bold, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  budget: { padding: space.xl, gap: space.lg },
+  budgetMain: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, flexWrap: 'wrap' },
+  priceChange: { alignItems: 'flex-start', gap: 2 },
+  chartRow: { minHeight: layout.minTouchTarget, justifyContent: 'center', gap: space.sm, paddingVertical: space.sm, paddingHorizontal: space.sm, borderRadius: radius.sm },
+  chartSelected: { backgroundColor: colors.primarySoft },
+  chartLabels: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: space.sm, flexWrap: 'wrap' },
 });

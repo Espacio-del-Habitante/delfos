@@ -10,7 +10,6 @@ import {
   FlatList,
   ActivityIndicator,
   Animated,
-  Image,
   Alert,
   Platform,
   useWindowDimensions,
@@ -67,6 +66,8 @@ import {
 } from '../../../services/store';
 import { profileBuySuggestions } from '../../../domain/profileSuggest';
 import { ProfilePicker } from '../../../shared/ProfilePicker';
+import { BrandLogo } from '../../../shared/assets';
+import { Icon } from '../../../shared/icons';
 import { friendlyError } from '../../../shared/appError';
 import { textMatches } from '../../../shared/searchText';
 import {
@@ -91,23 +92,8 @@ import {
 } from '../../../shared/BottomNav';
 import { useKeyboardInset } from '../../../shared/keyboardInset';
 
-/** SVG en data-URI: viewBox cuadrado → centro geométrico fiable en el botón. */
-const MIC_URI =
-  'data:image/svg+xml,' +
-  encodeURIComponent(
-    // translate(0,0.5): el mic es más pesado arriba; un pelín abajo se ve centrado.
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${colors.onPrimary}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0 0.5)"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0"/><line x1="12" y1="17" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></g></svg>`,
-  );
-
 function MicGlyph() {
-  return (
-    <Image
-      source={{ uri: MIC_URI }}
-      style={glyph.icon}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    />
-  );
+  return <Icon name="mic" size={20} color={colors.onPrimary} />;
 }
 
 function StopGlyph({ color = colors.onPrimary }: { color?: string }) {
@@ -117,35 +103,6 @@ function StopGlyph({ color = colors.onPrimary }: { color?: string }) {
 const glyph = StyleSheet.create({
   icon: { width: 20, height: 20 },
   stop: { width: 11, height: 11, borderRadius: 2 },
-});
-
-function headerSvg(paths: string, stroke: string) {
-  return (
-    'data:image/svg+xml,' +
-    encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`,
-    )
-  );
-}
-
-const SEARCH_PATH =
-  '<circle cx="11" cy="11" r="7"/><line x1="20.5" y1="20.5" x2="16.2" y2="16.2"/>';
-const GEAR_PATH =
-  '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>';
-
-function HeaderGlyph({ paths, active }: { paths: string; active?: boolean }) {
-  return (
-    <Image
-      source={{ uri: headerSvg(paths, active ? colors.primary : colors.muted) }}
-      style={headerGlyph.icon}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    />
-  );
-}
-
-const headerGlyph = StyleSheet.create({
-  icon: { width: 22, height: 22 },
 });
 
 type Props = { onOpenSettings?: () => void; onExploreRecipes?: (food: string) => void };
@@ -806,19 +763,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
 
       <View style={styles.brandRow}>
         <TourTarget id="tour-brand" style={styles.brandTour}>
-          <View style={styles.brandLockup} accessibilityLabel={uiCopy.brand}>
-            <View style={styles.brandMarkWrap}>
-              <Image
-                source={require('../../../../assets/mercapp-mark.png')}
-                style={styles.brandMark}
-                resizeMode="contain"
-              />
-            </View>
-            <Text style={styles.brandWord}>
-              <Text style={styles.brandMerc}>Merc</Text>
-              <Text style={styles.brandApp}>App</Text>
-            </Text>
-          </View>
+          <BrandLogo width={140} />
         </TourTarget>
         <View style={{ flex: 1 }} />
         {!!trip && (
@@ -834,12 +779,12 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
             accessibilityLabel={uiCopy.searchCart}
             selected={trackOpen}
           >
-            <HeaderGlyph paths={SEARCH_PATH} active={trackOpen} />
+            <Icon name="search" size={22} color={trackOpen ? colors.primary : colors.secondary} />
           </IconButton>
         )}
         {onOpenSettings && (
           <IconButton onPress={onOpenSettings} accessibilityLabel={uiCopy.settings}>
-            <HeaderGlyph paths={GEAR_PATH} />
+            <Icon name="ajustes" size={22} />
           </IconButton>
         )}
       </View>
@@ -1278,18 +1223,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
   brandTour: { borderRadius: 16, alignSelf: 'flex-start' },
-  brandLockup: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  brandMarkWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    overflow: 'hidden',
-    backgroundColor: colors.bg,
-  },
-  brandMark: { width: 36, height: 36 },
-  brandWord: { fontFamily: 'Inter_800ExtraBold', fontSize: 22, letterSpacing: -0.4 },
-  brandMerc: { color: colors.primaryDark, fontFamily: 'Inter_800ExtraBold' },
-  brandApp: { color: colors.brandSecondary, fontFamily: 'Inter_800ExtraBold' },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
