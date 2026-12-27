@@ -175,9 +175,9 @@ export function MonthBars({
   const plotHeight = compact ? 64 : 144;
   const axisTop = 8;
   const axisLabels = scale.ticks.map(formatCopCompact);
-  const axisWidth = Math.max(36, ...axisLabels.map((label) => Math.ceil(label.length * 6.5) + 4));
+  const axisWidth = Math.max(36, ...axisLabels.map((label) => Math.ceil(label.length * 6) + 2));
   const chartWidth = Math.max(0, width - axisWidth - space.xs);
-  const column = chartWidth > 0 ? Math.max(52, chartWidth / Math.max(1, points.length)) : 52;
+  const column = chartWidth > 0 ? Math.max(48, chartWidth / Math.max(1, points.length)) : 52;
   const totalWidth = column * points.length;
   const multipleYears = new Set(points.map((point) => point.key.slice(0, 4))).size > 1;
   const selectedIndex = points.findIndex((point) => point.key === selectedKey);
@@ -480,7 +480,7 @@ export function InflationChart({
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   // Ajusta un número entero de columnas al ancho visible para no cortar etiquetas.
   const longest = Math.max(0, ...points.flatMap((point) => [point.valueLabel.length * 8.5, point.month.length * 6.8]));
-  const minColumn = Math.max(104, Math.ceil(longest) + 14);
+  const minColumn = Math.max(84, Math.ceil(longest) + 12);
   const visibleColumns = width > 0 ? Math.max(1, Math.floor(width / minColumn)) : 1;
   const columnWidth = width > 0
     ? width / Math.min(Math.max(points.length, 1), visibleColumns)

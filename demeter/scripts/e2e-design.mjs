@@ -650,7 +650,7 @@ test('B07', 'Anular una compra y excluir compras abiertas, de prueba y anuladas'
 test('B08', 'Interactuar con el gráfico mensual y distinguir el mes en curso', async (t) => {
   const a = await open(t, { state: trendFixture() });
   await tab(a, 'Estadísticas');
-  await checkMonth(a, '2026-12', ['$136.750', '2 compras', '$313.250', /30,38\d?\s*%|30,39\s*%/, 'En curso']);
+  await checkMonth(a, '2026-12', ['$136.750', '2 compras', '$313.250', /30,38\d?\s*%|30,39\s*%/, 'Mes en curso · provisional']);
   await see(a, '$741.850');
   const chart = section(a, 'Gasto mensual');
   for (const [short, amount] of [['sep', 184600], ['oct', 215700], ['nov', 204800], ['dic', 136750]]) {
@@ -749,7 +749,7 @@ test('B13', 'Separar compras a ambos lados de la medianoche de Bogotá', async (
   await seeAll(a, [/31.*dic.*2026/i, /\b1.*ene.*2027/i]);
   await tab(a, 'Estadísticas');
   await checkMonth(a, '2026-12', ['$1.000', '1 compra', 'Mes completo']);
-  await checkMonth(a, '2027-01', ['$2.000', '1 compra', 'En curso']);
+  await checkMonth(a, '2027-01', ['$2.000', '1 compra', 'Mes en curso · provisional']);
 
   // Cierre real en la interfaz con el reloj exactamente en cada límite.
   for (const [clock, expected] of [['2027-01-01T04:59:59Z', '2026-12'], ['2027-01-01T05:00:00Z', '2027-01']]) {
@@ -1393,6 +1393,95 @@ test('F10', 'Contraste, controles táctiles, accesibilidad y movimiento reducido
     for (const c of r.unnamed) issues.push(`${at}: control sin nombre ${JSON.stringify(c)}`);
   }
   assert.deepEqual([...new Set(issues)], []);
+});
+
+test('MKT01', 'Restaurar el respaldo de referencia y verificar estadísticas del 27 de diciembre', async (t) => {
+  const reference = JSON.parse(fs.readFileSync(path.join(ROOT, 'fixtures/mercapp-backup-pruebas-sep-dic-2026.json'), 'utf8'));
+  const clock = '2026-12-27T17:00:00-05:00';
+  const a = await open(t, { state: structuredClone(fixtures.empty), clock });
+  await tab(a, 'Historial');
+  await click(a, 'Respaldo de tus compras');
+  await a.page.getByLabel('O pega aquí el texto de una copia').fill(JSON.stringify(reference));
+  await click(a, 'Recuperar copia pegada');
+  await click(a, 'Sí');
+  await until(async () => (await stored(a))?.trips?.length === reference.state.trips.length);
+  await reload(a);
+  await tab(a, 'Estadísticas');
+  await seeAll(a, ['$463.000', 'Mes en curso · provisional']);
+  await seeAll(a, [/659,02\s*%/, 'Comparación provisional'], section(a, 'Comparación de gasto'));
+  for (const [short, amount] of [['sep', 53000], ['oct', 57600], ['nov', 61000], ['dic', 463000]]) {
+    await control(a, new RegExp(`^Ver gasto de ${short}`, 'i')).click();
+    await seeAll(a, [cop(amount), short === 'dic' ? 'Mes en curso · provisional' : 'Mes completo'], section(a, 'Gasto mensual'));
+  }
+  await see(a, '$2.200');
+  await see(a, '$61.000');
+  const priceCard = section(a, 'Cambios de precio');
+  await see(a, /14,29/, control(a, /^Ver historial de huevos x30/, 'button', priceCard));
+  await see(a, /6,25/, control(a, /^Ver historial de carne molida/, 'button', priceCard));
+  await see(a, /Igual|Sin cambios/, control(a, /^Ver historial de papa/, 'button', priceCard));
+  await click(a, 'Sin datos suficientes');
+  const filtered = await priceCard.getByRole('button', { name: /^Ver historial de/ }).allInnerTexts();
+  assert.equal(filtered.length, 4);
+  assert.ok(filtered.every((row) => row.includes('Falta otra compra')));
+  await click(a, 'Todos');
+  const inflation = section(a, '¿Cuánto se ha encarecido tu mercado?');
+  await seeAll(a, [/15,47\s*%/, '$8.200', /42,86\s*%/, '$53.000', '$61.200', 'Resultado provisional'], inflation);
+  const how = control(a, '¿Cómo se calcula?', 'button', inflation);
+  assert.equal(await how.getAttribute('aria-expanded'), 'false');
+  await how.click();
+  await see(a, 'Usamos únicamente compras reales finalizadas.', inflation);
+  await click(a, 'Ver todo el historial');
+  await seeAll(a, ['$634.600', '$126.920', '5 compras']);
+
+  const single = fixture();
+  addTrip(single, day('2026-12'), simple(17500, 'arroz', 'granos'));
+  const b = await open(t, { state: single, clock });
+  await tab(b, 'Estadísticas');
+  await see(b, 'Mes en curso · provisional');
+  assert.equal((await text(b)).includes('Resultado provisional'), false);
+});
+
+test('MKT02', 'Guardar establecimiento y conciliar diferencias pequeñas y grandes', async (t) => {
+  const s = fixture();
+  addTrip(s, day('2026-12', 20), simple(17500, 'arroz', 'granos'), { status: 'open', storeName: 'MercApp' });
+  const a = await open(t, { state: s });
+  await click(a, 'Cerrar compra');
+  const receipt = a.page.getByPlaceholder('Lo que marcó la caja');
+  await receipt.pressSequentially('19000');
+  assert.equal(await receipt.inputValue(), '$19.000');
+  await click(a, /Confirma otra vez/);
+  await see(a, '¿Cerrar con esta diferencia?');
+  await receipt.fill('17504');
+  await see(a, 'La factura es $4 mayor que la suma de productos.');
+  assert.equal((await text(a, dialog(a))).includes('Revisa antes de cerrar'), false);
+  await a.page.getByLabel('Establecimiento (opcional)').fill('Tienda Éxito');
+  await click(a, 'Cerrar y guardar la compra');
+  await until(async () => (await stored(a)).trips.find((trip) => trip.id === s.trips[0].id)?.status === 'closed');
+  await reload(a);
+  await tab(a, 'Historial');
+  await a.page.getByLabel('Buscar en historial').fill('exito');
+  await click(a, 'Ver compras de Tienda Éxito');
+  await seeAll(a, ['Tienda Éxito', '$17.500', '$17.504', 'La factura es $4 mayor que la suma de productos.']);
+});
+
+test('MKT03', 'Distinguir visualmente los estados del presupuesto', async (t) => {
+  for (const [amount, label, color] of [
+    [50000, 'Presupuesto disponible', 'rgb(8, 118, 70)'],
+    [80000, 'Próximo al límite', 'rgb(255, 222, 33)'],
+    [120000, 'Presupuesto superado', 'rgb(180, 35, 53)'],
+  ]) {
+    const s = fixture(100000);
+    addTrip(s, day('2026-12', 10), simple(amount, 'arroz', 'granos'));
+    addTrip(s, day('2026-12', 20), simple(amount, 'arroz', 'granos'), { status: 'open', budget: 100000 });
+    const a = await open(t, { state: s });
+    for (const name of ['Mercado', 'Estadísticas']) {
+      await tab(a, name);
+      await see(a, label);
+      const bar = a.page.getByRole('progressbar').first();
+      assert.equal(await bar.locator('xpath=./*').first().evaluate((el) => getComputedStyle(el).backgroundColor), color);
+    }
+    await a.context.close();
+  }
 });
 
 const requested = (process.env.E2E_ONLY || '').split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);

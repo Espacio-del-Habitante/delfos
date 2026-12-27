@@ -531,7 +531,7 @@ export function BudgetProgress({
   const status = budgetStatus(usage.usedPct);
   const visual = tokens.color.budget[status];
   const amount = usage.over
-    ? uiCopy.common.over(formatCop(usage.excess))
+    ? uiCopy.budgetOver(formatCop(usage.excess))
     : uiCopy.common.available(formatCop(usage.remaining));
   return (
     <View style={{ gap: space.sm }}>

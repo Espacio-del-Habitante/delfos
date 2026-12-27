@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
   grabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: radius.pill, backgroundColor: colors.handle, marginBottom: space.sm },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingBottom: space.md },
   summary: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingBottom: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
-  paid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, padding: space.md },
+  paid: { borderRadius: radius.md, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, padding: space.md },
   reconciliation: { gap: space.xs },
   muted: { ...typography.body, fontSize: 13, lineHeight: 19, color: colors.secondary },
   label: { ...typography.label, color: colors.text },
