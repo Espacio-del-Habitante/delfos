@@ -1,11 +1,16 @@
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import Svg, { Circle, Line } from 'react-native-svg';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { colors, radius, space, type } from '../../../shared/theme';
-import { formatCop, formatPct } from '../../../shared/format';
-import { chartPalette as CHART_PALETTE } from '../../../shared/theme';
-import { niceMoneyScale, type MonthSpendPoint } from '../../../domain/stats';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import Svg, { Circle, Line, Polygon, Polyline } from 'react-native-svg';
+import { PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { colors, fonts, radius, space } from '../../../shared/theme';
+import { formatCop, formatDate, formatMonth, formatPercent, formatUnit } from '../../../shared/format';
+import { monthKeyBogota } from '../../../domain/dates';
+import type { MonthSpendPoint } from '../../../domain/stats';
 import { uiCopy } from '../../../shared/uiCopy';
+import { dataCopy } from '../../../shared/copy/data';
+import { Icon } from '../../../shared/icons';
+import { categoryColor, ds } from './statsStyles';
+
+const c = dataCopy.stats;
 
 type Bar = {
   id: string;
@@ -15,88 +20,198 @@ type Bar = {
   pct: number;
 };
 
-function milesLabel(amount: number) {
-  if (amount <= 0) return '$0';
-  const miles = amount / 1000;
-  const text = Number.isInteger(miles) ? String(miles) : miles.toLocaleString('es-CO', { maximumFractionDigits: 1 });
-  return `$${text} mil`;
+export function Disclosure({ title, children }: { title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View>
+      <Pressable
+        onPress={() => setOpen((value) => !value)}
+        accessibilityRole="button"
+        accessibilityLabel={title}
+        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
+        style={({ pressed }) => [ds.disclosure, pressed && ds.pressed]}
+      >
+        <Text style={[ds.label, ds.flex]}>{title}</Text>
+        <Icon name={open ? 'chevron-up' : 'chevron-down'} size={20} />
+      </Pressable>
+      {open ? <View style={{ gap: space.sm, paddingTop: space.xs }}>{children}</View> : null}
+    </View>
+  );
 }
 
 export function CategorySpend({
   bars,
   selectedId,
   onSelect,
+  showDistribution = true,
+  children,
 }: {
   bars: Bar[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  showDistribution?: boolean;
+  children?: ReactNode;
 }) {
   if (!bars.length) {
     return (
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>{uiCopy.stats.categories}</Text>
-        <Text style={styles.muted}>{uiCopy.stats.categoriesEmpty}</Text>
+      <View style={ds.card}>
+        <Text accessibilityRole="header" style={ds.title}>{uiCopy.stats.categories}</Text>
+        <Text style={ds.body}>{uiCopy.stats.categoriesEmpty}</Text>
+        {children}
       </View>
     );
   }
   const total = bars.reduce((sum, bar) => sum + bar.amount, 0) || 1;
   return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>{uiCopy.stats.categories}</Text>
-      <Text style={styles.muted}>{uiCopy.stats.categoryOpen}</Text>
-      <View style={styles.stack}>
-        {bars.map((bar, index) => {
-          const pct = (bar.amount / total) * 100;
-          return (
-            <Pressable
-              key={`seg-${bar.id}`}
-              onPress={() => onSelect(bar.id)}
-              accessibilityRole="button"
-              accessibilityLabel={uiCopy.stats.selectCategory(bar.label, formatCop(bar.amount), formatPct(pct))}
+    <View style={ds.card}>
+      <View style={ds.between}>
+        <Text accessibilityRole="header" style={ds.title}>{uiCopy.stats.categories}</Text>
+        <Text style={ds.meta}>{c.categoryCount(bars.length)}</Text>
+      </View>
+      {showDistribution ? (
+        <View style={styles.stack} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {bars.map((bar, index) => (
+            <View
+              key={bar.id}
               style={{
                 flex: Math.max(bar.amount, 1),
-                backgroundColor: CHART_PALETTE[index % CHART_PALETTE.length],
-                opacity: selectedId && selectedId !== bar.id ? 0.35 : 1,
+                backgroundColor: categoryColor(bar.id, index),
+                opacity: selectedId && selectedId !== bar.id ? 0.55 : 1,
               }}
             />
+          ))}
+        </View>
+      ) : null}
+      <View>
+        {bars.map((bar, index) => {
+          const selected = selectedId === bar.id;
+          const pct = (bar.amount / total) * 100;
+          const color = categoryColor(bar.id, index);
+          return (
+            <Pressable
+              key={bar.id}
+              onPress={() => onSelect(bar.id)}
+              accessibilityRole="button"
+              accessibilityLabel={uiCopy.stats.selectCategory(bar.label, formatCop(bar.amount), formatPercent(pct))}
+              style={({ pressed }) => [styles.catRow, selected && ds.selected, pressed && ds.pressed]}
+            >
+              <View style={ds.emoji} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <Text style={ds.emojiText}>{bar.emoji}</Text>
+              </View>
+              <View style={[ds.flex, { gap: 6 }]}>
+                <View style={[ds.between, { columnGap: space.sm, rowGap: 2 }]}>
+                  <Text style={[ds.name, { flexGrow: 1, flexShrink: 1, flexBasis: 80 }]}>{bar.label}</Text>
+                  <Text style={ds.amount}>{formatCop(bar.amount)}</Text>
+                </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+                  <View style={[ds.track, ds.flex]}>
+                    <View style={[ds.fill, { width: `${Math.min(100, Math.max(0, pct))}%`, backgroundColor: color }]} />
+                  </View>
+                  <Text style={[ds.meta, { minWidth: 58, textAlign: 'right' }]}>{formatPercent(pct)}</Text>
+                </View>
+              </View>
+              <Icon name="chevron-right" size={16} />
+            </Pressable>
           );
         })}
       </View>
-      {bars.map((bar, index) => {
-        const selected = selectedId === bar.id;
-        const pct = (bar.amount / total) * 100;
-        return (
-          <Pressable
-            key={bar.id}
-            onPress={() => onSelect(bar.id)}
-            accessibilityRole="button"
-            accessibilityLabel={uiCopy.stats.selectCategory(bar.label, formatCop(bar.amount), formatPct(pct))}
-            style={[styles.catRow, selected && styles.catRowOn]}
-          >
-            <View style={[styles.swatch, { backgroundColor: CHART_PALETTE[index % CHART_PALETTE.length] }]} />
-            <View style={styles.catCopy}>
-              <Text style={styles.catName}>
-                {bar.emoji} {bar.label}
-              </Text>
-              <View style={styles.track}>
-                <View
-                  style={[
-                    styles.fill,
-                    {
-                      width: `${Math.max(pct, 4)}%`,
-                      backgroundColor: CHART_PALETTE[index % CHART_PALETTE.length],
-                    },
-                  ]}
-                />
-              </View>
-            </View>
-            <View style={styles.catNums}>
-              <Text style={styles.amount}>{formatCop(bar.amount)}</Text>
-              <Text style={styles.muted}>{formatPct(pct)}</Text>
-            </View>
-          </Pressable>
-        );
-      })}
+      {children}
+      <Disclosure title={c.categoriesHelp}>
+        <Text style={ds.body}>{c.categoriesHelpBody}</Text>
+      </Disclosure>
+    </View>
+  );
+}
+
+function shortMonth(key: string) {
+  return formatMonth(key, 'short').split(' de ')[0].replace('.', '');
+}
+
+type MonthBar = {
+  key: string;
+  value: number;
+  incomplete?: boolean;
+};
+
+export function MonthBars({
+  points,
+  selectedKey,
+  onSelect,
+  accessibilityLabel,
+}: {
+  points: MonthBar[];
+  selectedKey: string | null;
+  onSelect: (key: string) => void;
+  accessibilityLabel: (point: MonthBar) => string;
+}) {
+  const [width, setWidth] = useState(0);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const max = Math.max(1, ...points.map((point) => point.value));
+  const column = width > 0 ? Math.max(52, width / Math.max(1, points.length)) : 52;
+  const totalWidth = column * points.length;
+  const multipleYears = new Set(points.map((point) => point.key.slice(0, 4))).size > 1;
+  const selectedIndex = points.findIndex((point) => point.key === selectedKey);
+
+  useEffect(() => {
+    if (width <= 0) return;
+    if (totalWidth <= width + 1) {
+      scroll.current?.scrollTo({ x: 0, animated: false });
+      return;
+    }
+    const index = selectedIndex >= 0 ? selectedIndex : points.length - 1;
+    const x = Math.max(0, Math.min(totalWidth - width, index * column + column / 2 - width / 2));
+    scroll.current?.scrollTo({ x, animated: false });
+  }, [width, totalWidth, selectedIndex, column]);
+
+  return (
+    <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={{ width: '100%', gap: space.xs }}>
+      <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={totalWidth > width + 1}>
+        <View style={{ flexDirection: 'row', width: totalWidth }}>
+          <View pointerEvents="none" style={styles.grid}>
+            {[0, 1, 2].map((line) => (
+              <View key={line} style={{ height: 1, backgroundColor: line === 2 ? colors.borderStrong : colors.border }} />
+            ))}
+          </View>
+          {points.map((point) => {
+            const on = point.key === selectedKey;
+            const height = point.value > 0 ? Math.max(4, (point.value / max) * 128) : 0;
+            return (
+              <Pressable
+                key={point.key}
+                onPress={() => onSelect(point.key)}
+                accessibilityRole="button"
+                accessibilityLabel={accessibilityLabel(point)}
+                accessibilityState={{ selected: on }}
+                aria-selected={on}
+                style={({ pressed }) => [styles.barCol, { width: column }, pressed && ds.pressed]}
+              >
+                <View style={styles.barTrack}>
+                  <View
+                    style={[
+                      styles.bar,
+                      { height, width: Math.min(40, column * 0.58) },
+                      on && styles.barOn,
+                      point.incomplete && styles.barOpen,
+                      point.incomplete && on && { backgroundColor: colors.plan },
+                    ]}
+                  />
+                </View>
+                <View style={[styles.barCaption, on && styles.barCaptionOn]}>
+                  <Text style={[styles.barLabel, on && { color: colors.onPlan }]}>{shortMonth(point.key)}</Text>
+                  {multipleYears ? (
+                    <Text style={[styles.barYear, on && { color: colors.onPlan }]}>{point.key.slice(0, 4)}</Text>
+                  ) : null}
+                  {point.incomplete ? (
+                    <Text style={[styles.barYear, on && { color: colors.onPlan }]}>{uiCopy.stats.trendOpen}</Text>
+                  ) : null}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </ScrollView>
+      {totalWidth > width + 1 && width > 0 ? <Text style={ds.meta}>{c.moreMonths}</Text> : null}
     </View>
   );
 }
@@ -105,173 +220,184 @@ export function TrendMonthly({
   series,
   selectedKey,
   onSelect,
+  children,
 }: {
   series: MonthSpendPoint[];
   selectedKey: string | null;
   onSelect: (key: string) => void;
+  children?: ReactNode;
 }) {
-  if (series.length < 2) {
+  if (!series.length) {
     return (
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>{uiCopy.stats.trend}</Text>
-        <Text style={styles.muted}>{uiCopy.stats.trendEmpty}</Text>
+      <View style={ds.card}>
+        <Text accessibilityRole="header" style={ds.title}>{uiCopy.stats.trend}</Text>
+        <Text style={ds.body}>{uiCopy.stats.trendEmpty}</Text>
       </View>
     );
   }
-  const scale = niceMoneyScale(Math.max(...series.map((point) => point.value)));
   const selected = series.find((point) => point.key === selectedKey) || series[series.length - 1];
-  const selectedIndex = series.findIndex((point) => point.key === selected.key);
-  const prev = selectedIndex > 0 ? series[selectedIndex - 1] : null;
-  const comparable = Boolean(prev && !selected.incomplete && !prev.incomplete);
-  const diff = prev ? selected.value - prev.value : null;
-  const pct = prev && prev.value && diff != null ? Math.round((diff / prev.value) * 10000) / 100 : null;
-
   return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>{uiCopy.stats.trend}</Text>
-      <Text style={styles.muted}>{uiCopy.stats.trendHint}</Text>
-      <View style={styles.chartRow}>
-        <View style={styles.axis}>
-          {[...scale.ticks].reverse().map((tick) => (
-            <Text key={tick} style={styles.axisTxt}>
-              {milesLabel(tick)}
+    <View style={ds.card}>
+      <Text accessibilityRole="header" style={ds.title}>{uiCopy.stats.trend}</Text>
+      <MonthBars
+        points={series}
+        selectedKey={selected.key}
+        onSelect={onSelect}
+        accessibilityLabel={(point) =>
+          `Ver gasto de ${series.find((item) => item.key === point.key)?.label || shortMonth(point.key)}${point.incomplete ? ' en curso' : ''}, ${formatCop(point.value)}`
+        }
+      />
+      <View style={ds.divider} accessibilityLiveRegion="polite">
+        <View style={ds.between}>
+          <View style={ds.flex}>
+            <Text style={ds.name}>{formatMonth(selected.key).replace(/^./, (letter) => letter.toUpperCase())}</Text>
+            <Text style={ds.meta}>
+              {uiCopy.stats.trendPurchases(selected.purchases)}
+              {selected.incomplete ? ` · ${uiCopy.stats.trendOpen}` : ''}
             </Text>
-          ))}
+          </View>
+          <Text style={[ds.amount, { fontSize: 20, lineHeight: 26 }]}>{formatCop(selected.value)}</Text>
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bars}>
-          {series.map((point) => {
-            const height = Math.max(8, Math.round((point.value / scale.top) * 132));
-            const on = point.key === selected.key;
-            return (
-              <Pressable
-                key={point.key}
-                onPress={() => onSelect(point.key)}
-                accessibilityRole="button"
-                accessibilityLabel={`Ver gasto de ${point.label}${point.incomplete ? ' en curso' : ''}, ${formatCop(point.value)}`}
-                style={styles.barCol}
-              >
-                <View style={styles.barTrack}>
-                  <View
-                    style={[
-                      styles.bar,
-                      { height },
-                      point.incomplete && styles.barOpen,
-                      on && styles.barOn,
-                    ]}
-                  />
-                </View>
-                <Text style={styles.barLabel}>{point.label}</Text>
-                {point.incomplete ? <Text style={styles.openTag}>{uiCopy.stats.trendOpen}</Text> : null}
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </View>
-      <View style={styles.detail}>
-        <Text style={styles.catName}>
-          {selected.label}
-          {selected.incomplete ? ` · ${uiCopy.stats.trendOpen}` : ''}
-        </Text>
-        <Text style={styles.amount}>{formatCop(selected.value)}</Text>
-        <Text style={styles.muted}>{uiCopy.stats.trendPurchases(selected.purchases)}</Text>
-        {comparable && diff != null && pct != null ? (
-          <Text style={styles.muted}>
-            {uiCopy.stats.trendVsPrevious} {diff >= 0 ? '+' : '−'}
-            {formatCop(Math.abs(diff))} · {String(pct).replace('.', ',')}%
-          </Text>
-        ) : selected.incomplete ? (
-          <Text style={styles.muted}>{uiCopy.stats.trendNotComparable}</Text>
-        ) : null}
+        {children}
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: space.md,
-    gap: 10,
-    shadowColor: colors.shadow,
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.08,
-    shadowRadius: 24,
-    elevation: 4,
-  },
-  cardTitle: { fontFamily: 'Inter_700Bold', fontSize: 16, color: colors.text },
-  muted: { ...type.label },
-  stack: { flexDirection: 'row', height: 28, borderRadius: radius.pill, overflow: 'hidden', gap: 2 },
-  catRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    minHeight: 52,
-    paddingVertical: 6,
-    paddingHorizontal: 6,
-    borderRadius: radius.sm,
-  },
-  catRowOn: { backgroundColor: colors.primarySoft },
-  swatch: { width: 10, height: 10, borderRadius: 3 },
-  catCopy: { flex: 1, minWidth: 0, gap: 4, alignSelf: 'stretch' },
-  catName: { fontFamily: 'Inter_600SemiBold', fontSize: 14, color: colors.text },
-  track: { height: 8, width: '100%', borderRadius: radius.pill, backgroundColor: colors.primaryLine, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: radius.pill },
-  catNums: { alignItems: 'flex-end' },
-  amount: { color: colors.primary, fontFamily: 'Inter_700Bold', fontSize: 14 },
-  chartRow: { flexDirection: 'row', gap: 6, alignItems: 'stretch' },
-  axis: { width: 54, justifyContent: 'space-between', paddingBottom: 36 },
-  axisTxt: { color: colors.muted, fontSize: 10, fontFamily: 'Inter_400Regular' },
-  bars: { alignItems: 'flex-end', gap: 4, paddingRight: 4, minHeight: 168 },
-  barCol: { width: 46, alignItems: 'center', gap: 4 },
-  barTrack: { height: 132, justifyContent: 'flex-end' },
-  bar: { width: 28, borderRadius: 8, backgroundColor: colors.primary },
-  barOpen: { backgroundColor: colors.brandSecondary },
-  barOn: { borderWidth: 2, borderColor: colors.primaryDark },
-  barLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 11, color: colors.text },
-  openTag: { fontFamily: 'Inter_600SemiBold', fontSize: 10, color: colors.muted, textAlign: 'center' },
-  detail: { gap: 2, paddingTop: 4 },
-  priceChart: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, minHeight: 132, paddingTop: 8 },
-  priceCol: { flex: 1, minWidth: 36, alignItems: 'center', gap: 4 },
-  priceTrack: { height: 96, width: '100%', justifyContent: 'flex-end', alignItems: 'center' },
-  priceBar: { width: 18, borderRadius: 6, backgroundColor: colors.primary },
-  priceBarOn: { backgroundColor: colors.primaryDark, borderWidth: 2, borderColor: colors.primaryDark },
-});
-
 export function PriceHistoryChart({
   history,
   selected,
   onSelect,
+  unit,
 }: {
   history: Array<{ unitPrice: number; date?: string }>;
   selected: number | null;
   onSelect: (index: number) => void;
+  unit?: string;
 }) {
-  const max = Math.max(...history.map((point) => point.unitPrice), 1);
+  const [width, setWidth] = useState(0);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const column = width > 0 ? Math.max(68, width / Math.max(1, history.length)) : 68;
+  const totalWidth = column * history.length;
+  const values = history.map((point) => point.unitPrice);
+  const min = values.length ? Math.min(...values) : 0;
+  const max = values.length ? Math.max(...values) : 0;
+  const padding = max === min ? Math.max(max * 0.1, 1) : (max - min) * 0.25;
+  const low = Math.max(0, min - padding);
+  const high = max + padding;
+  const height = 144;
+  const active = selected ?? history.length - 1;
+  const x = (index: number) => column * index + column / 2;
+  const y = (value: number) => height - 12 - ((value - low) / (high - low || 1)) * (height - 28);
+  const fits = totalWidth <= width + 1;
+
+  const drag = useRef({ column, count: history.length, onSelect, fits });
+  drag.current = { column, count: history.length, onSelect, fits };
+  const responder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_, gesture) =>
+        drag.current.fits && Math.abs(gesture.dx) > 8 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5,
+      onPanResponderMove: (event) => {
+        const { column: w, count, onSelect: select } = drag.current;
+        const index = Math.max(0, Math.min(count - 1, Math.floor(event.nativeEvent.locationX / w)));
+        select(index);
+      },
+    }),
+  ).current;
+
+  useEffect(() => {
+    if (width > 0 && !fits) scroll.current?.scrollToEnd({ animated: false });
+  }, [width, fits, history.length]);
+
+  if (!history.length) return null;
+  const line = history.map((point, index) => `${x(index)},${y(point.unitPrice)}`).join(' ');
+  const multipleYears = new Set(history.map((point) => monthKeyBogota(point.date)?.slice(0, 4))).size > 1;
+
   return (
-    <View>
-      <Text style={styles.muted}>{uiCopy.stats.priceChart}</Text>
-      <View style={styles.priceChart}>
-        {history.map((point, index) => {
-          const height = Math.max(8, Math.round((point.unitPrice / max) * 96));
-          const on = selected === index;
-          return (
-            <Pressable
-              key={`${point.date || 'p'}-${index}`}
-              onPress={() => onSelect(index)}
-              accessibilityRole="button"
-              accessibilityLabel={`${uiCopy.stats.exactPrice} ${formatCop(point.unitPrice)}`}
-              style={styles.priceCol}
-            >
-              <View style={styles.priceTrack}>
-                <View style={[styles.priceBar, { height }, on && styles.priceBarOn]} />
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
+    <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={{ width: '100%', gap: space.xs }}>
+      {unit ? <Text style={ds.meta}>{c.priceAxis(formatUnit(unit))}</Text> : null}
+      <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={!fits} scrollEnabled={!fits}>
+        <View style={{ width: totalWidth }} {...responder.panHandlers}>
+          <View pointerEvents="none" style={{ height }}>
+            <Svg width={totalWidth} height={height}>
+              {[12, height / 2, height - 12].map((lineY) => (
+                <Line key={lineY} x1={0} x2={totalWidth} y1={lineY} y2={lineY} stroke={colors.border} strokeWidth={1} />
+              ))}
+              {history.length > 1 ? (
+                <>
+                  <Polygon
+                    points={`${x(0)},${height - 12} ${line} ${x(history.length - 1)},${height - 12}`}
+                    fill={colors.planSoft}
+                  />
+                  <Polyline points={line} fill="none" stroke={colors.plan} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
+                </>
+              ) : null}
+              {history[active] ? (
+                <Line
+                  x1={x(active)}
+                  x2={x(active)}
+                  y1={y(history[active].unitPrice)}
+                  y2={height - 12}
+                  stroke={colors.plan}
+                  strokeWidth={1}
+                  strokeDasharray="3 3"
+                />
+              ) : null}
+              {history.map((point, index) => (
+                <Circle
+                  key={index}
+                  cx={x(index)}
+                  cy={y(point.unitPrice)}
+                  r={index === active ? 7 : 4.5}
+                  fill={index === active ? colors.compare : colors.surface}
+                  stroke={colors.plan}
+                  strokeWidth={2.5}
+                />
+              ))}
+            </Svg>
+          </View>
+          <View style={{ flexDirection: 'row', position: 'absolute', top: 0, left: 0, height }}>
+            {history.map((point, index) => (
+              <Pressable
+                key={`chart-${index}`}
+                onPress={() => onSelect(index)}
+                accessible={false}
+                importantForAccessibility="no-hide-descendants"
+                accessibilityElementsHidden
+                aria-hidden
+                focusable={false}
+                tabIndex={-1}
+                style={{ width: column, height }}
+              />
+            ))}
+          </View>
+          <View style={{ flexDirection: 'row' }}>
+            {history.map((point, index) => {
+              const on = index === active;
+              const date = point.date ? formatDate(point.date, { day: 'numeric', month: 'short' }).replace('.', '') : '—';
+              return (
+                <Pressable
+                  key={`label-${index}`}
+                  onPress={() => onSelect(index)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${uiCopy.stats.exactPrice} ${formatCop(point.unitPrice)}${unit ? ` por ${formatUnit(unit)}` : ''}${point.date ? `, ${formatDate(point.date)}` : ''}`}
+                  accessibilityState={{ selected: on }}
+                  aria-selected={on}
+                  style={[styles.priceLabel, { width: column }, on && styles.barCaptionOn]}
+                >
+                  <Text style={[styles.barLabel, on && { color: colors.onPlan }]}>{date}</Text>
+                  {multipleYears && point.date ? (
+                    <Text style={[styles.barYear, on && { color: colors.onPlan }]}>{monthKeyBogota(point.date)?.slice(0, 4)}</Text>
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      </ScrollView>
+      <Text style={ds.meta}>
+        {c.priceRange(formatCop(min), formatCop(max))}
+      </Text>
     </View>
   );
 }
@@ -298,15 +424,15 @@ export function InflationChart({
 }) {
   const [width, setWidth] = useState(0);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const columnWidth = Math.max(108, width / Math.max(points.length, 1));
+  const columnWidth = Math.max(96, width / Math.max(points.length, 1));
   const totalWidth = columnWidth * points.length;
   const values = points.flatMap((point) => (point.value == null ? [] : [point.value]));
   const max = Math.max(...values, 0);
   const min = Math.min(...values, 0);
   const span = max - min || 1;
-  const height = 112;
+  const height = 120;
   const x = (index: number) => columnWidth * index + columnWidth / 2;
-  const y = (value: number) => height - 10 - ((value - min) / span) * (height - 24);
+  const y = (value: number) => height - 12 - ((value - min) / span) * (height - 28);
   const firstKey = points[0]?.key;
 
   useEffect(() => {
@@ -315,11 +441,11 @@ export function InflationChart({
 
   return (
     <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={{ width: '100%' }}>
-      <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator contentContainerStyle={{ minWidth: '100%' }}>
+      <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={totalWidth > width + 1} contentContainerStyle={{ minWidth: '100%' }}>
         <View style={{ width: totalWidth }}>
           <View style={{ height }}>
             <Svg width={totalWidth} height={height} pointerEvents="none">
-              <Line x1={0} x2={totalWidth} y1={y(0)} y2={y(0)} stroke={colors.muted} strokeWidth={1} strokeDasharray="3 3" />
+              <Line x1={0} x2={totalWidth} y1={y(0)} y2={y(0)} stroke={colors.borderStrong} strokeWidth={1} strokeDasharray="3 3" />
               {points.slice(1).map((point, i) => {
                 const previous = points[i];
                 if (point.value == null || previous.value == null) return null;
@@ -330,8 +456,8 @@ export function InflationChart({
                     y1={y(previous.value)}
                     x2={x(i + 1)}
                     y2={y(point.value)}
-                    stroke={colors.primary}
-                    strokeWidth={2.5}
+                    stroke={colors.plan}
+                    strokeWidth={3}
                     strokeDasharray={point.ongoing ? '5 4' : undefined}
                   />
                 );
@@ -342,9 +468,9 @@ export function InflationChart({
                     key={`point-${point.key}`}
                     cx={x(i)}
                     cy={y(point.value)}
-                    r={point.key === selectedKey ? 6 : 4}
-                    fill={point.ongoing ? colors.surface : colors.primary}
-                    stroke={colors.primaryDark}
+                    r={point.key === selectedKey ? 7 : 4.5}
+                    fill={point.key === selectedKey ? colors.compare : point.ongoing ? colors.surface : colors.plan}
+                    stroke={colors.plan}
                     strokeWidth={2}
                   />
                 ),
@@ -356,10 +482,10 @@ export function InflationChart({
               <Pressable
                 key={point.key}
                 onPress={() => onSelect(point.key)}
-                onFocus={() => onSelect(point.key)}
                 accessible={false}
                 importantForAccessibility="no-hide-descendants"
                 accessibilityElementsHidden
+                aria-hidden
                 focusable={false}
                 tabIndex={-1}
                 style={{ width: columnWidth, height }}
@@ -379,16 +505,15 @@ export function InflationChart({
                   accessibilityState={{ selected: on }}
                   aria-selected={on}
                   style={({ pressed }) => [
-                    inflationStyles.point,
+                    styles.inflationPoint,
                     { width: columnWidth },
-                    on && inflationStyles.selected,
-                    pressed && { opacity: 0.75 },
+                    on && styles.inflationSelected,
+                    pressed && ds.pressed,
                   ]}
                 >
-                  <Text style={inflationStyles.value}>{point.valueLabel}</Text>
-                  <Text style={inflationStyles.label}>{point.month} {point.year}</Text>
-                  {point.ongoing ? <Text style={inflationStyles.label}>{uiCopy.inflation.ongoing}</Text> : null}
-                  <Text style={inflationStyles.label}>{point.caption}</Text>
+                  <Text style={styles.inflationValue}>{point.valueLabel}</Text>
+                  <Text style={styles.centerMeta}>{point.month} {point.year}</Text>
+                  {point.ongoing ? <Text style={styles.centerMeta}>{uiCopy.inflation.ongoing}</Text> : null}
                 </Pressable>
               );
             })}
@@ -399,18 +524,44 @@ export function InflationChart({
   );
 }
 
-const inflationStyles = StyleSheet.create({
-  point: {
+const styles = StyleSheet.create({
+  stack: { flexDirection: 'row', height: 16, borderRadius: radius.pill, overflow: 'hidden', gap: 2 },
+  catRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    minHeight: 64,
+    paddingVertical: space.sm,
+    borderRadius: radius.sm,
+  },
+  grid: { position: 'absolute', top: 0, left: 0, right: 0, height: 136, justifyContent: 'space-between' },
+  barCol: { alignItems: 'center', gap: space.xs, minHeight: 44 },
+  barTrack: { height: 136, width: '100%', justifyContent: 'flex-end', alignItems: 'center' },
+  bar: {
+    backgroundColor: colors.info,
+    borderTopLeftRadius: 10,
+    borderTopRightRadius: 10,
+    borderBottomLeftRadius: 3,
+    borderBottomRightRadius: 3,
+  },
+  barOn: { backgroundColor: colors.plan },
+  barOpen: { backgroundColor: colors.planSoft, borderWidth: 2, borderStyle: 'dashed', borderColor: colors.plan },
+  barCaption: { minHeight: 44, width: '100%', alignItems: 'center', justifyContent: 'center', paddingVertical: space.xs, borderRadius: radius.sm },
+  barCaptionOn: { backgroundColor: colors.plan },
+  barLabel: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, color: colors.text, textAlign: 'center' },
+  barYear: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 15, color: colors.secondary, textAlign: 'center' },
+  priceLabel: { minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingVertical: space.xs, paddingHorizontal: 2, borderRadius: radius.sm },
+  inflationPoint: {
     minHeight: 44,
     alignItems: 'center',
-    paddingVertical: space.xs,
-    paddingHorizontal: 4,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.xs,
     gap: 2,
     borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: 'transparent',
+    borderColor: colors.transparent,
   },
-  selected: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-  value: { ...type.label, color: colors.primaryDark, textAlign: 'center' },
-  label: { ...type.body, fontSize: 12, lineHeight: 16, textAlign: 'center' },
+  inflationSelected: { backgroundColor: colors.planSoft, borderColor: colors.plan },
+  inflationValue: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, color: colors.text, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  centerMeta: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 17, color: colors.secondary, textAlign: 'center' },
 });

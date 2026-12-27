@@ -23,9 +23,12 @@ import { pickComparisonPhoto } from '../../../services/pickPhoto';
 import { subscribe } from '../../../services/store';
 import { formatCompareNumber, formatCompareQty, formatCopDecimal, formatUnit, uid } from '../../../shared/format';
 import { Choice, FeaturePage, Field, Loading, Notice, planningStyles as ps, useStoreTick } from '../../../shared/planningUi';
-import { colors, radius, shadow, space } from '../../../shared/theme';
+import { colors, fonts, radius, shadow, softCard, space, typography } from '../../../shared/theme';
 import { Button, SoftCard } from '../../../shared/ui';
 import { uiCopy } from '../../../shared/uiCopy';
+import { Illustration } from '../../../shared/assets';
+import { Icon } from '../../../shared/icons';
+import { useReducedMotion } from '../../../shared/modalMotion';
 
 const c = uiCopy.compare;
 type Step = 'start' | 'edit' | 'list' | 'compare';
@@ -63,6 +66,7 @@ function letter(index: number) {
 export function CompareProducts({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { width } = useWindowDimensions();
   const desktop = width >= 768;
+  const reduced = useReducedMotion();
   useStoreTick(subscribe);
 
   const [step, setStep] = useState<Step>('start');
@@ -75,6 +79,7 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [more, setMore] = useState(false);
+  const [formulaOpen, setFormulaOpen] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [saving, setSaving] = useState(false);
   const [conversionEdit, setConversionEdit] = useState<{
@@ -676,8 +681,13 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
     >
       {step === 'start' ? (
         <>
-          {title(entries.length ? c.addAnother : c.startTitle)}
-          <Text style={ps.body}>{c.intro}</Text>
+          <View style={s.intro}>
+            <View style={[ps.row, { flexWrap: 'nowrap' }]}>
+              <View style={s.flex}>{title(entries.length ? c.addAnother : c.startTitle)}</View>
+              <Illustration name="comparar-productos" size={width < 340 ? 64 : 80} />
+            </View>
+            <Text style={[ps.body, { color: colors.onCompare }]}>{c.intro}</Text>
+          </View>
           {status}
           <View style={[s.grid, desktop && s.gridDesktop]}>
             {[
@@ -699,14 +709,17 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
                   s.option,
                   desktop && s.optionDesktop,
                   locked && { opacity: 0.45 },
-                  pressed && !locked && { transform: [{ scale: 0.97 }] },
+                  pressed && !locked && (reduced ? { opacity: 0.8 } : { transform: [{ scale: 0.97 }] }),
                 ]}
               >
-                <Text style={s.icon} accessible={false}>{option.icon}</Text>
+                <View style={s.iconBox}>
+                  <Text style={s.icon} accessible={false}>{option.icon}</Text>
+                </View>
                 <View style={s.flex}>
                   <Text style={ps.heading}>{option.label}</Text>
                   <Text style={ps.muted}>{option.hint}</Text>
                 </View>
+                {!desktop ? <Icon name="chevron-right" size={20} /> : null}
               </Pressable>
             ))}
           </View>
@@ -728,7 +741,7 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
                 />
               ) : null}
               <Text style={[ps.body, s.flex]}>
-                {editor.fromPhoto ? c.reviewPhoto : c.editTitle(editor.label)}
+                {editor.fromPhoto ? c.reviewPhoto : c.manualHelp}
               </Text>
             </View>
             {status}
@@ -769,7 +782,7 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
               ) : null}
 
               <View style={ps.divider}>
-                <Text style={ps.body}>{c.basisHelp}</Text>
+                <Text style={ps.heading}>{c.presentationTitle}</Text>
               </View>
               <View style={width >= 375 ? s.pair : ps.stack}>
                 <View style={width >= 375 ? s.flex : undefined}>
@@ -835,6 +848,7 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
                 ))}
               </View>
               {fieldError('contentBasis') ? <Text style={ps.error}>{fieldError('contentBasis')}</Text> : null}
+              <Text style={ps.muted}>{c.basisHelp}</Text>
 
               {editorValidation?.product ? (
                 <View style={s.preview}>
@@ -903,35 +917,33 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
         <>
           {title(c.list)}
           {status}
-          <SoftCard style={s.list}>
-            {entries.map((entry, i) => {
-              const p = products.find((x) => x.id === entry.id);
-              if (!p) return null;
-              return (
-                <View key={entry.id} style={[s.listItem, i > 0 && ps.divider]}>
-                  <View style={ps.row}>
-                    {entry.photo ? (
-                      <Image source={{ uri: entry.photo }} style={s.thumb} resizeMode="contain" accessibilityLabel={c.photoAlt(entry.label)} />
-                    ) : null}
-                    <View style={s.flex}>
-                      <Text style={[ps.heading, s.break]}>{c.product(entry.label, p.name)}</Text>
-                      {p.brand ? <Text style={[ps.muted, s.break]}>{p.brand}</Text> : null}
-                    </View>
-                  </View>
-                  <Text style={ps.body}>
-                    {c.presentation(p.packCount, formatCompareQty(p.content, p.unit), p.contentBasis)}
-                    {' · '}{formatCopDecimal(p.price)}
-                  </Text>
-                  <Text style={ps.amount}>{c.per(formatCopDecimal(p.unitPrice), unitName(p.normalizedUnit))}</Text>
-                  {entry.added ? <Text style={ps.label}>{c.added}</Text> : null}
-                  <View style={ps.row}>
-                    <Button wrap variant="ghost" label={c.edit} accessibilityLabel={c.editLabel(entry.label)} onPress={() => edit(entry)} />
-                    <Button wrap variant="ghost" label={c.remove} accessibilityLabel={c.removeLabel(entry.label)} onPress={() => remove(entry.id)} />
+          {entries.map((entry) => {
+            const p = products.find((x) => x.id === entry.id);
+            if (!p) return null;
+            return (
+              <SoftCard key={entry.id} style={s.listItem}>
+                <View style={[ps.row, { flexWrap: 'nowrap' }]}>
+                  {entry.photo ? (
+                    <Image source={{ uri: entry.photo }} style={s.thumb} resizeMode="contain" accessibilityLabel={c.photoAlt(entry.label)} />
+                  ) : null}
+                  <View style={s.flex}>
+                    <Text style={[ps.heading, s.break]}>{c.product(entry.label, p.name)}</Text>
+                    {p.brand ? <Text style={[ps.muted, s.break]}>{p.brand}</Text> : null}
+                    <Text style={ps.muted}>
+                      {c.presentation(p.packCount, formatCompareQty(p.content, p.unit), p.contentBasis)}
+                      {' · '}{formatCopDecimal(p.price)}
+                    </Text>
                   </View>
                 </View>
-              );
-            })}
-          </SoftCard>
+                <Text style={s.unitPrice}>{c.per(formatCopDecimal(p.unitPrice), unitName(p.normalizedUnit))}</Text>
+                {entry.added ? <Text style={ps.label}>✓ {c.added}</Text> : null}
+                <View style={[ps.divider, ps.row]}>
+                  <Button wrap variant="ghost" label={entry.fromPhoto ? c.correctPhoto : c.edit} accessibilityLabel={c.editLabel(entry.label)} onPress={() => edit(entry)} />
+                  <Button wrap variant="ghost" label={c.remove} accessibilityLabel={c.removeLabel(entry.label)} onPress={() => remove(entry.id)} />
+                </View>
+              </SoftCard>
+            );
+          })}
           {entries.length < 2 ? <Text style={ps.body}>{c.empty}</Text> : null}
         </>
       ) : null}
@@ -943,98 +955,134 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
           {result.status === 'incompatible' ? (
             <Notice tone="warn" text={`${c.incompatible}. ${c.incompatibleHelp}`} />
           ) : null}
-          {result.status === 'ok' ? (
-            <View style={s.summary}>
-              <View style={[s.summaryTile, desktop && s.flex]}>
-                <Text style={ps.label}>{c.lowestUnit(unitName(result.unit))}</Text>
-                <Text style={ps.amount}>
-                  {formatCopDecimal(result.rows.find((r) => r.id === result.bestIds[0])!.comparedPrice)}
-                  {' / '}{result.unit}
-                </Text>
-                <Text style={[ps.body, s.break]}>
-                  {result.bestIds.map((id) => c.product(labelOf(id), entryById(id).draft.name)).join(', ')}
-                  {result.bestIds.length > 1 ? ` · ${c.tie}` : ''}
-                </Text>
-              </View>
-              <View style={[s.summaryTile, desktop && s.flex]}>
-                <Text style={ps.label}>{c.lowestTotal}</Text>
-                <Text style={ps.amount}>
-                  {formatCopDecimal(result.rows.find((r) => r.id === result.lowestTotalIds[0])!.price)}
-                </Text>
-                <Text style={[ps.body, s.break]}>
-                  {result.lowestTotalIds.map((id) => c.product(labelOf(id), entryById(id).draft.name)).join(', ')}
-                  {result.lowestTotalIds.length > 1 ? ` · ${c.tie}` : ''}
-                </Text>
-              </View>
-            </View>
-          ) : null}
+          {result.status === 'ok' ? (() => {
+            const best = result.rows.find((r) => r.id === result.bestIds[0])!;
+            const alternatives = result.differences
+              .filter((diff) => diff.savingsPct > 1e-9)
+              .sort((a, b) => a.savingsPct - b.savingsPct);
+            const nearest = alternatives[0];
+            const nearestRow = nearest ? result.rows.find((r) => r.id === nearest.otherId) : undefined;
+            return (
+              <>
+                <SoftCard tone="compare" style={[s.card, s.winner]}>
+                  <View style={[ps.row, { flexWrap: 'nowrap' }]}>
+                    <View style={[s.flex, { gap: space.xs }]}>
+                      <Text style={[ps.label, { color: colors.onCompare }]}>{c.lowestUnit(unitName(result.unit))}</Text>
+                      <Text style={[typography.heroAmount, { color: colors.onCompare }, width < 340 && { fontSize: 28, lineHeight: 34 }]}>
+                        {formatCopDecimal(best.comparedPrice)}
+                        {' / '}{result.unit}
+                      </Text>
+                      <Text style={[ps.heading, s.break, { color: colors.onCompare }]}>
+                        {result.bestIds.map((id) => c.product(labelOf(id), entryById(id).draft.name)).join(', ')}
+                        {result.bestIds.length > 1 ? ` · ${c.tie}` : ''}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={[ps.body, { color: colors.onCompare }]}>
+                    {nearest && nearestRow
+                      ? c.savings(
+                          formatCopDecimal(nearestRow.comparedPrice - best.comparedPrice),
+                          unitName(result.unit),
+                          formatCompareNumber(nearest.savingsPct, 2),
+                          c.product(labelOf(nearest.otherId), entryById(nearest.otherId).draft.name),
+                        )
+                      : c.allSame(unitName(result.unit))}
+                  </Text>
+                </SoftCard>
+                <SoftCard style={[s.card, s.lowestTotal]}>
+                  <View style={s.flex}>
+                    <Text style={ps.label}>{c.lowestTotal}</Text>
+                    <Text style={ps.amount}>
+                      {formatCopDecimal(result.rows.find((r) => r.id === result.lowestTotalIds[0])!.price)}
+                    </Text>
+                    <Text style={[ps.muted, s.break]}>
+                      {result.lowestTotalIds.map((id) => c.product(labelOf(id), entryById(id).draft.name)).join(', ')}
+                      {result.lowestTotalIds.length > 1 ? ` · ${c.tie}` : ''}
+                    </Text>
+                  </View>
+                </SoftCard>
+              </>
+            );
+          })() : null}
           {result.status === 'ok' && result.differentProducts ? <Notice text={c.differentProducts} /> : null}
 
-          <SoftCard style={[s.list, desktop && s.table]}>
-            {entries.map((entry, i) => {
+          <View style={[s.grid, desktop && s.table]}>
+            {entries.map((entry) => {
               const p = products.find((x) => x.id === entry.id);
               if (!p) return null;
               const row = result.status === 'ok' ? result.rows.find((r) => r.id === p.id) : undefined;
               const isSelected = selected.includes(p.id);
               const duplicate = comparisonCartDuplicate(p);
+              const best = result.status === 'ok' ? result.rows.find((r) => r.id === result.bestIds[0]) : undefined;
               return (
                 <View
                   key={entry.id}
                   style={[
-                    s.listItem,
-                    desktop ? s.column : i > 0 && ps.divider,
-                    isSelected && { backgroundColor: colors.primarySoft },
+                    s.productCard,
+                    desktop && s.column,
+                    isSelected && { borderColor: colors.primary, borderWidth: 2 },
                   ]}
                 >
-                  <Text style={[ps.heading, s.break]}>{c.product(entry.label, p.name)}</Text>
-                  {p.brand ? <Text style={[ps.muted, s.break]}>{p.brand}</Text> : null}
+                  <View style={[ps.row, { flexWrap: 'nowrap' }]}>
+                    {entry.photo ? (
+                      <Image source={{ uri: entry.photo }} style={s.thumb} resizeMode="contain" accessibilityLabel={c.photoAlt(entry.label)} />
+                    ) : null}
+                    <View style={s.flex}>
+                      <Text style={[ps.heading, s.break]}>{c.product(entry.label, p.name)}</Text>
+                      {p.brand ? <Text style={[ps.muted, s.break]}>{p.brand}</Text> : null}
+                    </View>
+                  </View>
                   {result.status === 'ok' && result.bestIds.includes(p.id) ? (
                     <Text style={s.badge}>✓ {c.lowestUnit(unitName(result.unit))}</Text>
                   ) : null}
-                  {result.status === 'ok' && result.lowestTotalIds.includes(p.id) ? (
+                  {result.status === 'ok' && result.lowestTotalIds.includes(p.id) && !result.bestIds.includes(p.id) ? (
                     <Text style={s.badgeNeutral}>✓ {c.lowestTotal}</Text>
                   ) : null}
-                  <View style={s.metric}>
-                    <Text style={ps.muted}>{c.totalPrice}</Text>
-                    <Text style={ps.body}>{formatCopDecimal(p.price)}</Text>
-                  </View>
-                  <View style={s.metric}>
-                    <Text style={ps.muted}>{c.totalContent}</Text>
-                    <Text style={ps.body}>
-                      {formatCompareQty(p.totalContent, p.unit)}
-                      {row && result.status === 'ok' && (p.unit !== result.unit || row.comparedQty !== p.totalContent)
-                        ? ` (${formatCompareNumber(row.comparedQty, 3)} ${result.unit})`
-                        : ''}
+                  <Text style={s.unitPrice}>
+                    {row && result.status === 'ok'
+                      ? c.per(formatCopDecimal(row.comparedPrice), unitName(result.unit))
+                      : c.per(formatCopDecimal(p.unitPrice), unitName(p.normalizedUnit))}
+                  </Text>
+                  {row && best && result.status === 'ok' && !result.bestIds.includes(p.id) ? (
+                    <Text style={ps.muted}>
+                      {c.extra(formatCopDecimal(row.comparedPrice - best.comparedPrice), unitName(result.unit))}
                     </Text>
-                  </View>
-                  <View style={s.metric}>
-                    <Text style={ps.muted}>{c.unitPrice}</Text>
-                    <Text style={ps.amount}>
-                      {row && result.status === 'ok'
-                        ? c.per(formatCopDecimal(row.comparedPrice), unitName(result.unit))
-                        : c.per(formatCopDecimal(p.unitPrice), unitName(p.normalizedUnit))}
-                    </Text>
+                  ) : null}
+                  <View style={s.metrics}>
+                    <View style={s.metric}>
+                      <Text style={ps.muted}>{c.totalPrice}</Text>
+                      <Text style={ps.amount}>{formatCopDecimal(p.price)}</Text>
+                    </View>
+                    <View style={s.metric}>
+                      <Text style={ps.muted}>{c.totalContent}</Text>
+                      <Text style={ps.amount}>
+                        {formatCompareQty(p.totalContent, p.unit)}
+                        {row && result.status === 'ok' && (p.unit !== result.unit || row.comparedQty !== p.totalContent)
+                          ? ` (${formatCompareNumber(row.comparedQty, 3)} ${result.unit})`
+                          : ''}
+                      </Text>
+                    </View>
                   </View>
                   {duplicate ? <Text style={ps.label}>{c.inCart}</Text> : null}
-                  {entry.added && !duplicate ? <Text style={ps.label}>{c.added}</Text> : null}
-                  <Choice
-                    multiple
-                    compact
-                    label={`${isSelected ? '✓ ' : ''}${isSelected ? c.selected : c.selectAction}`}
-                    accessibilityLabel={c.select(entry.label)}
-                    selected={isSelected}
-                    disabled={locked}
-                    onPress={() => toggle(p.id)}
-                  />
-                  <View style={ps.row}>
-                    <Button wrap variant="ghost" label={c.edit} accessibilityLabel={c.editLabel(entry.label)} onPress={() => edit(entry)} disabled={locked} />
+                  {entry.added && !duplicate ? <Text style={ps.label}>✓ {c.added}</Text> : null}
+                  <View style={[ps.row, ps.divider]}>
+                    <Choice
+                      multiple
+                      compact
+                      label={`${isSelected ? '✓ ' : ''}${isSelected ? c.selected : c.selectAction}`}
+                      accessibilityLabel={c.select(entry.label)}
+                      selected={isSelected}
+                      disabled={locked}
+                      onPress={() => toggle(p.id)}
+                    />
+                    <Button wrap variant="ghost" label={entry.fromPhoto ? c.correctPhoto : c.edit} accessibilityLabel={c.editLabel(entry.label)} onPress={() => edit(entry)} disabled={locked} />
                     <Button wrap variant="ghost" label={c.remove} accessibilityLabel={c.removeLabel(entry.label)} onPress={() => remove(entry.id)} disabled={locked} />
                   </View>
                   {conversionPanel(entry)}
                 </View>
               );
             })}
-          </SoftCard>
+          </View>
 
           {result.status === 'ok' ? (
             <SoftCard style={s.card}>
@@ -1062,6 +1110,20 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
                   </Text>
                 );
               })}
+              <View style={ps.divider}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={c.formulaTitle}
+                  accessibilityState={{ expanded: formulaOpen }}
+                  aria-expanded={formulaOpen}
+                  onPress={() => setFormulaOpen((value) => !value)}
+                  style={[s.toggle, ps.between]}
+                >
+                  <Text style={[ps.label, s.flex]}>{c.formulaTitle}</Text>
+                  <Icon name={formulaOpen ? 'chevron-up' : 'chevron-down'} size={20} />
+                </Pressable>
+                {formulaOpen ? <Text style={ps.muted}>{c.formula}</Text> : null}
+              </View>
             </SoftCard>
           ) : null}
 
@@ -1087,64 +1149,58 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
 const s = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   break: { flexShrink: 1 },
-  card: { padding: space.md, gap: space.sm, minWidth: 0 },
-  grid: { gap: space.sm },
+  card: { padding: space.lg, gap: space.md, minWidth: 0 },
+  intro: {
+    gap: space.sm,
+    padding: space.lg,
+    borderRadius: radius.hero,
+    backgroundColor: colors.compare,
+  },
+  grid: { gap: space.md },
   gridDesktop: { flexDirection: 'row' },
   option: {
+    ...softCard(),
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
     minHeight: 80,
-    padding: space.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    ...shadow.card,
+    padding: space.lg,
   },
   optionDesktop: { flex: 1, flexDirection: 'column', alignItems: 'flex-start', minWidth: 0 },
-  icon: { fontSize: 26 },
-  photo: { width: 88, height: 88, borderRadius: radius.md, backgroundColor: colors.bg },
-  thumb: { width: 48, height: 48, borderRadius: radius.sm, backgroundColor: colors.bg },
+  iconBox: { width: 44, height: 44, borderRadius: radius.sm, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
+  icon: { fontSize: 24 },
+  photo: { width: 112, height: 112, borderRadius: radius.md, backgroundColor: colors.bg },
+  thumb: { width: 56, height: 56, borderRadius: radius.sm, backgroundColor: colors.bg },
   pair: { flexDirection: 'row', gap: space.sm },
-  preview: { backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: space.sm, gap: 2 },
+  preview: { backgroundColor: colors.compare, borderRadius: radius.md, padding: space.md, gap: 2 },
   toggle: { minHeight: 44, justifyContent: 'center' },
-  list: { overflow: 'hidden' },
-  listItem: { padding: space.md, gap: space.xs, minWidth: 0 },
+  listItem: { padding: space.lg, gap: space.sm, minWidth: 0 },
+  productCard: { ...softCard(), padding: space.lg, gap: space.sm, minWidth: 0 },
   table: { flexDirection: 'row', flexWrap: 'wrap' },
-  column: { flexGrow: 1, flexBasis: 180, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: colors.border },
-  metric: { gap: 2, paddingVertical: 2 },
-  summary: { gap: space.sm, flexDirection: 'row', flexWrap: 'wrap' },
-  summaryTile: {
-    flexGrow: 1,
-    flexBasis: 120,
-    minWidth: 0,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: space.sm,
-    gap: 4,
-    ...shadow.card,
-  },
+  column: { flexGrow: 1, flexBasis: 220 },
+  metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  metric: { flexGrow: 1, flexBasis: 100, minWidth: 0, gap: 2, paddingVertical: 2 },
+  unitPrice: { ...typography.amount, color: colors.text },
+  winner: { borderColor: colors.compare, borderRadius: radius.hero },
+  lowestTotal: { paddingVertical: space.md },
   badge: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.primarySoft,
-    color: colors.primaryDark,
-    borderRadius: radius.sm,
-    paddingHorizontal: space.xs,
+    backgroundColor: colors.compare,
+    color: colors.onCompare,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.sm,
     paddingVertical: 4,
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: fonts.semibold,
     fontSize: 12,
   },
   badgeNeutral: {
     alignSelf: 'flex-start',
     backgroundColor: colors.bg,
     color: colors.text,
-    borderRadius: radius.sm,
-    paddingHorizontal: space.xs,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.sm,
     paddingVertical: 4,
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: fonts.semibold,
     fontSize: 12,
   },
   footerRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },

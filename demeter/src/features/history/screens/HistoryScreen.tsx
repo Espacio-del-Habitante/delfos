@@ -2,22 +2,21 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
-  TextInput,
   Pressable,
   StyleSheet,
   FlatList,
-  ScrollView,
-  ActivityIndicator,
   Platform,
   Alert,
   Share,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { colors, radius, space, card, type, field } from '../../../shared/theme';
-import { formatCop, formatQty } from '../../../shared/format';
-import { categoryMeta } from '../../../domain/categories';
-import { categoryBreakdown, tripLineTotal, tripReconcile } from '../../../domain/stats';
+import { colors, fonts, layout, radius, softCard, space, typography } from '../../../shared/theme';
+import { formatCop, formatDate, formatMonth, formatQty, formatUnit } from '../../../shared/format';
+import { categoryMeta, mergeCategories } from '../../../domain/categories';
+import { tripLineTotal, tripReconcile } from '../../../domain/stats';
+import { monthKeyBogota } from '../../../domain/dates';
 import {
   initStore,
   subscribe,
@@ -29,24 +28,33 @@ import {
   type Trip,
 } from '../../../services/store';
 import { pendingSyncTrips, syncAllPendingToDelfos } from '../../../services/syncDelfos';
+import { pickBackupFileWeb, restoreBackupFromText, shareOrDownloadBackup } from '../../../services/backup';
 import { navPillTop } from '../../../shared/BottomNav';
 import { friendlyError } from '../../../shared/appError';
 import { featureEnabled } from '../../../shared/featureFlags';
 import { textMatches, tripMatchesSearch } from '../../../shared/searchText';
 import { tripShareMessage } from '../../../domain/shareDetail';
 import { uiCopy } from '../../../shared/uiCopy';
+import { historyCopy as c } from '../../../shared/copy/history';
 import { HistoryExpiry } from '../../mercado/components/ExpiryItemEditor';
+import { Button, EmptyState, IconButton, Input, Money } from '../../../shared/ui';
+import { BottomSheet, InfoModal } from '../../../shared/InfoModal';
+import { Field, Loading } from '../../../shared/planningUi';
+import { Icon } from '../../../shared/icons';
+import { showAlert } from '../../../shared/alerts';
 
 type Props = { onNewTrip?: () => void };
 
 export function HistoryScreen({ onNewTrip }: Props) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const [ready, setReady] = useState(false);
   const [tick, setTick] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [syncMsg, setSyncMsg] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [backupOpen, setBackupOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -58,8 +66,9 @@ export function HistoryScreen({ onNewTrip }: Props) {
 
   const trips = useMemo(() => {
     void tick;
-    const all = listClosedTrips();
-    return all.filter((t) => tripMatchesSearch(t, query));
+    return listClosedTrips()
+      .filter((t) => tripMatchesSearch(t, query))
+      .sort((a, b) => new Date(b.closedAt || b.createdAt).getTime() - new Date(a.closedAt || a.createdAt).getTime());
   }, [tick, ready, query]);
 
   const pendingCount = useMemo(() => {
@@ -80,30 +89,37 @@ export function HistoryScreen({ onNewTrip }: Props) {
   async function onSyncPending() {
     const settings = getState().settings;
     if (!settings.delfosApiBase?.trim()) {
-      setSyncMsg('Pon la URL de Delfos en Ajustes y listo');
+      setSyncMsg(c.syncMissing);
       return;
     }
     setSyncing(true);
     setSyncMsg(null);
     try {
       const res = await syncAllPendingToDelfos(settings);
-      if (res.total === 0) setSyncMsg('Nada pendiente · estás al día');
-      else if (res.fail === 0)
-        setSyncMsg(`¡Listo! ${res.ok} mercado${res.ok === 1 ? '' : 's'} en Delfos`);
-      else setSyncMsg(`${res.ok} bien · ${res.fail} se trabaron`);
+      if (res.total === 0) setSyncMsg(c.syncNone);
+      else if (res.fail === 0) setSyncMsg(c.syncOk(res.ok));
+      else setSyncMsg(c.syncPartial(res.ok, res.fail));
     } catch (e: unknown) {
-      setSyncMsg(friendlyError(e, 'No pudimos hablar con Delfos ahora'));
+      setSyncMsg(friendlyError(e, c.syncError));
     } finally {
       setSyncing(false);
     }
   }
 
+  const rootStyle = [
+    styles.root,
+    {
+      paddingTop: insets.top + 8,
+      paddingBottom: navPillTop(insets.bottom),
+      paddingHorizontal: width < layout.smallScreen ? layout.smallPageInset : layout.pageInset,
+    },
+  ];
+
   if (openTrip) {
     return (
       <TripDetail
         trip={openTrip}
-        paddingTop={insets.top + 8}
-        paddingBottom={navPillTop(insets.bottom)}
+        rootStyle={rootStyle}
         onBack={() => setOpenId(null)}
         initialQuery={query}
       />
@@ -111,88 +127,136 @@ export function HistoryScreen({ onNewTrip }: Props) {
   }
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: navPillTop(insets.bottom) }]}>
+    <View style={rootStyle}>
       <StatusBar style="dark" />
       <View style={styles.header}>
-        <Text style={styles.title}>Historial</Text>
-        <Text style={styles.sub}>Tus compras finalizadas quedan guardadas en este teléfono.</Text>
-        <TextInput
-          style={styles.search}
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Buscar mercado o producto…"
-          placeholderTextColor={colors.muted}
-          autoCapitalize="none"
-          autoCorrect={false}
-          clearButtonMode="while-editing"
-          accessibilityLabel="Buscar en historial"
-        />
+        <View style={styles.between}>
+          <Text accessibilityRole="header" style={[typography.title, styles.flex]}>{c.title}</Text>
+          <Button
+            label={c.backup}
+            accessibilityLabel={c.backupTitle}
+            variant="ghost"
+            onPress={() => setBackupOpen(true)}
+            style={{ paddingHorizontal: space.sm }}
+          />
+        </View>
+        <Search value={query} onChange={setQuery} label={c.search} placeholder={c.searchPlaceholder} />
       </View>
 
       {!ready ? (
-        <Text style={styles.muted}>Cargando…</Text>
+        <Loading text={c.loading} />
       ) : (
         <FlatList
           data={trips}
           keyExtractor={(t) => t.id}
-          contentContainerStyle={{ paddingBottom: 16, gap: 12 }}
+          contentContainerStyle={styles.list}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
           ListHeaderComponent={
-            <View style={{ gap: 10, marginBottom: 4 }}>
-              <Pressable
-                onPress={reopen}
-                style={({ pressed }) => [styles.cta, pressed && { opacity: 0.9 }]}
-              >
-                <Text style={styles.ctaTxt}>Abrir mercado nuevo</Text>
-              </Pressable>
-              {featureEnabled('delfosSync') && pendingCount > 0 ? (
-                <Pressable
-                  disabled={syncing}
-                  onPress={() => void onSyncPending()}
-                  style={({ pressed }) => [styles.syncBtn, pressed && { opacity: 0.9 }]}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Enviar ${pendingCount} mercados a Delfos`}
-                >
-                  {syncing ? (
-                    <ActivityIndicator color={colors.primary} />
-                  ) : (
-                    <Text style={styles.syncBtnTxt}>
-                      Enviar a Delfos · {pendingCount}
-                    </Text>
-                  )}
-                </Pressable>
-              ) : null}
-              {featureEnabled('delfosSync') && syncMsg ? (
-                <Text style={styles.syncMsg}>{syncMsg}</Text>
-              ) : null}
-            </View>
+            featureEnabled('delfosSync') && (pendingCount > 0 || syncMsg) ? (
+              <View style={{ gap: space.sm }}>
+                {pendingCount > 0 ? (
+                  <Button
+                    label={c.sync(pendingCount)}
+                    accessibilityLabel={c.syncA11y(pendingCount)}
+                    variant="secondary"
+                    loading={syncing}
+                    onPress={() => void onSyncPending()}
+                  />
+                ) : null}
+                {syncMsg ? <Text style={typography.caption}>{syncMsg}</Text> : null}
+              </View>
+            ) : undefined
           }
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Text style={styles.emptyTitle}>
-                {query.trim() ? 'Nada con ese nombre' : 'Todavía no hay compras guardadas'}
-              </Text>
-              <Text style={styles.muted}>
-                {query.trim()
-                  ? 'Prueba otra palabra o limpia la búsqueda.'
-                  : 'Cuando finalices una compra, aparece aquí.'}
-              </Text>
+            <View style={{ marginHorizontal: -space.lg }}>
+              <EmptyState
+                illustration={query.trim() ? undefined : 'historial'}
+                icon={query.trim() ? '🔎' : undefined}
+                title={query.trim() ? c.noResults : c.emptyTitle}
+                text={query.trim() ? c.noResultsText : c.emptyText}
+                action={
+                  query.trim() ? (
+                    <Button label={c.clearSearch} variant="secondary" onPress={() => setQuery('')} />
+                  ) : undefined
+                }
+              />
             </View>
           }
-          renderItem={({ item: t }) => (
-            <TripCard trip={t} onPress={() => setOpenId(t.id)} />
-          )}
+          renderItem={({ item: t, index }) => {
+            const month = monthKeyBogota(t.closedAt || t.createdAt) || '';
+            const previous = index > 0 ? trips[index - 1] : null;
+            const first = !previous || (monthKeyBogota(previous.closedAt || previous.createdAt) || '') !== month;
+            return (
+              <View style={{ gap: space.sm, marginBottom: space.md }}>
+                {first ? (
+                  <Text accessibilityRole="header" style={styles.month}>
+                    {formatMonth(month).replace(/^./, (letter) => letter.toUpperCase())}
+                  </Text>
+                ) : null}
+                <TripCard trip={t} query={query} onPress={() => setOpenId(t.id)} />
+              </View>
+            );
+          }}
+          ListFooterComponent={
+            <Button
+              label={c.newTrip}
+              icon="plus"
+              variant={trips.length ? 'secondary' : 'primary'}
+              onPress={() => void reopen()}
+              style={{ marginTop: space.sm }}
+              wrap
+            />
+          }
         />
       )}
+      <BackupSheet visible={backupOpen} onClose={() => setBackupOpen(false)} />
+    </View>
+  );
+}
+
+function Search({
+  value,
+  onChange,
+  label,
+  placeholder,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  label: string;
+  placeholder: string;
+}) {
+  return (
+    <View style={styles.search}>
+      <Icon name="search" size={20} />
+      <Input
+        style={styles.searchInput}
+        value={value}
+        onChangeText={onChange}
+        placeholder={placeholder}
+        placeholderTextColor={colors.muted}
+        autoCapitalize="none"
+        autoCorrect={false}
+        accessibilityLabel={label}
+      />
+      {value ? (
+        <IconButton
+          icon="close"
+          accessibilityLabel={c.clearSearch}
+          onPress={() => onChange('')}
+          style={{ borderWidth: 0, backgroundColor: colors.transparent }}
+        />
+      ) : null}
     </View>
   );
 }
 
 function tripStatusLabel(t: Trip) {
-  if (t.voided) return 'anulada';
-  if (t.excludeFromStats) return 'prueba';
-  if (t.status === 'closed') return 'finalizada';
-  if (t.status === 'checkout') return 'por cerrar';
-  return 'en curso';
+  if (t.voided) return c.status.voided;
+  if (t.excludeFromStats) return c.status.test;
+  if (t.status === 'closed') return c.status.closed;
+  if (t.status === 'checkout') return c.status.checkout;
+  return c.status.open;
 }
 
 function confirmAction(message: string, destructive: boolean, run: () => void) {
@@ -200,9 +264,9 @@ function confirmAction(message: string, destructive: boolean, run: () => void) {
     if (typeof window === 'undefined' || window.confirm(message)) run();
     return;
   }
-  Alert.alert(destructive ? 'Confirmar' : 'Confirmar', message, [
-    { text: 'Cancelar', style: 'cancel' },
-    { text: 'Sí', style: destructive ? 'destructive' : 'default', onPress: run },
+  Alert.alert(c.confirm, message, [
+    { text: c.cancel, style: 'cancel' },
+    { text: c.yes, style: destructive ? 'destructive' : 'default', onPress: run },
   ]);
 }
 
@@ -211,63 +275,75 @@ function tripTotalDisplay(t: Trip) {
 }
 
 function tripDate(trip: { closedAt?: string | null; createdAt: string }) {
-  const iso = trip.closedAt || trip.createdAt;
-  return new Date(iso).toLocaleDateString('es-CO', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'America/Bogota',
-  });
+  return formatDate(trip.closedAt || trip.createdAt);
 }
 
-function TripCard({ trip: t, onPress }: { trip: Trip; onPress: () => void }) {
+function syncLabel(t: Trip) {
+  if (!featureEnabled('delfosSync') || !t.sync) return null;
+  return t.sync.ok ? c.sent : c.notSent;
+}
+
+function TripCard({ trip: t, query, onPress }: { trip: Trip; query: string; onPress: () => void }) {
   const total = tripTotalDisplay(t);
-  const cart = tripLineTotal(t);
-  const ticket = Number(t.receipt?.ticketTotal);
-  const cats = Object.entries(categoryBreakdown(t));
+  const { gap } = tripReconcile(t);
+  const catalog = mergeCategories(getCustomCategories());
+  const matching = query.trim() ? t.items.filter((item) => textMatches(item.name || '', query)) : [];
+  const ordered = matching.length
+    ? [...matching, ...t.items.filter((item) => !matching.includes(item))]
+    : t.items;
+  const preview = ordered.slice(0, 3);
+  const excluded = t.voided || t.excludeFromStats;
+  const sync = syncLabel(t);
 
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.card, pressed && { opacity: 0.92, transform: [{ scale: 0.99 }] }]}
+      style={({ pressed }) => [styles.card, pressed && { opacity: 0.8 }]}
       accessibilityRole="button"
-      accessibilityLabel={`Ver compras de ${t.storeName || 'MercApp'}`}
-      accessibilityHint="Muestra los productos de este mercado"
+      accessibilityLabel={c.openA11y(t.storeName || c.defaultStore)}
+      accessibilityHint={c.openHint}
     >
-      <View style={styles.row}>
-        <Text style={styles.store}>{t.storeName || 'MercApp'}</Text>
-        <Text style={styles.muted}>{tripDate(t)}</Text>
+      <View style={[styles.between, { alignItems: 'flex-start', gap: space.md, flexWrap: 'wrap' }]}>
+        <View style={[styles.flex, { flexBasis: 140, gap: 2 }]}>
+          <View style={styles.date}>
+            <Icon name="calendar" size={16} />
+            <Text style={[typography.caption, { flexShrink: 1 }]}>{tripDate(t)}</Text>
+          </View>
+          <Text style={styles.store}>{t.storeName || c.defaultStore}</Text>
+        </View>
+        <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
+          <Text style={typography.caption}>{uiCopy.history.paid}</Text>
+          <Text style={[typography.amount, t.voided && { textDecorationLine: 'line-through', color: colors.secondary }]}>
+            {formatCop(total)}
+          </Text>
+        </View>
       </View>
-      <Text style={styles.amount}>{formatCop(total)}</Text>
-      {Number.isFinite(ticket) && ticket > 0 && ticket !== cart ? (
-        <Text style={styles.meta}>
-          Pagaste {formatCop(ticket)}. Los productos suman {formatCop(cart)}.
-        </Text>
+
+      {excluded ? (
+        <View style={styles.status}>
+          <Icon name={t.voided ? 'close' : 'info'} size={16} color={t.voided ? colors.errorText : colors.secondary} />
+          <Text style={[typography.label, t.voided && { color: colors.errorText }]}>
+            {t.voided ? c.voided : c.test}
+          </Text>
+        </View>
       ) : null}
-      <Text style={styles.meta}>
-        {t.items.length} producto{t.items.length === 1 ? '' : 's'} · {tripStatusLabel(t)}
-        {featureEnabled('delfosSync')
-          ? t.sync?.ok
-            ? ' · enviado a Delfos'
-            : t.sync && !t.sync.ok
-              ? ' · no se pudo enviar a Delfos'
-              : ''
-          : ''}
-      </Text>
-      {cats.length > 0 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pills}>
-          {cats.map(([cat, amt]) => {
-            const meta = categoryMeta(cat, getCustomCategories());
-            return (
-              <View key={cat} style={styles.pill}>
-                <Text style={styles.pillTxt}>
-                  {meta.emoji} {meta.label} {formatCop(amt)}
-                </Text>
-              </View>
-            );
-          })}
-        </ScrollView>
-      )}
+
+      <View style={styles.preview}>
+        <View style={styles.flex}>
+          {preview.map((item) => (
+            <Text key={item.id} style={styles.previewText}>
+              {categoryMeta(item.category, catalog).emoji}  {item.name}
+              <Text style={typography.caption}>  ·  {formatQty(item.qty, item.unit)}</Text>
+            </Text>
+          ))}
+        </View>
+        <Icon name="chevron-right" size={20} />
+      </View>
+      <View style={styles.between}>
+        <Text style={typography.caption}>{c.products(t.items.length)}</Text>
+        {gap !== 0 ? <Text style={[typography.caption, { flexShrink: 1 }]}>{c.differenceShort(formatCop(gap))}</Text> : null}
+        {sync ? <Text style={typography.caption}>{sync}</Text> : null}
+      </View>
     </Pressable>
   );
 }
@@ -275,252 +351,351 @@ function TripCard({ trip: t, onPress }: { trip: Trip; onPress: () => void }) {
 function TripDetail({
   trip: t,
   onBack,
-  paddingTop,
-  paddingBottom,
+  rootStyle,
   initialQuery = '',
 }: {
   trip: Trip;
   onBack: () => void;
-  paddingTop: number;
-  paddingBottom: number;
+  rootStyle: React.ComponentProps<typeof View>['style'];
   initialQuery?: string;
 }) {
-  const [itemQuery, setItemQuery] = useState(initialQuery);
+  const [itemQuery, setItemQuery] = useState(() =>
+    initialQuery && (t.items || []).some((item) => textMatches(item.name || '', initialQuery)) ? initialQuery : '',
+  );
+  const { width } = useWindowDimensions();
   const total = tripTotalDisplay(t);
-  const cart = tripLineTotal(t);
+  const { cart, gap } = tripReconcile(t);
   const ticket = Number(t.receipt?.ticketTotal);
   const hasTicket = Number.isFinite(ticket) && ticket > 0;
   const items = useMemo(
     () => (t.items || []).filter((it) => textMatches(it.name || '', itemQuery)),
     [t.items, itemQuery],
   );
+  const catalog = mergeCategories(getCustomCategories());
+  const sync = syncLabel(t);
+
+  async function setFlags(flags: Parameters<typeof setTripFlags>[1]) {
+    try {
+      await setTripFlags(t.id, flags);
+    } catch {
+      showAlert(c.actionError, 'error');
+    }
+  }
+
+  async function share() {
+    const lines = (t.items || []).map((item) =>
+      uiCopy.history.shareLine(
+        item.name,
+        formatQty(item.qty, item.unit),
+        item.amount == null ? uiCopy.history.noPrice : formatCop(item.amount),
+      ),
+    );
+    try {
+      await Share.share({
+        message: tripShareMessage({
+          store: t.storeName || c.defaultStore,
+          date: tripDate(t),
+          paidLabel: hasTicket ? uiCopy.history.paid : uiCopy.history.total,
+          paid: formatCop(total),
+          meta: uiCopy.history.tripMeta(t.items.length, tripStatusLabel(t)),
+          ticketLine:
+            hasTicket && ticket !== cart
+              ? uiCopy.history.ticketLine(formatCop(ticket), formatCop(cart), formatCop(gap))
+              : undefined,
+          lines,
+        }),
+      });
+    } catch {
+      showAlert(c.shareError, 'error');
+    }
+  }
 
   return (
-    <View style={[styles.root, { paddingTop, paddingBottom }]}>
+    <View style={rootStyle}>
       <StatusBar style="dark" />
       <View style={styles.detailTop}>
-        <Pressable
-          onPress={onBack}
-          hitSlop={10}
-          style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
-          accessibilityLabel="Volver al historial"
-          accessibilityRole="button"
-        >
-          <Text style={styles.backTxt}>‹</Text>
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.detailStore}>{t.storeName || 'MercApp'}</Text>
-          <Text style={styles.muted}>{tripDate(t)}</Text>
-        </View>
-      </View>
-
-      <View style={styles.detailHero}>
-        <Text style={styles.detailHeroLabel}>{hasTicket ? 'Pagaste' : 'Total'}</Text>
-        <Text style={styles.detailHeroAmt}>{formatCop(total)}</Text>
-        {hasTicket && ticket !== cart && (
-          <Text style={styles.muted}>
-            Factura {formatCop(ticket)} · detallado {formatCop(cart)} · diferencia{' '}
-            {formatCop(tripReconcile(t).gap)}
-          </Text>
-        )}
-        <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }}>
-          <Pressable
-            onPress={() => void setTripFlags(t.id, { excludeFromStats: !t.excludeFromStats })}
-            accessibilityRole="button"
-            accessibilityLabel="Marcar compra de prueba"
-          >
-            <Text style={styles.actionLink}>{t.excludeFromStats ? 'Contar en los números' : 'No contar en los números'}</Text>
-          </Pressable>
-          <Pressable
-            onPress={() =>
-              confirmAction(
-                t.voided
-                  ? '¿Volver a contar esta compra en el historial y en los números?'
-                  : '¿Anular esta compra? Dejará de contar en el historial y en los números. Puedes reactivarla después.',
-                !t.voided,
-                () => void setTripFlags(t.id, { voided: !t.voided }),
-              )
-            }
-            accessibilityRole="button"
-            accessibilityLabel="Anular compra"
-          >
-            <Text style={styles.actionLink}>{t.voided ? 'Reactivar compra' : 'Anular compra'}</Text>
-          </Pressable>
-        </View>
-        <Pressable
-          onPress={() => {
-            const ticketTotal = Number(t.receipt?.ticketTotal);
-            const paidWithTicket = Number.isFinite(ticketTotal) && ticketTotal > 0;
-            const lines = (t.items || []).map((item) =>
-              uiCopy.history.shareLine(
-                item.name,
-                formatQty(item.qty, item.unit),
-                item.amount == null ? uiCopy.history.noPrice : formatCop(item.amount),
-              ),
-            );
-            void Share.share({
-              message: tripShareMessage({
-                store: t.storeName || 'MercApp',
-                date: tripDate(t),
-                paidLabel: paidWithTicket ? uiCopy.history.paid : uiCopy.history.total,
-                paid: formatCop(total),
-                meta: uiCopy.history.tripMeta(t.items.length, tripStatusLabel(t)),
-                ticketLine:
-                  paidWithTicket && ticketTotal !== cart
-                    ? uiCopy.history.ticketLine(formatCop(ticketTotal), formatCop(cart), formatCop(tripReconcile(t).gap))
-                    : undefined,
-                lines,
-              }),
-            });
-          }}
-          accessibilityRole="button"
+        <IconButton icon="chevron-left" accessibilityLabel={c.back} onPress={onBack} />
+        <Text accessibilityRole="header" style={[typography.section, styles.flex, width < 360 && { fontSize: 16, lineHeight: 22 }]}>{c.detail}</Text>
+        <Button
+          label={c.share}
           accessibilityLabel={uiCopy.history.shareTrip}
-          style={styles.shareHit}
-        >
-          <Text style={styles.actionLink}>{uiCopy.history.shareTrip}</Text>
-        </Pressable>
-        <Text style={styles.muted}>
-          {t.items.length} producto{t.items.length === 1 ? '' : 's'} · {tripStatusLabel(t)}
-          {featureEnabled('delfosSync')
-          ? t.sync?.ok
-            ? ' · enviado a Delfos'
-            : t.sync && !t.sync.ok
-              ? ' · no se pudo enviar a Delfos'
-              : ''
-          : ''}
-        </Text>
+          variant="ghost"
+          icon="arrow-up-right"
+          onPress={() => void share()}
+          style={{ paddingHorizontal: space.xs }}
+        />
       </View>
 
-      <Text style={styles.section}>Lo que llevaste</Text>
-      <TextInput
-        style={styles.search}
-        value={itemQuery}
-        onChangeText={setItemQuery}
-        placeholder="Buscar producto en este mercado…"
-        placeholderTextColor={colors.muted}
-        autoCapitalize="none"
-        autoCorrect={false}
-        clearButtonMode="while-editing"
-        accessibilityLabel="Buscar producto en este mercado"
-      />
       <FlatList
         data={items}
         keyExtractor={(it) => it.id}
-        contentContainerStyle={{ paddingBottom, gap: 10 }}
-        ListEmptyComponent={
-          <Text style={styles.muted}>
-            {itemQuery.trim()
-              ? 'No está en este mercado (o el nombre no coincide).'
-              : 'Este mercado no tiene productos registrados.'}
-          </Text>
+        contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          <View style={{ gap: space.lg, paddingBottom: space.md }}>
+            <View style={[styles.card, { gap: space.sm }]}>
+              <View style={styles.date}>
+                <Icon name="calendar" size={16} />
+                <Text style={[typography.caption, { flexShrink: 1 }]}>{tripDate(t)}</Text>
+              </View>
+              <Text style={styles.store}>{t.storeName || c.defaultStore}</Text>
+              <Text style={[typography.label, { marginTop: space.xs }]}>
+                {hasTicket ? uiCopy.history.paid : uiCopy.history.total}
+              </Text>
+              <Money value={total} size="hero" />
+              {t.voided || t.excludeFromStats ? (
+                <View style={styles.status}>
+                  <Icon name="info" size={18} color={t.voided ? colors.errorText : colors.secondary} />
+                  <Text style={[typography.label, styles.flex, t.voided && { color: colors.errorText }]}>
+                    {t.voided ? c.voided : c.test}. {c.excluded}
+                  </Text>
+                </View>
+              ) : null}
+              {hasTicket && ticket !== cart ? (
+                <View style={styles.divider}>
+                  <View style={styles.between}>
+                    <Text style={[typography.caption, styles.flex]}>{c.productsTotal}</Text>
+                    <Text style={styles.amount}>{formatCop(cart)}</Text>
+                  </View>
+                  <View style={styles.between}>
+                    <Text style={[typography.caption, styles.flex]}>{c.difference}</Text>
+                    <Text style={styles.amount}>{formatCop(gap)}</Text>
+                  </View>
+                </View>
+              ) : null}
+              {t.receipt?.notes ? (
+                <View style={styles.divider}>
+                  <Text style={typography.label}>{c.receiptNotes}</Text>
+                  <Text style={typography.body}>{t.receipt.notes}</Text>
+                </View>
+              ) : null}
+              {sync ? <Text style={typography.caption}>{sync}</Text> : null}
+            </View>
+            <View style={{ gap: space.sm }}>
+              <View style={styles.between}>
+                <Text accessibilityRole="header" style={typography.section}>{c.productsTitle}</Text>
+                <Text style={typography.caption}>{c.products(t.items.length)}</Text>
+              </View>
+              {t.items.length > 3 || itemQuery ? (
+                <Search value={itemQuery} onChange={setItemQuery} label={c.itemSearch} placeholder={c.itemSearch} />
+              ) : null}
+            </View>
+          </View>
         }
-        renderItem={({ item }) => {
-          const meta = categoryMeta(item.category, getCustomCategories());
+        ListEmptyComponent={
+          <View style={styles.card}>
+            <Text style={typography.body}>{itemQuery.trim() ? c.noItem : c.noItems}</Text>
+            {itemQuery.trim() ? (
+              <Button label={c.showAll} variant="ghost" onPress={() => setItemQuery('')} />
+            ) : null}
+          </View>
+        }
+        renderItem={({ item, index }) => {
+          const meta = categoryMeta(item.category, catalog);
+          const first = index === 0;
+          const last = index === items.length - 1;
           return (
-            <View style={styles.itemRow}>
-              <Text style={styles.itemEmoji}>{meta.emoji}</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.itemName}>{item.name}</Text>
-                <Text style={styles.muted}>
-                  {formatQty(item.qty, item.unit)} · {meta.label}
+            <View
+              style={[
+                styles.itemRow,
+                first && styles.itemFirst,
+                last && styles.itemLast,
+                !last && { borderBottomWidth: 1, borderBottomColor: colors.border },
+              ]}
+            >
+              <View style={styles.itemEmoji} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <Text style={{ fontSize: 21 }}>{meta.emoji}</Text>
+              </View>
+              <View style={[styles.flex, { gap: 2 }]}>
+                <View style={[styles.between, { alignItems: 'flex-start' }]}>
+                  <Text style={[styles.itemName, { flexGrow: 1, flexShrink: 1, flexBasis: 100 }]}>{item.name}</Text>
+                  <Text style={[styles.amount, item.amount == null && { color: colors.secondary }]}>
+                    {item.amount == null ? uiCopy.history.noPrice : formatCop(item.amount)}
+                  </Text>
+                </View>
+                <Text style={typography.caption}>
+                  {formatQty(item.qty, item.unit)}
+                  {item.amount != null && item.qty > 0
+                    ? ` · ${c.unitPrice(formatCop(item.amount / item.qty), formatUnit(item.unit))}`
+                    : ''}
                 </Text>
                 <HistoryExpiry tripId={t.id} item={item} />
               </View>
-              <Text style={[styles.itemAmt, item.amount == null && styles.itemAmtMissing]}>
-                {item.amount == null ? 'sin precio' : formatCop(item.amount)}
-              </Text>
             </View>
           );
         }}
+        ListFooterComponent={
+          <View style={[styles.card, { marginTop: space.lg }]}>
+            <Text accessibilityRole="header" style={typography.section}>{c.moreActions}</Text>
+            <View style={{ gap: space.xs }}>
+              <Button
+                label={t.excludeFromStats ? c.include : c.exclude}
+                accessibilityLabel={c.testA11y}
+                variant="secondary"
+                onPress={() => void setFlags({ excludeFromStats: !t.excludeFromStats })}
+                wrap
+              />
+              <Text style={typography.caption}>{t.excludeFromStats ? c.includeHint : c.excludeHint}</Text>
+            </View>
+            <View style={[styles.divider, { gap: space.xs }]}>
+              <Button
+                label={t.voided ? c.restore : c.void}
+                accessibilityLabel={c.void}
+                variant={t.voided ? 'secondary' : 'danger'}
+                onPress={() =>
+                  confirmAction(
+                    t.voided ? c.confirmRestore : c.confirmVoid,
+                    !t.voided,
+                    () => void setFlags({ voided: !t.voided }),
+                  )
+                }
+                wrap
+              />
+              <Text style={typography.caption}>{c.voidHint}</Text>
+            </View>
+          </View>
+        }
       />
     </View>
   );
 }
 
+function BackupSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [paste, setPaste] = useState('');
+  const [pendingRestore, setPendingRestore] = useState<string | null>(null);
+
+  async function save() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const result = await shareOrDownloadBackup();
+      setMessage(result.mode === 'download' ? c.backupDownloaded : c.backupShared);
+    } catch (e) {
+      setMessage(friendlyError(e, c.backupError));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function chooseFile() {
+    setMessage(null);
+    try {
+      setPendingRestore(await pickBackupFileWeb());
+    } catch {
+      // Cancelar la selección del archivo conserva los datos actuales.
+    }
+  }
+
+  async function restore() {
+    if (pendingRestore == null) return;
+    const text = pendingRestore;
+    setPendingRestore(null);
+    setBusy(true);
+    try {
+      await restoreBackupFromText(text);
+      setPaste('');
+      setMessage(c.backupRestored);
+    } catch (e) {
+      setMessage(friendlyError(e, c.restoreError));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <BottomSheet
+        visible={visible}
+        title={c.backupTitle}
+        onClose={() => {
+          setMessage(null);
+          onClose();
+        }}
+      >
+        <Text style={typography.body}>{c.backupText}</Text>
+        <Button label={c.backupSave} onPress={() => void save()} loading={busy} wrap />
+        {Platform.OS === 'web' ? (
+          <Button label={c.backupRestore} variant="secondary" disabled={busy} onPress={() => void chooseFile()} wrap />
+        ) : null}
+        <Field label={c.backupPaste} value={paste} onChangeText={setPaste} multiline />
+        {paste.trim() ? (
+          <Button
+            label={c.backupPasteRestore}
+            variant="secondary"
+            disabled={busy}
+            onPress={() => setPendingRestore(paste)}
+            wrap
+          />
+        ) : null}
+        {message ? <Text accessibilityLiveRegion="polite" style={typography.body}>{message}</Text> : null}
+        <InfoModal
+          visible={pendingRestore != null}
+          title={c.backupRestore}
+          body={c.restoreConfirm}
+          confirmLabel={c.yes}
+          cancelLabel={c.cancel}
+          destructive
+          onClose={() => setPendingRestore(null)}
+          onConfirm={() => void restore()}
+        />
+      </BottomSheet>
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: space.md },
-  header: { marginBottom: space.md },
-  title: { ...type.title, fontSize: 24 },
-  sub: { ...type.label, marginTop: 4 },
+  root: { flex: 1, backgroundColor: colors.bg },
+  flex: { flex: 1, minWidth: 0 },
+  header: { width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center', gap: space.md, marginBottom: space.md },
+  list: { width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center', paddingBottom: space.xxl },
+  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
   search: {
-    ...field(),
-    marginTop: 10,
-    marginBottom: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: colors.text,
-  },
-  muted: { ...type.label },
-  actionLink: { ...type.label, color: colors.primary, fontFamily: 'Inter_600SemiBold', paddingVertical: 8 },
-  shareHit: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  cta: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    paddingVertical: 12,
+    flexDirection: 'row',
     alignItems: 'center',
-  },
-  ctaTxt: { color: colors.surface, fontFamily: 'Inter_700Bold', fontSize: 15 },
-  syncBtn: {
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: radius.md,
-    paddingVertical: 12,
-    alignItems: 'center',
+    gap: space.sm,
     backgroundColor: colors.surface,
-  },
-  syncBtnTxt: { color: colors.primary, fontFamily: 'Inter_700Bold', fontSize: 14 },
-  syncMsg: { ...type.label, textAlign: 'center' },
-  empty: { paddingVertical: 40, alignItems: 'center', gap: 6 },
-  emptyTitle: { ...type.title, fontSize: 18 },
-  card: { ...card(), padding: space.md, gap: 6 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
-  store: { fontFamily: 'Inter_700Bold', fontSize: 16, color: colors.text, flex: 1 },
-  amount: { fontFamily: 'Inter_800ExtraBold', fontSize: 22, color: colors.primary, marginTop: 4 },
-  meta: { ...type.label },
-  pills: { marginTop: 8 },
-  pill: {
-    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
     borderRadius: radius.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    marginRight: 8,
+    paddingLeft: space.lg,
+    paddingRight: space.xs,
+    minHeight: 48,
   },
-  pillTxt: { fontSize: 12, color: colors.text, fontFamily: 'Inter_600SemiBold' },
+  searchInput: { flex: 1, minWidth: 0, borderWidth: 0, paddingHorizontal: 0, paddingVertical: space.sm, backgroundColor: colors.transparent },
+  month: { ...typography.label, marginTop: space.md, marginBottom: space.xs },
+  card: { ...softCard(), padding: space.lg, gap: space.md },
+  date: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  store: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 24, color: colors.text },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  preview: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.sm },
+  previewText: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 22, color: colors.text },
   detailTop: {
+    width: '100%',
+    maxWidth: layout.contentMaxWidth,
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: space.sm,
     marginBottom: space.md,
   },
-  backBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.bg,
-  },
-  backTxt: { fontSize: 28, lineHeight: 32, color: colors.text, marginTop: -2 },
-  detailStore: { ...type.title, fontSize: 20 },
-  detailHero: {
-    ...card(),
-    padding: space.md,
-    gap: 4,
-    marginBottom: space.md,
-  },
-  detailHeroLabel: { ...type.label, textTransform: 'uppercase', letterSpacing: 0.5 },
-  detailHeroAmt: { fontFamily: 'Inter_800ExtraBold', fontSize: 28, color: colors.primary },
-  section: { ...type.title, fontSize: 16, marginBottom: 10 },
+  divider: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.sm, gap: space.xs },
   itemRow: {
-    ...card(),
-    padding: space.md,
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
+    alignItems: 'flex-start',
+    gap: space.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.md,
+    backgroundColor: colors.surface,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: colors.border,
   },
-  itemEmoji: { fontSize: 22 },
-  itemName: { fontFamily: 'Inter_700Bold', fontSize: 15, color: colors.text },
-  itemAmt: { fontFamily: 'Inter_700Bold', fontSize: 15, color: colors.primary },
-  itemAmtMissing: { color: colors.muted, fontFamily: 'Inter_600SemiBold', fontSize: 13 },
+  itemFirst: { borderTopWidth: 1, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl },
+  itemLast: { borderBottomWidth: 1, borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl },
+  itemEmoji: { width: 36, height: 36, borderRadius: radius.sm, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
+  itemName: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 21, color: colors.text },
+  amount: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, color: colors.text, fontVariant: ['tabular-nums'], flexShrink: 1, textAlign: 'right' },
 });
