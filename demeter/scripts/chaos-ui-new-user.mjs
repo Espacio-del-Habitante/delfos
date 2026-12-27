@@ -158,7 +158,7 @@ async function main() {
     await page.getByRole('tab', { name: 'Ajustes' }).click({ force: true });
     await page.waitForTimeout(500);
     await page.getByText(/Pegar copia|Pegar JSON/i).scrollIntoViewIfNeeded().catch(() => {});
-    const paste = page.getByPlaceholder(/version/i);
+    const paste = page.getByPlaceholder('Pega aquí el texto de la copia');
     if (await paste.count()) {
       await paste.fill('{not json');
       await page.getByText(/Recuperar desde el texto/i).click({ force: true });

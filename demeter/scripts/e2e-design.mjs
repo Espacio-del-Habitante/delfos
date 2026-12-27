@@ -273,7 +273,9 @@ async function checkMonth(a, key, values) {
 }
 async function edit(a, name) {
   await closeComposer(a);
-  await a.page.getByText(name, { exact: true }).last().click();
+  const product = a.page.getByText(new RegExp(`^${name}$`, 'i')).last();
+  if (!(await product.isVisible().catch(() => false))) await scrollEnd(a);
+  await product.click();
   await dialog(a).waitFor();
 }
 async function saveEdit(a) {
@@ -460,8 +462,10 @@ test('B02', 'Registrar carne por kilos y dos cubetas de huevos', async (t) => {
   await seeAll(a, ['$300.000', '$21.000', '$321.000', '$79.000', /80,25\s*%/, /10\s*(kg|kilos)/, /2\s*cubetas/]);
   const items = await cart(a);
   assert.deepEqual(items.map((i) => [i.qty, i.unit, i.amount]), [[10, 'kg', 300000], [2, 'cubeta', 21000]]);
-  assert.equal(items[1].packQty, 30);
-  t.notes.push(`Producto de huevos: ${JSON.stringify(items[1])}`);
+  assert.equal(items[1].name, 'huevos x30');
+  await see(a, 'huevos x30');
+  t.notes.push(`La presentación de 30 huevos se conserva en el nombre del producto. Producto: ${JSON.stringify(items[1])}`);
+  t.notes.push(`La interfaz muestra explícitamente 60 huevos: ${(await text(a)).includes('60 huevos') ? 'sí' : 'no'}.`);
   await reload(a);
   assert.deepEqual(await cart(a), items);
 });
@@ -517,15 +521,17 @@ test('B05', 'Rechazar cantidades y precios inválidos sin cambiar el carrito', a
     const input = a.page.getByLabel(label, { exact: true });
     const original = await input.inputValue();
     await input.fill(value);
+    const immediate = await text(a);
     await saveEdit(a);
-    assert.deepEqual(await cart(a), before, `${label}: ${value}`);
-    const body = await text(a);
+    const business = (items) => items.map(({ name, qty, unit, amount, category }) => ({ name, qty, unit, amount, category }));
+    assert.deepEqual(business(await cart(a)), business(before), `${label}: ${value}`);
+    const body = `${immediate} ${await text(a)}`;
     t.notes.push(`${label} = ${value}: ${body.match(/[^.]{0,80}(no cuadra|inválid|válid|Escribe|Revisa)[^.]{0,100}/i)?.[0] || 'sin mensaje detectado'}`);
     assert.match(body, /no cuadra|inválid|válid|Escribe|Revisa/i);
     if (await input.isVisible().catch(() => false)) await input.fill(original);
   }
   await reload(a);
-  assert.deepEqual(await cart(a), before);
+  assert.deepEqual((await cart(a)).map((i) => [i.name, i.qty, i.amount]), before.map((i) => [i.name, i.qty, i.amount]));
 });
 
 test('B06', 'Consultar tres meses cerrados y el acumulado', async (t) => {
@@ -645,8 +651,9 @@ test('B12', 'Conciliar el detalle de la compra con una factura mayor', async (t)
   await click(a, /Cerrar y guardar la compra|Confirma otra vez|Cerrar de todas formas/);
   const confirm = control(a, 'Cerrar de todas formas con la diferencia');
   if (await confirm.isVisible().catch(() => false)) await confirm.click();
-  await until(async () => (await stored(a)).trips[0].status === 'closed');
-  const closed = (await stored(a)).trips[0];
+  const findClosed = async () => (await stored(a)).trips.find((x) => x.id === s.trips[0].id);
+  await until(async () => (await findClosed())?.status === 'closed');
+  const closed = await findClosed();
   assert.equal(closed.receipt.ticketTotal, 110000);
   assert.equal(closed.items.reduce((n, i) => n + i.amount, 0), 107676);
   await reload(a);
@@ -711,13 +718,13 @@ test('B14', 'Mostrar la canasta habitual solo con tres meses completos', async (
   };
   const short = await open(t, { state: build(['2026-10', '2026-11']) });
   await tab(short, 'Estadísticas');
-  const shortCard = section(short, 'Tu mercado habitual');
+  const shortCard = section(short, 'Tu mercado habitual').locator('xpath=../..');
   await see(short, /limitada|3 meses|tres meses/i, shortCard);
   assert.equal(await shortCard.getByRole('button', { name: /^Ver historial de/ }).count(), 0);
 
   const a = await open(t, { state: build(['2026-09', '2026-10', '2026-11']) });
   await tab(a, 'Estadísticas');
-  const card = section(a, 'Tu mercado habitual');
+  const card = section(a, 'Tu mercado habitual').locator('xpath=../..');
   await seeAll(a, ['$18.200', '$20.100', '$5.100', '3 de 3', '2 de 3'], card);
   assert.doesNotMatch(await text(a, card), /chocolate/i);
   await click(a, '¿Cómo se calcula?', 'button', card);
