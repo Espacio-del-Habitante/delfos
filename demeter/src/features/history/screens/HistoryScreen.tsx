@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { Illustration } from '../../../shared/assets';
 import { colors, fonts, layout, radius, softCard, space, typography } from '../../../shared/theme';
 import { formatCop, formatDate, formatMonth, formatQty, formatUnit } from '../../../shared/format';
 import { categoryMeta, mergeCategories } from '../../../domain/categories';
@@ -131,7 +132,10 @@ export function HistoryScreen({ onNewTrip }: Props) {
       <StatusBar style="dark" />
       <View style={styles.header}>
         <View style={styles.between}>
-          <Text accessibilityRole="header" style={[typography.title, styles.flex]}>{c.title}</Text>
+          <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+            <Text accessibilityRole="header" style={typography.title}>{c.title}</Text>
+            {trips.length > 0 ? <Illustration name="historial" size={48} /> : null}
+          </View>
           <Button
             label={c.backup}
             accessibilityLabel={c.backupTitle}

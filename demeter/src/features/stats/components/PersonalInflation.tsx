@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { personalInflation, statsHistoryName, type InflationProduct } from '../../../domain/personalInflation';
 import { priceChangeRows } from '../../../domain/stats';
 import { getProducts, initStore, listStatsTrips, subscribe } from '../../../services/store';
-import { formatCop, formatQty, formatUnit } from '../../../shared/format';
+import { formatCop, formatDate, formatMonth, formatQty, formatUnit } from '../../../shared/format';
 import { Choice, FeaturePage, Loading, Notice, planningStyles, useStoreTick } from '../../../shared/planningUi';
 import { colors, fonts, radius, space, typography } from '../../../shared/theme';
 import { Button, SoftCard } from '../../../shared/ui';
@@ -37,18 +37,10 @@ function monthPart(key: string, part: 'long' | 'year') {
   });
 }
 
-function monthName(key: string) {
-  return `${monthPart(key, 'long')} de ${monthPart(key, 'year')}`;
-}
+const monthName = (key: string) => formatMonth(key);
 
 function dateName(iso: string) {
-  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00-05:00` : iso);
-  return date.toLocaleDateString('es-CO', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'America/Bogota',
-  });
+  return formatDate(iso, { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 type HistoryTarget = {

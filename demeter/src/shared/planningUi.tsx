@@ -10,6 +10,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MotionModal } from './modalMotion';
@@ -110,6 +111,8 @@ export function Stepper({
   loading?: boolean;
   footer?: ReactNode;
 }) {
+  const { width } = useWindowDimensions();
+  const small = width < 360;
   return (
     <View style={s.stepper}>
       <View style={planningStyles.between}>
@@ -123,13 +126,25 @@ export function Stepper({
           <View key={i} style={[s.segment, { backgroundColor: i <= step ? colors.plan : colors.track }]} />
         ))}
       </View>
-      <View style={s.stepHeader}>
-        <View style={{ flex: 1, minWidth: 0, gap: space.sm }}>
-          <Text style={typography.title} accessibilityRole="header">{title}</Text>
-          {description ? <Text style={[typography.body, { color: colors.secondary }]}>{description}</Text> : null}
+      {small && illustration ? (
+        <View style={{ gap: space.sm }}>
+          <Text style={[typography.title, { fontSize: 24, lineHeight: 30 }]} accessibilityRole="header">{title}</Text>
+          <View style={s.stepHeader}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              {description ? <Text style={[typography.body, { color: colors.secondary }]}>{description}</Text> : null}
+            </View>
+            <Illustration name={illustration} size={64} />
+          </View>
         </View>
-        {illustration ? <Illustration name={illustration} size={88} /> : null}
-      </View>
+      ) : (
+        <View style={s.stepHeader}>
+          <View style={{ flex: 1, minWidth: 0, gap: space.sm }}>
+            <Text style={typography.title} accessibilityRole="header">{title}</Text>
+            {description ? <Text style={[typography.body, { color: colors.secondary }]}>{description}</Text> : null}
+          </View>
+          {illustration ? <Illustration name={illustration} size={72} /> : null}
+        </View>
+      )}
       <View style={s.stepOptions}>{children}</View>
       {footer ?? (onNext ? (
         <View style={{ marginTop: space.sm }}>

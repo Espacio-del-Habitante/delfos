@@ -785,7 +785,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
               <View style={styles.actionArrow}>
                 <Icon name="arrow-right" size={17} color={action.id === 'proposal' ? colors.plan : colors.onCompare} />
               </View>
-              <Illustration name={action.image} size={small ? 68 : 84} />
+              <Illustration name={action.image} size={small ? 56 : 68} />
             </View>
           </Pressable>
         ))}
@@ -1365,7 +1365,7 @@ const styles = StyleSheet.create({
   actionTile: {
     flex: 1,
     minWidth: 0,
-    minHeight: 152,
+    minHeight: 128,
     borderRadius: radius.lg,
     padding: space.lg,
     justifyContent: 'space-between',

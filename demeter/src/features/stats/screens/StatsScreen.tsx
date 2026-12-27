@@ -677,7 +677,10 @@ export function StatsScreen() {
 
                 {widgets.includes('prices') && data.trips.length > 0 ? (
                   <View style={ds.card}>
-                    <Text accessibilityRole="header" style={ds.title}>{uiCopy.stats.prices}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
+                      <Text accessibilityRole="header" style={[ds.title, { flex: 1 }]}>{uiCopy.stats.prices}</Text>
+                      <Illustration name="inflacion-personal" size={56} />
+                    </View>
                     <View style={styles.filters}>
                       {([
                         ['all', uiCopy.stats.filterAll],
