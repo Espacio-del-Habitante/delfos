@@ -34,7 +34,14 @@ export function AppRoot() {
         {tab === 'historial' && <HistoryScreen onNewTrip={() => setTab('mercado')} />}
         {tab === 'stats' && <StatsScreen />}
         {tab === 'ajustes' && (
-          <SettingsScreen onReplayTour={() => setTourForce((n) => n + 1)} />
+          <SettingsScreen
+            onReplayTour={() => setTourForce((n) => n + 1)}
+            onReset={() => {
+              setFocusFood(null);
+              setTab('mercado');
+              setTourForce((n) => n + 1);
+            }}
+          />
         )}
       </View>
       <BottomNav

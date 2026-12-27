@@ -955,3 +955,42 @@ export async function setItemExpiryBatches(tripId: string, itemId: string, batch
   }
   return checked;
 }
+
+/** Borra mercados o restablece la app, conservando el estado anterior si falla el guardado. */
+export async function deleteAppData(scope: 'markets' | 'all') {
+  if (closingTrip) throw new Error('Estamos cerrando una compra. Inténtalo de nuevo.');
+  if (scope === 'markets' && hydrateFailed) {
+    throw new Error('No pudimos leer tus datos guardados · no los reemplazamos');
+  }
+  const run = persistChain.then(async () => {
+    if (scope === 'markets') {
+      const next: State = { ...cache, trips: [], activeTripId: null, products: {} };
+      await AsyncStorage.setItem(
+        KEY,
+        JSON.stringify({ ...next, settings: stripAiKeyFromSettings(next.settings) }),
+      );
+      cache = next;
+    } else {
+      const keys = await AsyncStorage.getAllKeys();
+      const remove = [
+        ...new Set([
+          KEY,
+          'demeter_expiry_reminders_v1',
+          'mercapp_ai_api_key_web',
+          ...keys.filter(
+            (key) => key.startsWith('demeter_') || key.startsWith('mercapp_') || key.startsWith('@tour_guide:'),
+          ),
+        ]),
+      ];
+      await writeAiApiKey('');
+      cache.settings = { ...cache.settings, ai: { ...cache.settings.ai, api_key: '' } };
+      await AsyncStorage.multiRemove(remove);
+      cache = structuredClone(DEFAULT);
+      hydrated = true;
+      hydrateFailed = false;
+    }
+    emit();
+  });
+  persistChain = run.catch(() => {});
+  await run;
+}

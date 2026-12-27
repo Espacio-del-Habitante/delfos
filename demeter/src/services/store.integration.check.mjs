@@ -83,3 +83,45 @@ await assert.rejects(() => restoreFromBackupObject(null), /vacío|datos|backup/i
 await assert.rejects(() => restoreFromBackupObject({ app: 'otra', state: {} }), /MercApp/);
 
 console.log('store.integration check ok');
+
+{
+  const { deleteAppData, updateSettings, updatePlanning, getPlanning } = await import('./store.ts');
+  const { writeAiApiKey, readAiApiKey } = await import('./secureSecrets.ts');
+  const { defaultFoodProfile } = await import('../domain/planning.ts');
+
+  await restoreFromBackupObject(backup);
+  await updateSettings({ budgetDefault: 321000, monthlyBudget: 900000 });
+  await updatePlanning((p) => ({ ...p, profile: defaultFoodProfile() }));
+  await startTrip({ budget: 50000 });
+  await addItem({ name: 'leche', qty: 1, amount: 5000, category: 'lacteos' });
+  await writeAiApiKey('test-key');
+  await AsyncStorage.setItem('@tour_guide:mercapp-welcome-v3', 'completed');
+  await AsyncStorage.setItem('demeter_expiry_reminders_v1', '{}');
+
+  const before = structuredClone(getState());
+  const setItem = AsyncStorage.setItem;
+  AsyncStorage.setItem = async () => { throw new Error('storage failure'); };
+  await assert.rejects(() => deleteAppData('markets'), /storage failure/);
+  AsyncStorage.setItem = setItem;
+  assert.deepEqual(getState(), before);
+
+  await deleteAppData('markets');
+  assert.equal(listTrips().length, 0);
+  assert.equal(getActiveTrip(), null);
+  assert.deepEqual(getState().products, {});
+  assert.deepEqual(getState().settings, before.settings);
+  assert.deepEqual(getPlanning(), before.planning);
+  assert.deepEqual(JSON.parse(await AsyncStorage.getItem('demeter_mercado_v1')).trips, []);
+  assert.equal(await AsyncStorage.getItem('@tour_guide:mercapp-welcome-v3'), 'completed');
+
+  await deleteAppData('all');
+  assert.deepEqual(await AsyncStorage.getAllKeys(), []);
+  assert.equal(await readAiApiKey(), '');
+  assert.equal(getState().settings.budgetDefault, 200000);
+  assert.equal(getPlanning().profile, null);
+  assert.equal(listTrips().length, 0);
+
+  await startTrip({ budget: 10000 });
+  assert.equal(listTrips().length, 1);
+  console.log('delete data check ok');
+}

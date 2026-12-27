@@ -3,6 +3,9 @@ import { FoodProfileSettings } from '../components/FoodProfileSettings';
 import { settingsCopy as t } from '../../../shared/copy/settings';
 import { Button, IconButton, Input } from '../../../shared/ui';
 import { Notice } from '../../../shared/planningUi';
+import { InfoModal } from '../../../shared/InfoModal';
+import { syncExpiryReminders } from '../../../services/expiryReminders';
+import { cancelMarketProposal } from '../../../services/marketProposal';
 import { Icon } from '../../../shared/icons';
 import { uiCopy } from '../../../shared/uiCopy';
 import {
@@ -37,6 +40,7 @@ import {
   getState,
   getCustomCategories,
   addCustomCategory,
+  deleteAppData,
   removeCustomCategory,
   getShopProfile,
   setShopProfile,
@@ -60,9 +64,10 @@ const CAT_EMOJIS = ['🧺', '🏷️', '🏠', '🐶', '💊', '🧸', '🔧', '
 type Props = {
   onBack?: () => void;
   onReplayTour?: () => void;
+  onReset?: () => void;
 };
 
-export function SettingsScreen({ onBack, onReplayTour }: Props) {
+export function SettingsScreen({ onBack, onReplayTour, onReset }: Props) {
   const insets = useSafeAreaInsets();
   const [budget, setBudget] = useState(String(getState().settings.budgetDefault || 200000));
   const [monthlyBudget, setMonthlyBudget] = useState(String(getState().settings.monthlyBudget || ''));
@@ -88,6 +93,9 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
   const [backupError, setBackupError] = useState(false);
   const [testError, setTestError] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [deleteScope, setDeleteScope] = useState<'markets' | 'all' | null>(null);
+  const [deleting, setDeleting] = useState<'markets' | 'all' | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const { width } = useWindowDimensions();
   const inset = width < layout.smallScreen ? layout.smallPageInset : layout.pageInset;
 
@@ -201,6 +209,29 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
     }
   }
 
+  async function confirmDelete() {
+    if (!deleteScope || deleting) return;
+    const scope = deleteScope;
+    setDeleteScope(null);
+    setDeleting(scope);
+    setDeleteError(null);
+    try {
+      if (scope === 'all') cancelMarketProposal();
+      await syncExpiryReminders();
+      await deleteAppData(scope);
+    } catch {
+      setDeleteError(t.deleteError);
+      setDeleting(null);
+      return;
+    }
+    const reminders = await syncExpiryReminders();
+    setDeleting(null);
+    if (reminders === 'error') showAlert(t.deleteReminderError, 'warn');
+    else showToast(scope === 'all' ? t.deleteAllDone : t.deleteMarketsDone);
+    if (scope === 'all') onReset?.();
+  }
+
+  const deleteBusy = deleting !== null || saving || backupBusy || syncing;
   const eff = effectiveProvider(ai);
   const meta = providerMeta(eff);
 
@@ -641,8 +672,44 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
             <Button label={saving ? t.saving : t.save} wrap style={{ flex: 1 }} onPress={() => void save()} disabled={saving} />
           </View>
         </View>
+
+        <Text style={[styles.section, { color: colors.errorText }]} accessibilityRole="header">{t.dangerTitle}</Text>
+        <View style={styles.card}>
+          <Text style={styles.hintSmall}>{t.dangerHint}</Text>
+          <Text style={styles.hintSmall}>{t.deleteMarketsHint}</Text>
+          <Button
+            label={t.deleteMarkets}
+            variant="danger"
+            icon="trash"
+            wrap
+            loading={deleting === 'markets'}
+            disabled={deleteBusy}
+            onPress={() => { setDeleteError(null); setDeleteScope('markets'); }}
+          />
+          <Text style={[styles.hintSmall, styles.divider]}>{t.deleteAllHint}</Text>
+          <Button
+            label={t.deleteAll}
+            variant="danger"
+            icon="trash"
+            wrap
+            loading={deleting === 'all'}
+            disabled={deleteBusy}
+            onPress={() => { setDeleteError(null); setDeleteScope('all'); }}
+          />
+          {deleteError ? <Notice text={deleteError} tone="error" /> : null}
+        </View>
       </ScrollView>
 
+      <InfoModal
+        visible={deleteScope !== null}
+        title={deleteScope === 'all' ? t.deleteAllTitle : t.deleteMarketsTitle}
+        body={`${deleteScope === 'all' ? t.deleteAllHint : t.deleteMarketsHint} ${t.deleteFinal}`}
+        confirmLabel={deleteScope === 'all' ? t.deleteAllConfirm : t.deleteMarketsConfirm}
+        cancelLabel={t.deleteCancel}
+        destructive
+        onClose={() => setDeleteScope(null)}
+        onConfirm={() => void confirmDelete()}
+      />
     </View>
   );
 }
