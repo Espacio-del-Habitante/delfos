@@ -235,6 +235,11 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
     if (el?.focus) {
       el.setAttribute('tabindex', '-1');
       el.focus({ preventScroll: true });
+      let parent = el.parentElement;
+      while (parent) {
+        if (parent.scrollTop > 0) parent.scrollTop = 0;
+        parent = parent.parentElement;
+      }
     }
   }, [visible, ready, view, step]);
 
@@ -520,7 +525,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
           <>
             <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel={c.questions[0]}>
               {(['1', '2', '3', 'more', 'custom'] as const).map((mode, index) => (
-                <View key={mode} style={cellStyle(mode === 'custom')}>
+                <View key={mode} style={cellStyle(mode === 'custom' || width < 360)}>
                   <Choice
                     label={c.people[index]}
                     icon={['🧍', '👥', '👨‍👩‍👧', '👨‍👩‍👧‍👦', '✏️'][index]}
@@ -547,7 +552,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
           <>
             <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel={c.questions[1]}>
               {(['7', '14', '30', 'custom'] as const).map((mode, index) => (
-                <View key={mode} style={cellStyle()}>
+                <View key={mode} style={cellStyle(width < 360)}>
                   <Choice
                     label={c.days[index]}
                     icon={['🗓️', '📅', '🌙', '✏️'][index]}
