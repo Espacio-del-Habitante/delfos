@@ -1,0 +1,159 @@
+{
+  "coffeeA": {
+    "name": "Café",
+    "brand": "Marca A",
+    "price": 22400,
+    "content": 425,
+    "unit": "g",
+    "packCount": 1,
+    "ambiguousPromotion": false
+  },
+  "coffeeB": {
+    "name": "Café",
+    "brand": "Marca B",
+    "price": 24000,
+    "content": 500,
+    "unit": "g",
+    "packCount": 1,
+    "ambiguousPromotion": false
+  },
+  "noPrice": {
+    "name": "Café",
+    "brand": null,
+    "price": null,
+    "content": 500,
+    "unit": "g",
+    "packCount": null,
+    "ambiguousPromotion": false
+  },
+  "proposal": {
+    "items": [
+      {
+        "name": "arroz",
+        "qty": 1,
+        "unit": "kg",
+        "category": "granos"
+      },
+      {
+        "name": "lentejas",
+        "qty": 500,
+        "unit": "g",
+        "category": "granos"
+      },
+      {
+        "name": "banano",
+        "qty": 6,
+        "unit": "und",
+        "category": "frutas"
+      },
+      {
+        "name": "tomate",
+        "qty": 500,
+        "unit": "g",
+        "category": "verduras"
+      }
+    ]
+  },
+  "proposalAllergy": {
+    "items": [
+      {
+        "name": "maní",
+        "qty": 200,
+        "unit": "g",
+        "category": "snacks"
+      },
+      {
+        "name": "mantequilla de maní",
+        "qty": 1,
+        "unit": "und",
+        "category": "otros"
+      },
+      {
+        "name": "arroz",
+        "qty": 1,
+        "unit": "kg",
+        "category": "granos"
+      },
+      {
+        "name": "banano",
+        "qty": 6,
+        "unit": "und",
+        "category": "frutas"
+      }
+    ]
+  },
+  "recipes": {
+    "recipes": [
+      {
+        "title": "Pollo con arroz y verduras",
+        "servings": 2,
+        "minutes": 30,
+        "ingredients": [
+          {
+            "name": "pechuga de pollo",
+            "qty": 300,
+            "unit": "g",
+            "state": "crudo"
+          },
+          {
+            "name": "arroz",
+            "qty": 200,
+            "unit": "g",
+            "state": "crudo"
+          },
+          {
+            "name": "verduras",
+            "qty": 100,
+            "unit": "g",
+            "state": "crudo"
+          }
+        ],
+        "steps": [
+          "Cocina el arroz.",
+          "Cocina el pollo y las verduras.",
+          "Sirve todo junto."
+        ],
+        "slots": [
+          "almuerzo",
+          "cena"
+        ],
+        "description": "Plato sencillo.",
+        "emoji": "🍚"
+      },
+      {
+        "title": "Arroz con lentejas",
+        "servings": 2,
+        "minutes": 35,
+        "ingredients": [
+          {
+            "name": "arroz",
+            "qty": 300,
+            "unit": "g",
+            "state": "crudo"
+          },
+          {
+            "name": "lentejas",
+            "qty": 150,
+            "unit": "g",
+            "state": "crudo"
+          }
+        ],
+        "steps": [
+          "Cocina las lentejas.",
+          "Cocina el arroz y mezcla."
+        ],
+        "slots": [
+          "almuerzo",
+          "cena"
+        ],
+        "description": "Plato de granos.",
+        "emoji": "🍲"
+      }
+    ]
+  },
+  "energyArithmetic": [
+    450,
+    650,
+    500
+  ]
+}
