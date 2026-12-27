@@ -1,7 +1,7 @@
 /**
  * Reejecución de los 34 escenarios de aceptación sobre la versión remediada.
  * Los criterios de dinero siguen en $0. Los porcentajes visibles usan la política
- * de presentación: presupuesto con hasta 3 decimales y variaciones con 2.
+ * de presentación: presupuesto con hasta 2 decimales y variaciones con 2.
  */
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
