@@ -494,9 +494,9 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
             aria-checked={ai.cloud_enabled}
             onPress={() => patchAi({ cloud_enabled: !ai.cloud_enabled })}
             onKeyDown={(e) => {
-              if (Platform.OS === 'web' && (e.key === ' ' || e.nativeEvent?.key === ' ')) {
+              if (Platform.OS === 'web' && e.nativeEvent?.key === ' ') {
                 e.preventDefault();
-                if (!e.repeat) patchAi({ cloud_enabled: !ai.cloud_enabled });
+                patchAi({ cloud_enabled: !ai.cloud_enabled });
               }
             }}
           >
