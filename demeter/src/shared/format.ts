@@ -1,4 +1,9 @@
 import { bogotaYmd } from '../domain/dates';
+import { historyCopy } from './copy/history';
+
+export function formatStoreName(name?: string | null) {
+  return name && name !== 'MercApp' ? name : historyCopy.defaultStore;
+}
 export function formatCop(amount: number | null | undefined) {
   const n = Math.round(Number(amount) || 0);
   const abs = Math.abs(n).toLocaleString('es-CO');

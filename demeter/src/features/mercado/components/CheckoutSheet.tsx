@@ -195,6 +195,15 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
               </View>
             </View>
 
+            <Text style={styles.hint}>
+              {featureEnabled('delfosSync') ? f.syncHint : f.localHint}
+            </Text>
+
+            <Pressable onPress={onClose} style={styles.cancel} accessibilityRole="button">
+              <Text style={styles.cancelTxt}>{f.continueShopping}</Text>
+            </Pressable>
+          </ScrollView>
+          <View style={{ gap: space.sm, paddingTop: space.sm }}>
             {err && <Text style={styles.err} accessibilityLiveRegion="polite">{err}</Text>}
 
             <Pressable
@@ -224,15 +233,7 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
                 </Text>
               )}
             </Pressable>
-
-            <Text style={styles.hint}>
-              {featureEnabled('delfosSync') ? f.syncHint : f.localHint}
-            </Text>
-
-            <Pressable onPress={onClose} style={styles.cancel} accessibilityRole="button">
-              <Text style={styles.cancelTxt}>{f.continueShopping}</Text>
-            </Pressable>
-          </ScrollView>
+          </View>
         </View>
       </KeyboardAvoidingView>
     </MotionModal>

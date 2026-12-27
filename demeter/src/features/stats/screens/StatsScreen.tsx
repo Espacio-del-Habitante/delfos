@@ -5,7 +5,7 @@ import { View, Text, StyleSheet, ScrollView, Share, Pressable, useWindowDimensio
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { colors, layout, radius, space, typography } from '../../../shared/theme';
-import { formatCop, formatDate, formatMonth, formatPercent, formatQty, formatUnit } from '../../../shared/format';
+import { formatStoreName, formatCop, formatDate, formatMonth, formatPercent, formatQty, formatUnit } from '../../../shared/format';
 import { navPillTop } from '../../../shared/BottomNav';
 import { categoryMeta, mergeCategories } from '../../../domain/categories';
 import {
@@ -364,7 +364,7 @@ export function StatsScreen() {
                   {activePrice.qty != null && activePrice.amount != null ? (
                     <Text style={ds.body}>
                       {c.purchase(formatQty(activePrice.qty, activePrice.unit), formatCop(activePrice.amount))}
-                      {activeStore ? ` · ${activeStore}` : ''}
+                      {activeStore ? ` · ${formatStoreName(activeStore)}` : ''}
                     </Text>
                   ) : null}
                 </View>
@@ -388,7 +388,7 @@ export function StatsScreen() {
                         {point.qty != null && point.amount != null ? (
                           <Text style={ds.meta}>
                             {c.purchase(formatQty(point.qty, point.unit), formatCop(point.amount))}
-                            {store ? ` · ${store}` : ''}
+                            {store ? ` · ${formatStoreName(store)}` : ''}
                           </Text>
                         ) : null}
                       </View>

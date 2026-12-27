@@ -37,7 +37,7 @@ import { Illustration } from '../../../shared/assets';
 import { Icon } from '../../../shared/icons';
 import { useReducedMotion } from '../../../shared/modalMotion';
 import { Choice, FeaturePage, Field, Notice, planningStyles, useStoreTick } from '../../../shared/planningUi';
-import { formatQty, formatUnit } from '../../../shared/format';
+import { formatStoreName, formatQty, formatUnit } from '../../../shared/format';
 import { ExpiryAmounts, expiryPackContent } from '../../../shared/ExpiryEditor';
 import { friendlyError } from '../../../shared/appError';
 import { categoryMeta } from '../../../domain/categories';
@@ -364,7 +364,7 @@ export function ExpiryPanel({
             {item.brand ? <Text style={planningStyles.body}>{c.brand(item.brand)}</Text> : null}
             <Text style={planningStyles.body}>
               {c.purchase(
-                trip.storeName || 'MercApp',
+                formatStoreName(trip.storeName),
                 Number.isNaN(purchase.getTime()) ? '' : formatExpiryDate(localDate(purchase)),
               )}
             </Text>

@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { personalInflation, statsHistoryName, type InflationProduct } from '../../../domain/personalInflation';
 import { priceChangeRows } from '../../../domain/stats';
 import { getProducts, initStore, listStatsTrips, subscribe } from '../../../services/store';
-import { formatCop, formatDate, formatMonth, formatQty, formatUnit } from '../../../shared/format';
+import { formatStoreName, formatCop, formatDate, formatMonth, formatQty, formatUnit } from '../../../shared/format';
 import { Choice, FeaturePage, Loading, Notice, planningStyles, useStoreTick } from '../../../shared/planningUi';
 import { colors, fonts, radius, space, typography } from '../../../shared/theme';
 import { Button, SoftCard } from '../../../shared/ui';
@@ -410,7 +410,7 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
                       <Text style={styles.meta}>
                         {copy.historyPurchase(formatQty(point.qty, point.unit), formatCop(point.amount))}
                       </Text>
-                      {point.storeName ? <Text style={styles.meta}>{point.storeName}</Text> : null}
+                      {point.storeName ? <Text style={styles.meta}>{formatStoreName(point.storeName)}</Text> : null}
                       {change != null ? <Text style={styles.meta}>{percent(change, true)}</Text> : null}
                     </Pressable>
                   );

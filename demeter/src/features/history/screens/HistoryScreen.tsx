@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Illustration } from '../../../shared/assets';
 import { colors, fonts, layout, radius, softCard, space, typography } from '../../../shared/theme';
-import { formatCop, formatDate, formatMonth, formatQty, formatUnit } from '../../../shared/format';
+import { formatStoreName, formatCop, formatDate, formatMonth, formatQty, formatUnit } from '../../../shared/format';
 import { categoryMeta, mergeCategories } from '../../../domain/categories';
 import { tripLineTotal, tripReconcile } from '../../../domain/stats';
 import { monthKeyBogota } from '../../../domain/dates';
@@ -281,7 +281,7 @@ function tripTotalDisplay(t: Trip) {
 }
 
 function tripStore(t: Trip) {
-  return t.storeName && t.storeName !== 'MercApp' ? t.storeName : c.defaultStore;
+  return formatStoreName(t.storeName);
 }
 
 function tripDate(trip: { closedAt?: string | null; createdAt: string }) {
