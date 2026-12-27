@@ -336,7 +336,7 @@ try {
     await page.getByText('papa').first().click(); clicks += 1;
     const t1 = Date.now();
     await page.getByLabel('Cantidad (admite decimales)').fill('3');
-    await page.getByText('Listo', { exact: true }).click(); clicks += 2;
+    await page.getByRole('dialog').getByRole('button', { name: 'Listo', exact: true }).click(); clicks += 2;
     const editMs = Date.now() - t1;
     const edited = activeTrip(await stored(page)).items[0]?.qty === 3;
     const sizes = [];
@@ -469,7 +469,7 @@ try {
     await closeComposer(page);
     await page.getByText('papa').first().click();
     await page.getByLabel('Cantidad (admite decimales)').fill('-3');
-    await page.getByText('Listo', { exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Listo', exact: true }).click();
     await page.waitForTimeout(400);
     const item = activeTrip(await stored(page))?.items?.[0];
     notes.invalid = { qty: item?.qty, amount: item?.amount, shot: await shot(page, 'e2e-g-invalido') };

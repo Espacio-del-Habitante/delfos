@@ -155,6 +155,10 @@ async function main() {
     }
 
     // Ajustes: backup basura
+    for (let i = 0; i < 3 && await page.getByRole('dialog').count(); i++) {
+      await page.getByRole('dialog').last().getByRole('button', { name: 'Cerrar', exact: true }).click();
+      await page.waitForTimeout(400);
+    }
     await page.getByRole('tab', { name: 'Ajustes' }).click({ force: true });
     await page.waitForTimeout(500);
     await page.getByText(/Pegar copia|Pegar JSON/i).scrollIntoViewIfNeeded().catch(() => {});

@@ -131,7 +131,8 @@ async function visibleHas(page, text) {
 
 async function go(page, label) {
   const tab = page.getByRole('tab', { name: label });
-  if (await tab.count()) await tab.first().click();
+  if (['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Ajustes'].includes(label)) await tab.first().click();
+  else if (await tab.count()) await tab.first().click();
   else {
     const btn = page.getByRole('button', { name: label });
     if (await btn.count()) await btn.first().click();
