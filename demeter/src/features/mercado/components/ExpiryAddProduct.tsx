@@ -148,8 +148,8 @@ export function ExpiryAddProduct({
               onPress={() => setUnit(u.id)}
             />
           ))}
-      </View>
-      <Field label={c.price} value={price} onChangeText={setPrice} numeric />
+        </View>
+        <Field label={c.price} value={price} onChangeText={setPrice} numeric />
       </View>
       <View style={[planningStyles.card, { padding: space.lg, gap: space.md }]}>
         <Text style={typography.section} accessibilityRole="header">{c.optional}</Text>
