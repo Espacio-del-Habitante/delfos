@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Easing, Modal, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Modal, StyleSheet, View, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAndroidKeyboard, useKeyboardViewport } from './keyboardInset';
 import { motion } from './theme';
 
 const EASE_OUT = Easing.bezier(...motion.easeOut);
@@ -148,10 +150,23 @@ export function MotionModal({
       onRequestClose={onRequestClose}
     >
       <Animated.View pointerEvents={visible ? 'auto' : 'none'} style={[styles.fill, motionStyle]}>
-        {children}
+        <ModalArea kind={kind}>{children}</ModalArea>
       </Animated.View>
     </Modal>
   );
+}
+
+function ModalArea({ kind, children }: { kind: Kind; children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardViewport();
+  const android = useAndroidKeyboard();
+  const area: ViewStyle = {
+    paddingTop: kind === 'page' ? keyboard?.top ?? 0 : Math.max(insets.top, keyboard?.top ?? 0),
+    paddingBottom: keyboard?.bottom ?? android,
+    paddingLeft: insets.left,
+    paddingRight: insets.right,
+  };
+  return <View style={[styles.fill, area]}>{children}</View>;
 }
 
 const styles = StyleSheet.create({

@@ -548,11 +548,10 @@ test('PRECIO-MODO', 'Interpretar el valor escrito según el modo de precio selec
 test('TECLADO', 'Mantener visibles los campos al abrir el teclado móvil', async (t) => {
   const a = await open(t, { state: b01(), width: 375, height: 667 });
   await a.context.addInitScript(() => {
-    const viewport = new EventTarget();
-    Object.assign(viewport, { height: innerHeight, offsetTop: 0, scale: 1 });
-    Object.defineProperty(window, 'visualViewport', { value: viewport, configurable: true });
+    const viewport = window.visualViewport;
     window.setKeyboard = (height, offsetTop = 0) => {
-      Object.assign(viewport, { height, offsetTop });
+      Object.defineProperty(viewport, 'height', { configurable: true, get: () => height });
+      Object.defineProperty(viewport, 'offsetTop', { configurable: true, get: () => offsetTop });
       viewport.dispatchEvent(new Event('resize'));
     };
   });
@@ -575,6 +574,119 @@ test('TECLADO', 'Mantener visibles los campos al abrir el teclado móvil', async
   await a.page.evaluate(() => window.setKeyboard(innerHeight));
   await saveEdit(a);
   await until(async () => (await cart(a)).some((i) => i.name === 'arroz integral'), 'No se guardó el nombre');
+});
+
+test('D04', 'Conservar el texto escrito al abrir la comparación manual', async (t) => {
+  const a = await open(t, { state: b01(), width: 375, height: 667 });
+  await click(a, 'Comparar productos');
+  await control(a, 'Escribir producto').waitFor();
+  await a.page.waitForTimeout(200);
+  // Retrasa el enfoque diferido para escribir antes de que se ejecute.
+  await a.page.evaluate(() => {
+    const original = window.setTimeout;
+    window.setTimeout = function (fn, delay, ...args) {
+      return original.call(window, fn, delay === 50 ? 600 : delay, ...args);
+    };
+    window.restoreTimeout = () => { window.setTimeout = original; };
+  });
+  const tabTo = async (locator) => {
+    await locator.waitFor();
+    for (let i = 0; i < 100; i++) {
+      if (await locator.evaluate((e) => e === document.activeElement)) return;
+      await a.page.keyboard.press('Tab');
+    }
+    throw new Error(`No se alcanzó con Tab: ${locator}`);
+  };
+  await tabTo(control(a, 'Escribir producto'));
+  await a.page.keyboard.press('Enter');
+  const name = a.page.getByRole('textbox', { name: /^Nombre( del producto)?, producto A$/ });
+  await tabTo(name);
+  await a.page.keyboard.type('Ca');
+  await a.page.waitForTimeout(800);
+  await a.page.keyboard.type('fé');
+  assert.equal(await name.inputValue(), 'Café');
+  assert(await name.evaluate((e) => e === document.activeElement));
+  await a.page.evaluate(() => window.restoreTimeout());
+  for (let i = 0; i < 5; i++) {
+    await name.fill('');
+    await a.page.keyboard.type('Café con azúcar 123');
+    assert.equal(await name.inputValue(), 'Café con azúcar 123');
+  }
+});
+
+test('MOVIL', 'Respetar áreas seguras y teclado en pantallas pequeñas', async (t) => {
+  for (const [width, height] of [[320, 568], [375, 667], [390, 844], [430, 932]]) {
+    const a = await open(t, { state: b01(), width, height });
+    const cdp = await a.context.newCDPSession(a.page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 44, bottom: 34, left: 12, right: 12 } });
+    await a.page.waitForTimeout(200);
+    const keyboard = async (amount) => {
+      await a.page.evaluate((amount) => {
+        const v = window.visualViewport;
+        if (amount) Object.defineProperty(v, 'height', { configurable: true, get: () => innerHeight - amount });
+        else delete v.height;
+        v.dispatchEvent(new Event('resize'));
+      }, amount);
+      await a.page.waitForTimeout(350);
+    };
+    const accessible = async (locator, bottom = height) => {
+      const r = await locator.evaluate((e) => {
+        const b = e.getBoundingClientRect();
+        const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+        return { x: b.x, y: b.y, right: b.right, bottom: b.bottom, hit: !!hit && (hit === e || e.contains(hit)) };
+      });
+      assert(r.hit && r.x >= 11 && r.right <= width - 11 && r.y >= 43 && r.bottom <= bottom + 1,
+        `${width}px: ${locator} ${JSON.stringify(r)}`);
+    };
+    for (const name of ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Ajustes']) {
+      await tab(a, name);
+      await accessible(control(a, name, 'tab'), height - 34);
+      assert(await a.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${width}px ${name}`);
+    }
+    const amount = width === 320 ? 240 : 300;
+    const settings = a.page.getByLabel('Dirección del servicio', { exact: true });
+    await settings.focus();
+    await keyboard(amount);
+    await accessible(settings, height - amount);
+    await settings.blur();
+    await keyboard(0);
+
+    await tab(a, 'Mercado');
+    await click(a, 'Comparar productos');
+    await click(a, 'Escribir producto');
+    await a.page.waitForTimeout(150);
+    await a.page.getByLabel('Unidades por empaque, producto A', { exact: true }).focus();
+    await keyboard(amount);
+    await accessible(a.page.getByLabel('Unidades por empaque, producto A', { exact: true }), height - amount);
+    await accessible(dialog(a).getByRole('button', { name: 'Guardar producto', exact: true }), height - amount);
+    await accessible(dialog(a).getByRole('button', { name: 'Cerrar', exact: true }), height - amount);
+    await keyboard(0);
+    await dialog(a).getByRole('button', { name: 'Cerrar', exact: true }).click();
+    await click(a, 'Salir');
+    await until(async () => (await a.page.getByRole('dialog').count()) === 0, 'No se cerró la comparación');
+
+    await edit(a, 'arroz');
+    await dialog(a).getByLabel('Precio total', { exact: true }).focus();
+    await keyboard(amount);
+    await accessible(dialog(a).getByRole('button', { name: 'Listo', exact: true }), height - amount);
+    await accessible(dialog(a).getByRole('button', { name: 'Cerrar', exact: true }), height - amount);
+    await keyboard(0);
+    await dialog(a).getByRole('button', { name: 'Cerrar', exact: true }).click();
+
+    await click(a, 'Agregar producto');
+    const close = control(a, 'Cerrar barra de escritura');
+    const finish = await control(a, 'Cerrar compra').boundingBox();
+    const closeBox = await close.boundingBox();
+    assert(finish && closeBox && Math.abs(finish.y + finish.height / 2 - closeBox.y - closeBox.height / 2) < 8,
+      `${width}px: los controles del registro comparten fila`);
+    await keyboard(amount);
+    await accessible(close, height - amount);
+    await close.click();
+    await keyboard(0);
+    assert.equal(await a.page.evaluate(() => document.documentElement.lang), 'es');
+    assert.match(await a.page.locator('meta[name="viewport"]').getAttribute('content'), /viewport-fit=cover/);
+    await a.context.close();
+  }
 });
 
 test('B05', 'Rechazar cantidades y precios inválidos sin cambiar el carrito', async (t) => {

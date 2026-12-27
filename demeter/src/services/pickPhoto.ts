@@ -1,10 +1,29 @@
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
+import { compareCopy } from '../shared/copy/compare';
 
-/** Foto del producto → data URL. Web: file input; nativo: null hasta ImagePicker. */
+/** Foto del producto → data URL. Web: file input; nativo: cámara o galería. */
 export function pickProductPhoto(): Promise<string | null> {
-  if (Platform.OS !== 'web' || typeof document === 'undefined') {
-    return Promise.resolve(null);
+  if (Platform.OS !== 'web') {
+    return new Promise((resolve) => {
+      const pick = (source: 'camera' | 'gallery') => {
+        void pickComparisonPhoto(source).then(resolve, (e: unknown) => {
+          Alert.alert('📷 No pudimos agregar la foto', e instanceof Error ? e.message : 'Inténtalo de nuevo.');
+          resolve(null);
+        });
+      };
+      Alert.alert(
+        'Agregar foto',
+        undefined,
+        [
+          { text: compareCopy.camera, onPress: () => pick('camera') },
+          { text: compareCopy.gallery, onPress: () => pick('gallery') },
+          { text: 'Cancelar', style: 'cancel', onPress: () => resolve(null) },
+        ],
+        { cancelable: true, onDismiss: () => resolve(null) },
+      );
+    });
   }
+  if (typeof document === 'undefined') return Promise.resolve(null);
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';

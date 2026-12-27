@@ -29,8 +29,10 @@
       },
       "permissions": [
         "RECORD_AUDIO",
-        "CAMERA"
+        "CAMERA",
+        "POST_NOTIFICATIONS"
       ],
+      "softwareKeyboardLayoutMode": "resize",
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -51,7 +53,7 @@
         {
           "cameraPermission": "MercApp usa la cámara para leer productos y comparar sus precios.",
           "photosPermission": "MercApp usa las imágenes que eliges para comparar productos.",
-          "microphonePermission": false
+          "microphonePermission": "MercApp usa el micrófono para dictar productos."
         }
       ],
       [
