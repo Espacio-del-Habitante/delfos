@@ -28,7 +28,6 @@ type Aggregate = {
   unit: string;
   qty: number;
   amount: number;
-  recordedAmount: number;
 };
 
 type Month = {
@@ -213,11 +212,10 @@ export function personalInflation(
       const name = originalName.replace(SIZE_SUFFIX, '').trim() || originalName;
       let product = month.products.get(key);
       if (!product) {
-        product = { key, name, originalName, unit, qty: 0, amount: 0, recordedAmount: 0 };
+        product = { key, name, originalName, unit, qty: 0, amount: 0 };
         month.products.set(key, product);
       }
       if (positive(item.amount)) {
-        product.recordedAmount += item.amount;
         month.recordedAmount += item.amount;
       }
       if (!family || !normalized || !positive(item.amount) || item.needsReview) {

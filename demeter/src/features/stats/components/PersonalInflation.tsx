@@ -20,7 +20,7 @@ function percent(value: number, signed = false) {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  return `${rounded < 0 ? '−' : signed && rounded > 0 ? '+' : ''}${text} %`;
+  return `${rounded < 0 ? '−' : signed && rounded > 0 ? '+' : ''}${text}\u00a0%`;
 }
 
 function signedMoney(value: number) {
@@ -178,10 +178,10 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
 
   const chartPoints = data.series.map((point) => {
     const isBase = point.status === 'base';
-    const value = isBase ? reference?.baseCost ?? null : point.currentCost;
+    const value = isBase ? 0 : point.pct;
     const label = period(point.month);
     const detail = isBase
-      ? copy.baseChart(label, value == null ? copy.noData : formatCop(value))
+      ? copy.baseChart(label, reference?.baseCost == null ? copy.noData : formatCop(reference.baseCost))
       : point.status === 'ready'
         ? copy.chartValue(label, formatCop(point.currentCost!), percent(point.pct!, true))
         : `${label} · ${data.periods.some((p) => p.key === point.month) ? copy.noData : copy.noPurchases}`;
@@ -204,7 +204,7 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
             ? copy.chartCoverage(point.comparedCount, point.totalCount)
             : '',
       ongoing: data.periods.some((p) => p.key === point.month && p.incomplete),
-      accessibilityLabel: copy.chartA11y(label, detail),
+      accessibilityLabel: copy.chartA11y(detail),
       detail,
     };
   });
@@ -385,16 +385,13 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
                   const previous = rows[index + 1];
                   const change = previous ? ((point.price - previous.price) / previous.price) * 100 : null;
                   const date = dateName(point.date);
-                  const ongoing = data.periods.some((p) => p.key === point.month && p.incomplete);
                   return (
                     <View
                       key={`${point.date}-${index}`}
-                      accessible
-                      accessibilityLabel={copy.historyA11y(date, formatCop(point.price), formatUnit(point.unit))}
                       style={styles.product}
                     >
                       <View style={styles.between}>
-                        <Text style={[styles.name, styles.flex]}>{ongoing ? copy.withOngoing(date) : date}</Text>
+                        <Text style={[styles.name, styles.flex]}>{date}</Text>
                         <Text style={styles.amount}>{formatCop(point.price)}</Text>
                       </View>
                       <Text style={styles.meta}>
@@ -433,8 +430,8 @@ const styles = StyleSheet.create({
     padding: space.sm,
     gap: 2,
   },
-  hero: { ...type.title, fontSize: 28, lineHeight: 34, color: colors.primaryDark },
-  money: { ...type.title, fontSize: 20, lineHeight: 34, color: colors.primaryDark },
+  hero: { ...type.title, fontSize: 24, lineHeight: 30, color: colors.primaryDark },
+  money: { ...type.title, fontSize: 18, lineHeight: 24, color: colors.primaryDark },
   between: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space.xs },
   flex: { flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 0 },
   amount: { ...type.body, fontFamily: 'Inter_700Bold', fontWeight: '700', fontSize: 14, color: colors.primaryDark },

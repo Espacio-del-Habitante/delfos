@@ -301,10 +301,12 @@ export function InflationChart({
   const columnWidth = Math.max(108, width / Math.max(points.length, 1));
   const totalWidth = columnWidth * points.length;
   const values = points.flatMap((point) => (point.value == null ? [] : [point.value]));
-  const max = Math.max(...values, 1);
+  const max = Math.max(...values, 0);
+  const min = Math.min(...values, 0);
+  const span = max - min || 1;
   const height = 112;
   const x = (index: number) => columnWidth * index + columnWidth / 2;
-  const y = (value: number) => height - 8 - (value / max) * (height - 20);
+  const y = (value: number) => height - 10 - ((value - min) / span) * (height - 24);
   const firstKey = points[0]?.key;
 
   useEffect(() => {
@@ -317,8 +319,7 @@ export function InflationChart({
         <View style={{ width: totalWidth }}>
           <View style={{ height }}>
             <Svg width={totalWidth} height={height} pointerEvents="none">
-              <Line x1={0} x2={totalWidth} y1={y(0)} y2={y(0)} stroke={colors.border} strokeWidth={1} />
-              <Line x1={0} x2={totalWidth} y1={y(max)} y2={y(max)} stroke={colors.border} strokeWidth={1} />
+              <Line x1={0} x2={totalWidth} y1={y(0)} y2={y(0)} stroke={colors.muted} strokeWidth={1} strokeDasharray="3 3" />
               {points.slice(1).map((point, i) => {
                 const previous = points[i];
                 if (point.value == null || previous.value == null) return null;
@@ -360,6 +361,7 @@ export function InflationChart({
                 importantForAccessibility="no-hide-descendants"
                 accessibilityElementsHidden
                 focusable={false}
+                tabIndex={-1}
                 style={{ width: columnWidth, height }}
               />
             ))}
@@ -384,8 +386,7 @@ export function InflationChart({
                   ]}
                 >
                   <Text style={inflationStyles.value}>{point.valueLabel}</Text>
-                  <Text style={inflationStyles.label}>{point.month}</Text>
-                  <Text style={inflationStyles.label}>{point.year}</Text>
+                  <Text style={inflationStyles.label}>{point.month} {point.year}</Text>
                   {point.ongoing ? <Text style={inflationStyles.label}>{uiCopy.inflation.ongoing}</Text> : null}
                   <Text style={inflationStyles.label}>{point.caption}</Text>
                 </Pressable>
