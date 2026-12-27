@@ -4,6 +4,36 @@ export function formatCop(amount: number | null | undefined) {
   return `${n < 0 ? '-' : ''}$${abs}`;
 }
 
+/** Pesos con hasta 2 decimales, para precios unitarios y montos fraccionarios. */
+export function formatCopDecimal(amount: number) {
+  if (!Number.isFinite(amount)) return '—';
+  const rounded = Math.round((Math.abs(amount) + Number.EPSILON) * 100) / 100;
+  const value = rounded.toLocaleString('es-CO', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+  return `${amount < 0 && rounded > 0 ? '-' : ''}$${value}`;
+}
+
+export function formatCompareNumber(value: number, maximumFractionDigits = 3) {
+  if (!Number.isFinite(value)) return '—';
+  return value.toLocaleString('es-CO', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits,
+  });
+}
+
+/** Diferencias de contenido: usa gramos o mililitros cuando es menor que la unidad base. */
+export function formatCompareQty(qty: number, unit: string) {
+  let q = Math.abs(qty);
+  let u = unit;
+  if (q > 0 && q < 1 && (u === 'kg' || u === 'lt')) {
+    q *= 1000;
+    u = u === 'kg' ? 'g' : 'ml';
+  }
+  return `${formatCompareNumber(q)} ${formatUnit(u, Number(q.toFixed(3)))}`;
+}
+
 const UNIT_ONE: Record<string, string> = {
   und: 'unidad',
   paq: 'paquete',

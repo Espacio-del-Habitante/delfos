@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -20,24 +20,34 @@ export function FeaturePage({
   visible,
   title,
   onClose,
+  onBack,
+  wide = false,
+  scrollKey,
   children,
   footer,
 }: {
   visible: boolean;
   title: string;
   onClose: () => void;
+  onBack?: () => void;
+  wide?: boolean;
+  scrollKey?: string;
   children: ReactNode;
   footer?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (scrollKey !== undefined) scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [scrollKey]);
   return (
-    <MotionModal visible={visible} kind="page" onRequestClose={onClose}>
+    <MotionModal visible={visible} kind="page" onRequestClose={onBack || onClose}>
       <KeyboardAvoidingView
         style={s.root}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         accessibilityViewIsModal
       >
-        <View style={[s.inner, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }]}>
+        <View style={[s.inner, wide && { maxWidth: 960 }, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }]}>
           <View style={s.header}>
             <Text style={s.title} accessibilityRole="header">{title}</Text>
             <IconButton onPress={onClose} accessibilityLabel={uiCopy.planning.close}>
@@ -45,6 +55,7 @@ export function FeaturePage({
             </IconButton>
           </View>
           <ScrollView
+            ref={scroll}
             style={{ flex: 1 }}
             contentContainerStyle={s.content}
             keyboardShouldPersistTaps="handled"
