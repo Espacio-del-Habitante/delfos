@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import {
   ingredientIdentity,
   mealToday,
@@ -21,7 +21,8 @@ import {
 } from '../../../domain/planning';
 import { Choice, Field, Notice, planningStyles as p } from '../../../shared/planningUi';
 import { Button, IconButton, Input, SoftCard } from '../../../shared/ui';
-import { colors, radius, space } from '../../../shared/theme';
+import { colors, fonts, radius, space, typography } from '../../../shared/theme';
+import { Icon } from '../../../shared/icons';
 import { uiCopy } from '../../../shared/uiCopy';
 
 const c = uiCopy.meals;
@@ -55,11 +56,9 @@ export function ServingsControl({
   return (
     <View style={{ gap: space.xs }}>
       <View style={p.between}>
-        <Text style={p.label}>{c.servings}</Text>
-        <View style={p.row}>
-          <IconButton accessibilityLabel={c.decrease} onPress={() => change(Math.max(1, value - 1))}>
-            <Text style={s.stepper}>−</Text>
-          </IconButton>
+        <Text style={s.itemTitle}>{c.servings}</Text>
+        <View style={[p.row, { gap: space.sm, flexWrap: 'nowrap' }]}>
+          <IconButton accessibilityLabel={c.decrease} icon="minus" onPress={() => change(Math.max(1, value - 1))} />
           <Input
             value={shown}
             onChangeText={(v) => {
@@ -79,9 +78,7 @@ export function ServingsControl({
             accessibilityLabel={c.servings}
             style={s.input}
           />
-          <IconButton accessibilityLabel={c.increase} onPress={() => change(Math.min(100, value + 1))}>
-            <Text style={s.stepper}>+</Text>
-          </IconButton>
+          <IconButton accessibilityLabel={c.increase} icon="plus" onPress={() => change(Math.min(100, value + 1))} />
         </View>
       </View>
       {invalid ? <Text style={p.error}>{c.invalidServings}</Text> : null}
@@ -97,7 +94,9 @@ export function MealRecipeDetail({
   busy,
   onSave,
   onDelete,
+  servingsControl,
 }: {
+  servingsControl?: ReactNode;
   recipe: StructuredRecipe;
   available: AvailableFood[];
   date?: string;
@@ -109,35 +108,26 @@ export function MealRecipeDetail({
   const [confirm, setConfirm] = useState(false);
   const energy = recipeEnergy(recipe);
   const missing = recipeMissing(recipe, available, date);
-  const { width } = useWindowDimensions();
 
   return (
-    <View style={p.stack}>
-      <SoftCard style={s.card}>
+    <View style={{ gap: space.lg }}>
+      <SoftCard tone="plan" style={s.card}>
         <View style={s.hero}>
-          <Text style={s.emoji}>{recipe.emoji || '🍽️'}</Text>
+          <Text style={s.emoji} aria-hidden accessibilityElementsHidden importantForAccessibility="no">{recipe.emoji || '🍽️'}</Text>
+          <Text style={s.heroTitle} accessibilityRole="header">{recipe.title}</Text>
         </View>
-        <Text style={p.question} accessibilityRole="header">{recipe.title}</Text>
-        <Text style={p.body}>{c.meta(recipe.minutes, recipe.servings)}</Text>
-        {recipe.description ? <Text style={p.body}>{recipe.description}</Text> : null}
-        <Text style={p.muted}>
+        <Text style={s.heroMeta}>{c.meta(recipe.minutes, recipe.servings)}</Text>
+        {recipe.description ? <Text style={s.heroBody}>{recipe.description}</Text> : null}
+        <Text style={s.heroMeta}>
           {recipe.source === 'ai' ? c.aiSource : recipe.source === 'local' ? c.localSource : c.userSource}
         </Text>
       </SoftCard>
 
-      <View style={[p.row, { alignItems: 'stretch' }]}>
-        <SoftCard style={[s.card, s.tile, width < 340 && { flexBasis: '100%' }]}>
-          <Text style={p.amount}>{energyText(energy.perServing, 'serving')}</Text>
-        </SoftCard>
-        <SoftCard style={[s.card, s.tile, width < 340 && { flexBasis: '100%' }]}>
-          <Text style={p.amount}>{energyText(energy.total, 'total')}</Text>
-        </SoftCard>
-      </View>
-      {energy.total.partial ? <Notice tone="warn" text={c.unknownIngredients(energy.total.unknown)} /> : null}
-      <Text style={[p.muted, { color: colors.text }]}>{c.energyDisclaimer} {c.energySource(NUTRITION_SOURCE)}</Text>
+      {servingsControl ? <SoftCard style={s.card}>{servingsControl}</SoftCard> : null}
 
       <SoftCard style={s.card}>
-        <Text style={p.heading} accessibilityRole="header">{c.ingredients}</Text>
+        <Text style={s.heading} accessibilityRole="header">{c.ingredients}</Text>
+        <Text style={p.muted}>{c.quantitiesFor(recipe.servings)}</Text>
         {recipe.ingredients.map((i, index) => {
           const lack = missing.find(
             (m) => ingredientIdentity(m) === ingredientIdentity(i) &&
@@ -145,13 +135,19 @@ export function MealRecipeDetail({
           );
           const kcal = energy.ingredients[index];
           return (
-            <View key={`${i.name}-${index}`} style={index ? p.divider : p.stack}>
-              <Text style={p.label}>{c.ingredient(i.name, i.qty, i.unit, i.state ? c.states[i.state] : undefined)}</Text>
+            <View key={`${i.name}-${index}`} style={s.ingredient}>
+              <Text style={s.itemTitle}>
+                {i.name}: <Text style={s.quantity}>{c.quantity(i.qty, i.unit)}</Text>
+                {i.state ? ` (${c.states[i.state]})` : ''}
+              </Text>
               <View style={p.between}>
-                <Text style={lack ? p.error : p.amount}>
-                  {lack ? c.missingAmount(lack.qty, lack.unit) : c.have}
-                </Text>
-                <Text style={p.muted}>{kcal == null ? c.unknownEnergy : c.ingredientEnergy(kcal)}</Text>
+                <View style={s.inline}>
+                  <Icon name={lack ? 'shopping-cart' : 'check'} size={16} color={lack ? colors.errorText : colors.primaryDark} />
+                  <Text style={[lack ? p.error : s.have, { flexShrink: 1 }]}>
+                    {lack ? c.missingAmount(lack.qty, lack.unit) : c.have}
+                  </Text>
+                </View>
+                <Text style={p.muted}>{kcal == null ? c.unknownEnergy : c.ingredientEstimatedEnergy(kcal)}</Text>
               </View>
             </View>
           );
@@ -159,16 +155,34 @@ export function MealRecipeDetail({
       </SoftCard>
 
       <SoftCard style={s.card}>
-        <Text style={p.heading} accessibilityRole="header">{c.instructions}</Text>
+        <Text style={s.heading} accessibilityRole="header">{c.instructions}</Text>
         {recipe.steps.map((step, index) => (
-          <Text key={index} style={p.body}>{c.step(index + 1, step)}</Text>
+          <View key={index} style={s.stepRow}>
+            <View style={s.stepNum}>
+              <Text style={s.stepNumText}>{index + 1}</Text>
+            </View>
+            <Text style={[typography.body, { flex: 1, minWidth: 0 }]}>{step}</Text>
+          </View>
         ))}
       </SoftCard>
+
+      <SoftCard style={s.card}>
+        <View style={s.inline}>
+          <Icon name="info" size={20} color={colors.plan} />
+          <Text style={[s.heading, { flex: 1 }]} accessibilityRole="header">{c.estimatedNutrition}</Text>
+        </View>
+        <Text style={p.amount}>{energyText(energy.perServing, 'serving')}</Text>
+        <Text style={p.body}>{energyText(energy.total, 'total')}</Text>
+        {energy.total.partial ? <Notice tone="warn" text={c.unknownIngredients(energy.total.unknown)} /> : null}
+        <Text style={p.muted}>{c.energyDisclaimer}</Text>
+        <Text style={p.muted}>{c.energySource(NUTRITION_SOURCE)}</Text>
+      </SoftCard>
+      <Text style={p.muted}>{uiCopy.planning.allergyWarning}</Text>
 
       <View style={p.row}>
         <Button
           label={saved ? c.savedLabel : c.save}
-          variant="ghost"
+          variant="secondary"
           wrap
           disabled={busy || saved}
           onPress={onSave}
@@ -221,7 +235,7 @@ export function MealAssignment({
   const existing = slot !== 'adicional' ? meals.find((m) => m.date === date && m.slot === slot) : undefined;
   return (
     <SoftCard style={s.card}>
-      <Text style={p.heading} accessibilityRole="header">{recipe.title}</Text>
+      <Text style={typography.title} accessibilityRole="header">{recipe.title}</Text>
       <Text style={p.body}>{c.servingsCount(recipe.servings)}</Text>
       <Field
         label={c.date}
@@ -234,12 +248,13 @@ export function MealAssignment({
       <Text style={p.label}>{c.meal}</Text>
       <View style={p.row}>
         {MEAL_SLOTS.map((x) => (
-          <Choice key={x} compact label={c.slots[x]} selected={slot === x} onPress={() => setSlot(x)} />
+          <Choice key={x} compact tone="plan" label={c.slots[x]} selected={slot === x} onPress={() => setSlot(x)} />
         ))}
       </View>
       {existing ? <Notice text={c.replaceNotice(existing.recipe.title)} /> : null}
       <Button
         label={existing ? c.confirmReplace : c.addToPlan}
+        variant="plan"
         wrap
         disabled={busy || !valid}
         onPress={() => onAssign(date, slot)}
@@ -257,17 +272,28 @@ export function safeScale(recipe: StructuredRecipe, servings: number): Structure
 }
 
 export const mealStyles = StyleSheet.create({
-  card: { padding: space.md, gap: space.sm, minWidth: 0 },
-  tile: { flexGrow: 1, flexBasis: 130 },
-  hero: {
-    height: 72,
-    borderRadius: radius.md,
-    backgroundColor: colors.primarySoft,
+  card: { padding: space.lg, gap: space.md, minWidth: 0 },
+  heading: { ...typography.section },
+  itemTitle: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 23, color: colors.text },
+  quantity: { fontFamily: fonts.extrabold, color: colors.planDark, fontVariant: ['tabular-nums'] },
+  ingredient: { gap: space.xs, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  inline: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexShrink: 1 },
+  have: { ...typography.label, color: colors.primaryDark },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  heroTitle: { ...typography.title, fontSize: 24, lineHeight: 30, color: colors.onPlan, flex: 1, minWidth: 0 },
+  heroMeta: { ...typography.label, color: colors.onPlan },
+  heroBody: { ...typography.body, color: colors.onPlan },
+  emoji: { fontSize: 36 },
+  stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
+  stepNum: {
+    width: 28,
+    minHeight: 28,
+    borderRadius: radius.pill,
+    backgroundColor: colors.plan,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emoji: { fontSize: 36 },
-  stepper: { fontSize: 22, color: colors.primaryDark },
-  input: { width: 64, minHeight: 44, textAlign: 'center' },
+  stepNumText: { ...typography.label, fontFamily: fonts.bold, color: colors.onPlan },
+  input: { width: 64, minHeight: 48, textAlign: 'center', paddingHorizontal: space.xs, fontFamily: fonts.bold, fontSize: 18, fontVariant: ['tabular-nums'] },
 });
 const s = mealStyles;

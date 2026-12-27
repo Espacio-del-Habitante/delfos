@@ -4,6 +4,7 @@ import type { ConsolidatedIngredient } from '../../../domain/meals';
 import { Choice, Notice, planningStyles as p } from '../../../shared/planningUi';
 import { Button, SoftCard } from '../../../shared/ui';
 import { uiCopy } from '../../../shared/uiCopy';
+import { space } from '../../../shared/theme';
 import { mealStyles } from './MealRecipeDetail';
 
 const c = uiCopy.meals;
@@ -24,9 +25,9 @@ export function MealShopping({
   if (!missing.length) return <Notice text={c.noMissing} />;
   return (
     <View style={p.stack}>
-      <Text style={p.heading} accessibilityRole="header">{c.missingTitle}</Text>
+      <Text style={mealStyles.heading} accessibilityRole="header">{c.missingTitle}</Text>
       <Text style={p.body}>{c.shoppingHint}</Text>
-      <View style={p.row}>
+      <View style={[p.row, { gap: space.sm }]}>
         <Button label={c.selectAll} variant="ghost" disabled={disabled} onPress={() => onChange(missing)} />
         <Button label={c.clearSelection} variant="ghost" disabled={disabled || !selected.length} onPress={() => onChange([])} />
       </View>
@@ -38,6 +39,8 @@ export function MealShopping({
             <Choice
               key={i.key}
               multiple
+              variant="row"
+              tone="plan"
               label={c.ingredient(i.name, i.qty, i.unit, i.state ? c.states[i.state] : undefined)}
               accessibilityLabel={c.selectIngredient(i.name, i.qty, i.unit)}
               description={inCart ? c.inCart : undefined}
