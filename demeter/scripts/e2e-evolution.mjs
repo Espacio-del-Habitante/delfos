@@ -1,6 +1,6 @@
 /**
  * Aceptación E2E de MercApp: E01–E29. E30 (suite histórica) la ejecuta el coordinador.
- * Uso: E2E_BASE_URL=http://127.0.0.1:8473 E2E_ONLY=E01,E02 node scripts/e2e-evolution.mjs
+ * Uso: E2E_BASE_URL=http://127.0.0.1:8081/ E2E_ONLY=E01,E02 node scripts/e2e-evolution.mjs
  * Las respuestas del LLM y las notificaciones son simuladas; las acciones se hacen en la interfaz.
  */
 import { chromium } from 'playwright-core';
@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BASE = process.env.E2E_BASE_URL || 'http://127.0.0.1:8473/';
+const BASE = process.env.E2E_BASE_URL || 'http://127.0.0.1:8081/';
 const OUT = path.resolve(process.env.E2E_OUT || path.join(ROOT, 'docs/e2e-acceptance/evolution'));
 const CHROME = process.env.E2E_CHROME || '/usr/bin/google-chrome-stable';
 const FIX = path.join(ROOT, 'fixtures/evolution');
@@ -337,7 +337,12 @@ async function onboard(a, o = {}) {
     if (o.diet) await click(a, o.diet, 'radio');
     await click(a, 'Siguiente');
     if (o.allergy) {
-      await click(a, 'Alergias declaradas', 'checkbox');
+      const allergies = control(a, 'Alergias declaradas', 'checkbox');
+      await tabTo(a, allergies);
+      await a.page.keyboard.press('Space');
+      await settle(a);
+      assert.equal(await allergies.getAttribute('aria-checked'), 'true', 'Espacio debe marcar la casilla «Alergias declaradas»');
+      await field(a, 'Alergias declaradas: escribe los alimentos').waitFor();
       await click(a, 'Maní: Alergias declaradas', 'checkbox');
     } else {
       await click(a, 'Ninguno', 'radio');
@@ -365,13 +370,7 @@ test('E01', 'Onboarding personalizado para dos personas y una semana', async (t)
   await tabTo(a, two);
   await a.page.keyboard.press('Space');
   await settle(a);
-  const spaceWorks = (await two.getAttribute('aria-checked')) === 'true';
-  if (!spaceWorks) {
-    t.notes.push('Defecto de accesibilidad: Espacio no selecciona el radio «Dos personas». Se continúa con Enter para verificar el resto del escenario.');
-    await shot(t, 'teclado');
-    await a.page.keyboard.press('Enter');
-  }
-  assert.equal(await two.getAttribute('aria-checked'), 'true');
+  assert.equal(await two.getAttribute('aria-checked'), 'true', 'Espacio debe seleccionar el radio «Dos personas»');
   await tabTo(a, control(a, 'Siguiente'));
   await a.page.keyboard.press('Enter');
   await click(a, 'Una semana', 'radio');
@@ -419,7 +418,6 @@ test('E01', 'Onboarding personalizado para dos personas y una semana', async (t)
   await reload(a);
   await tab(a, 'Ajustes');
   await see(a, '2 personas · 7 días · Vegetariana');
-  assert.ok(spaceWorks, 'Accesibilidad: el radio «Dos personas» no se selecciona con Espacio (sí con Enter). El resto del onboarding funcionó.');
 });
 
 test('E02', 'Alergia al maní y advertencia sobre etiquetas', async (t) => {
@@ -532,7 +530,7 @@ test('E05', 'Recuperar y modificar preferencias', async (t) => {
   await click(a, 'Siguiente');
   assert.equal(await control(a, 'Vegetariana', 'radio').getAttribute('aria-checked'), 'true');
   await click(a, 'Siguiente');
-  assert.equal(await control(a, 'Alergias declaradas', 'textbox').inputValue(), 'Maní');
+  assert.equal(await control(a, 'Alergias declaradas: escribe los alimentos', 'textbox').inputValue(), 'Maní');
   await click(a, 'Siguiente');
   assert.equal(await field(a, 'Presupuesto total en pesos (opcional)').inputValue(), '150000');
   await field(a, 'Presupuesto total en pesos (opcional)').fill('200000');
@@ -919,25 +917,22 @@ async function addExpiryProduct(a, { name = 'leche', dates = [], price = 9000 } 
     await field(a, `Cantidad del lote ${i + 1}, opcional`).fill('1');
   }
   const before = (await cart(a)).length;
-  const hadTrip = !!(await stored(a)).activeTripId;
   await click(a, 'Agregar a la compra');
   await until(async () => (await cart(a)).length === before + 1, 'No se agregó el producto');
   await settle(a);
-  const register = control(a, 'Registrar vencimiento de un producto');
-  if (!hadTrip && !(await register.isVisible().catch(() => false))) {
-    a.t.notes.push('Defecto: al agregar el primer producto sin una compra activa, el panel de vencimientos se cierra. El producto queda guardado.');
-    await openExpiry(a);
-  }
-  await register.waitFor();
-  await settle(a);
+  await until(
+    () => control(a, 'Registrar vencimiento de un producto', 'button', dialog(a)).isVisible(),
+    'El panel de vencimientos debe permanecer abierto después de agregar el producto',
+  );
 }
 async function showAllExpiry(a) {
   const all = control(a, 'Ver todos los que sigo');
   if (await all.isVisible().catch(() => false)) await all.click();
 }
-async function expiryDetail(a, date, name = 'leche') {
+async function expiryDetail(a, date, name = 'leche', batch = null) {
   await showAllExpiry(a);
-  await control(a, new RegExp(`^Ver ${name}, vencimiento ${date.replaceAll('/', '\\/')},`), 'button', dialog(a)).click();
+  const suffix = batch ? `, Lote ${batch}$` : '';
+  await control(a, new RegExp(`^Ver ${name}, vencimiento ${date.replaceAll('/', '\\/')},${suffix}`), 'button', dialog(a)).click();
   await see(a, `Fecha de vencimiento: ${date}`);
 }
 async function backToExpiry(a) {
@@ -1038,22 +1033,25 @@ test('E21', 'Dos lotes con fechas y recordatorios independientes', async (t) => 
 test('E22', 'Consumir alimento y cancelar su recordatorio', async (t) => {
   const a = await open(t, { clock: EXPIRY_CLOCK });
   await openExpiry(a);
-  await addExpiryProduct(a, { dates: ['12/01/2027', '13/01/2027', '20/01/2027'] });
+  await addExpiryProduct(a, { dates: ['13/01/2027', '13/01/2027', '20/01/2027'] });
   await enableReminders(a);
   await until(async () => (await activeNotifications(a)).length === 2);
   const first = (await batches(a))[0];
-  await expiryDetail(a, '12/01/2027');
+  await showAllExpiry(a);
+  await see(a, 'Lote 1 · 13/01/2027', dialog(a));
+  await see(a, 'Lote 2 · 13/01/2027', dialog(a));
+  await expiryDetail(a, '13/01/2027', 'leche', 1);
   await click(a, 'Ya lo consumí');
   await until(async () => (await batches(a)).filter((b) => b.status === 'consumed').length === 1);
   const after = await batches(a);
   assert.equal(after.find((b) => b.id === first.id).status, 'consumed');
-  assert.equal(after.filter((b) => b.status === 'available').length, 1);
+  assert.equal(after.filter((b) => b.status === 'available').length, 2);
   await until(async () => (await activeNotifications(a)).length === 1, 'No se cerró la notificación del lote consumido');
-  await expiryDetail(a, '13/01/2027');
+  await expiryDetail(a, '13/01/2027', 'leche', 2);
   await click(a, 'Ya lo consumí');
   await until(async () => (await batches(a)).filter((b) => b.status === 'consumed').length === 2);
   // Consumir también un lote cuyo recordatorio todavía no ha llegado.
-  await expiryDetail(a, '20/01/2027');
+  await expiryDetail(a, '20/01/2027', 'leche', 3);
   await see(a, 'Recordatorio: 17/01/2027, 9:00 a. m.');
   await click(a, 'Ya lo consumí');
   await until(async () => (await batches(a)).every((b) => b.status === 'consumed'));
@@ -1185,7 +1183,9 @@ test('E26', 'Funciones locales sin conexión', async (t) => {
   const before = await planning(a);
 
   await a.context.setOffline(true);
-  a.ai.mode = 'offline';
+  // El proveedor simulado seguiría respondiendo: la aplicación debe evitar enviarle solicitudes.
+  const offlineRequests = [];
+  a.page.on('request', (r) => { if (r.url().startsWith(AI_HOST)) offlineRequests.push(r.url()); });
   assert.equal(await a.page.evaluate(() => navigator.onLine), false);
   await startTrip(a);
   await addPhrase(a, 'papa 8 mil');
@@ -1207,7 +1207,8 @@ test('E26', 'Funciones locales sin conexión', async (t) => {
   await openCompare(a);
   await upload(a, 'coffee-a.png', llm.coffeeA);
   await see(a, /No pudimos leer la foto/, undefined, 15000);
-  await control(a, 'Escribir producto', 'button', dialog(a)).first().click();
+  assert.equal(await control(a, 'Escribir producto', 'button', dialog(a)).count(), 1);
+  await click(a, 'Escribir producto', 'button', dialog(a));
   await field(a, 'Nombre, producto A').fill('Café');
   await field(a, 'Precio total del empaque (COP), producto A').fill('10000');
   await field(a, 'Contenido neto, producto A').fill('500');
@@ -1222,6 +1223,7 @@ test('E26', 'Funciones locales sin conexión', async (t) => {
   await openMeals(a);
   await click(a, 'Generar recetas con IA');
   await see(a, 'No pudimos generar recetas con IA.', undefined, 15000);
+  assert.deepEqual(offlineRequests, [], 'Se enviaron solicitudes al proveedor en la nube sin conexión');
   await viewRecipe(a, 'Pollo con arroz y verduras');
   await saveRecipe(a);
   await closeDialog(a);
