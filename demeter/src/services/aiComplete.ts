@@ -5,10 +5,13 @@ import {
 } from './aiSettings';
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
   return Promise.race([
     promise,
-    new Promise<T>((_, reject) => setTimeout(() => reject(new Error('timeout')), ms)),
-  ]);
+    new Promise<T>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('timeout')), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
 }
 
 export function stripJsonFence(raw: string) {
@@ -17,22 +20,36 @@ export function stripJsonFence(raw: string) {
   return (m ? m[1] : s).trim();
 }
 
-/** Completar texto → JSON (estilo Delfos complete_json), usando la config de MercApp. */
-export async function completeJson(ai: AiSettings, prompt: string): Promise<string> {
+export type AiImage = { dataUrl: string };
+
+function imageParts(image?: AiImage) {
+  if (!image) return null;
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=\s]+)$/.exec(image.dataUrl);
+  if (!m) throw new Error('La imagen no tiene un formato compatible');
+  return { mime: m[1], base64: m[2], dataUrl: image.dataUrl };
+}
+
+/** Completar texto o imagen → JSON, usando la config de MercApp. */
+export async function completeJson(ai: AiSettings, prompt: string, image?: AiImage): Promise<string> {
+  imageParts(image);
   try {
-    return await completeJsonOnce(ai, prompt);
+    return await completeJsonOnce(ai, prompt, image);
   } catch (e) {
     const msg = e instanceof Error ? e.message : '';
     if (/Falta la clave|HTTP 4\d\d|timeout/.test(msg)) throw e;
-    return completeJsonOnce(ai, prompt);
+    return completeJsonOnce(ai, prompt, image);
   }
 }
 
-async function completeJsonOnce(ai: AiSettings, prompt: string): Promise<string> {
+async function completeJsonOnce(ai: AiSettings, prompt: string, image?: AiImage): Promise<string> {
   const provider = effectiveProvider(ai);
   const meta = providerMeta(provider);
   const base = (ai.base_url || meta.default_base_url).replace(/\/$/, '');
-  const model = ai.text_model || meta.suggested_text_model;
+  const img = imageParts(image);
+  const model = img
+    ? ai.vision_model || meta.suggested_vision_model
+    : ai.text_model || meta.suggested_text_model;
+  const timeout = img ? 20000 : 8000;
 
   if (provider === 'local') {
     const res = await withTimeout(
@@ -45,11 +62,11 @@ async function completeJsonOnce(ai: AiSettings, prompt: string): Promise<string>
           format: 'json',
           messages: [
             { role: 'system', content: 'Responde solo JSON válido, sin markdown.' },
-            { role: 'user', content: prompt },
+            { role: 'user', content: prompt, ...(img ? { images: [img.base64] } : {}) },
           ],
         }),
       }),
-      8000,
+      timeout,
     );
     if (!res.ok) throw new Error(`Ollama HTTP ${res.status}`);
     const data = (await res.json()) as { message?: { content?: string } };
@@ -68,11 +85,16 @@ async function completeJsonOnce(ai: AiSettings, prompt: string): Promise<string>
           'x-goog-api-key': ai.api_key.trim(),
         },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
+          contents: [{
+            parts: [
+              { text: prompt },
+              ...(img ? [{ inlineData: { mimeType: img.mime, data: img.base64 } }] : []),
+            ],
+          }],
           generationConfig: { responseMimeType: 'application/json' },
         }),
       }),
-      8000,
+      timeout,
     );
     if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
     const data = (await res.json()) as {
@@ -96,11 +118,19 @@ async function completeJsonOnce(ai: AiSettings, prompt: string): Promise<string>
         response_format: { type: 'json_object' },
         messages: [
           { role: 'system', content: 'Responde solo JSON válido.' },
-          { role: 'user', content: prompt },
+          {
+            role: 'user',
+            content: img
+              ? [
+                  { type: 'text', text: prompt },
+                  { type: 'image_url', image_url: { url: img.dataUrl } },
+                ]
+              : prompt,
+          },
         ],
       }),
     }),
-    8000,
+    timeout,
   );
   if (!res.ok) throw new Error(`Compatible HTTP ${res.status}`);
   const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };

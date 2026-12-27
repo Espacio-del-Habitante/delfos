@@ -30,6 +30,7 @@ export function Button({
   disabled,
   accessibilityLabel,
   style,
+  wrap = false,
 }: {
   label: string;
   onPress: () => void;
@@ -37,6 +38,7 @@ export function Button({
   disabled?: boolean;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
+  wrap?: boolean;
 }) {
   return (
     <Pressable
@@ -60,8 +62,9 @@ export function Button({
           styles.btnTxt,
           variant === 'ghost' && styles.btnGhostTxt,
           variant === 'danger' && styles.btnDangerTxt,
+          wrap && { textAlign: 'center' },
         ]}
-        numberOfLines={1}
+        numberOfLines={wrap ? undefined : 1}
       >
         {label}
       </Text>

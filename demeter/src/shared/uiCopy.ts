@@ -1,3 +1,8 @@
+import { proposalCopy } from './copy/proposal';
+import { compareCopy } from './copy/compare';
+import { inflationCopy } from './copy/inflation';
+import { mealsCopy } from './copy/meals';
+import { expiryCopy } from './copy/expiry';
 /** Textos de interfaz de MercApp. Las pantallas leen este catálogo. */
 export const uiCopy = {
   brand: 'MercApp',
@@ -129,4 +134,24 @@ export const uiCopy = {
     tripMeta: (count: number, status: string) => `${count} producto${count === 1 ? '' : 's'} · ${status}`,
     shareLine: (name: string, qty: string, amount: string) => `${name} · ${qty} · ${amount}`,
   },
+  planning: {
+    close: 'Cerrar',
+    step: (n: number, total: number) => `Paso ${n} de ${total}`,
+    confirm: 'Confirmar',
+    cancel: 'Cancelar',
+    back: 'Atrás',
+    next: 'Continuar',
+    skip: 'Omitir',
+    save: 'Guardar',
+    delete: 'Eliminar',
+    edit: 'Editar',
+    retry: 'Intentar de nuevo',
+    pending: 'Precio pendiente',
+    allergyWarning: 'MercApp no puede garantizar la ausencia de trazas. Revisa siempre el empaque y sus etiquetas.',
+  },
+  proposal: proposalCopy,
+  compare: compareCopy,
+  inflation: inflationCopy,
+  meals: mealsCopy,
+  expiry: expiryCopy,
 } as const;
