@@ -31,6 +31,7 @@ import {
   type PlanningData,
 } from '../domain/planning';
 import { convertFoodQty, foodKey } from '../domain/food';
+import { consumeExpiryBatch, convertExpiryBatches, validateExpiryPurchase } from '../domain/expiry';
 
 const KEY = 'demeter_mercado_v1';
 
@@ -526,6 +527,7 @@ export async function addItem(item: Omit<CartItem, 'id' | 'createdAt'> & { id?: 
     ...(item.brand ? { brand: String(item.brand).trim().slice(0, 100) } : {}),
     ...(item.expiryBatches?.length ? { expiryBatches: checkBatches(item.expiryBatches) } : {}),
   };
+  if (row.expiryBatches) validateExpiryPurchase(row, row.expiryBatches);
   trip.items.push(row);
   touchProductMeta(row);
   await persist();
@@ -554,6 +556,26 @@ export async function updateItem(itemId: string, patch: Partial<CartItem>) {
     patch = { ...patch, amount };
   }
   if (patch.expiryBatches !== undefined) patch = { ...patch, expiryBatches: checkBatches(patch.expiryBatches) };
+  const nextUnit = patch.unit !== undefined ? patch.unit : row.unit;
+  const unitChanged = (nextUnit || 'und') !== (row.unit || 'und');
+  if (unitChanged && patch.expiryBatches === undefined && row.expiryBatches?.length) {
+    const converted = convertExpiryBatches(row.expiryBatches, row.unit, nextUnit);
+    if (converted !== row.expiryBatches) patch = { ...patch, expiryBatches: converted };
+  }
+  if (
+    patch.expiryBatches !== undefined ||
+    unitChanged ||
+    (patch.qty != null && Number(patch.qty) !== Number(row.qty))
+  ) {
+    const nextBatches = patch.expiryBatches ?? row.expiryBatches ?? [];
+    if (nextBatches.length) {
+      validateExpiryPurchase(
+        { ...row, ...patch },
+        nextBatches,
+        { purchase: row, batches: row.expiryBatches },
+      );
+    }
+  }
   if (row.estimatedAmount != null && patch.estimatedAmount === undefined && (patch.qty != null || patch.unit != null)) {
     const nextQty = patch.qty != null ? Number(patch.qty) : row.qty;
     const converted = convertFoodQty(nextQty, patch.unit || row.unit, row.unit);
@@ -847,7 +869,7 @@ function checkBatches(batches: ExpiryBatch[]): ExpiryBatch[] {
     const id = b.id || uid('lote');
     if (ids.has(id)) throw new Error('Hay lotes repetidos');
     ids.add(id);
-    return { id, date: b.date, qty: b.qty == null ? null : Number(b.qty), status: b.status };
+    return { ...b, id, date: b.date, qty: b.qty == null ? null : Number(b.qty), status: b.status };
   });
 }
 
@@ -943,6 +965,7 @@ export async function setItemExpiryBatches(tripId: string, itemId: string, batch
   if (!trip || !item) throw new Error('Ese producto ya no está');
   const checked = checkBatches(batches);
   const previous = item.expiryBatches;
+  validateExpiryPurchase(item, checked, { purchase: item, batches: previous });
   if (checked.length) item.expiryBatches = checked;
   else delete item.expiryBatches;
   try {
@@ -954,6 +977,12 @@ export async function setItemExpiryBatches(tripId: string, itemId: string, batch
     throw e;
   }
   return checked;
+}
+
+export async function consumeItemExpiryBatch(tripId: string, itemId: string, batchId: string, amount?: number) {
+  const item = cache.trips.find((t) => t.id === tripId)?.items.find((i) => i.id === itemId);
+  if (!item) throw new Error('Ese producto ya no está');
+  return setItemExpiryBatches(tripId, itemId, consumeExpiryBatch(item, item.expiryBatches || [], batchId, amount));
 }
 
 /** Borra mercados o restablece la app, conservando el estado anterior si falla el guardado. */

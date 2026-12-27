@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import type { ExpiryBatch } from '../../../domain/planning';
-import { normalizeExpiryBatches } from '../../../domain/expiry';
+import { normalizeExpiryBatches, validateExpiryPurchase } from '../../../domain/expiry';
 import { parseDecimal, parseMoney } from '../../../domain/food';
 import { categorizeProduct } from '../../../domain/categories';
 import { parseUtterance } from '../../../domain/parseUtterance';
@@ -17,7 +17,7 @@ import {
 import { ExpiryEditor } from '../../../shared/ExpiryEditor';
 import { Button } from '../../../shared/ui';
 import { Choice, FeaturePage, Field, Notice, planningStyles } from '../../../shared/planningUi';
-import { uid } from '../../../shared/format';
+import { formatUnit, uid } from '../../../shared/format';
 import { colors, space, typography } from '../../../shared/theme';
 import { friendlyError } from '../../../shared/appError';
 import { showAlert } from '../../../shared/alerts';
@@ -90,6 +90,15 @@ export function ExpiryAddProduct({
       const checked = normalizeExpiryBatches(
         batches.filter((b) => b.date.trim() !== '' || b.qty != null),
       );
+      validateExpiryPurchase({ qty: quantity, unit }, checked);
+      const existingMatch = findCartItemByName(product);
+      if (existingMatch && (existingMatch.unit || 'und') === unit && checked.length) {
+        validateExpiryPurchase(
+          { qty: Number(existingMatch.qty) + quantity, unit },
+          [...(existingMatch.expiryBatches || []), ...checked],
+          { purchase: existingMatch, batches: existingMatch.expiryBatches },
+        );
+      }
       lock.current = true;
       setSaving(true);
       const current = getActiveTrip();
@@ -130,18 +139,25 @@ export function ExpiryAddProduct({
 
   return (
     <View style={{ gap: space.lg }}>
+      <Text style={planningStyles.body}>{c.addNewHint}</Text>
       <View style={[planningStyles.card, { padding: space.lg, gap: space.md }]}>
         <Text style={typography.section} accessibilityRole="header">{c.productDetails}</Text>
         <Field label={c.productName} value={name} onChangeText={setName} />
         {existing ? <Notice text={c.duplicate} /> : null}
-        <Field label={c.productQty} value={qty} onChangeText={setQty} numeric />
+        <Field
+          label={c.productQty}
+          value={qty}
+          onChangeText={setQty}
+          numeric
+          suffix={formatUnit(unit, parseDecimal(qty) ?? 2)}
+        />
         <Text style={planningStyles.label}>{c.productUnit}</Text>
         <View style={planningStyles.row}>
           {UNITS.map((u) => (
             <Choice
               key={u.id}
               compact
-              tone="expiry"
+              tone="plan"
               label={u.label}
               accessibilityLabel={`${c.productUnit}: ${u.label}`}
               selected={unit === u.id}
@@ -153,7 +169,17 @@ export function ExpiryAddProduct({
       </View>
       <View style={[planningStyles.card, { padding: space.lg, gap: space.md }]}>
         <Text style={typography.section} accessibilityRole="header">{c.optional}</Text>
-        <ExpiryEditor value={batches} onChange={setBatches} />
+        <ExpiryEditor
+          value={batches}
+          onChange={setBatches}
+          purchase={{
+            name,
+            qty: parseDecimal(qty) ?? 0,
+            unit,
+            packQty: start.packQty ?? (existing && (existing.unit || 'und') === unit ? existing.packQty : null),
+            packUnit: start.packUnit ?? (existing && (existing.unit || 'und') === unit ? existing.packUnit : null),
+          }}
+        />
         <Text style={planningStyles.muted}>{c.safety}</Text>
       </View>
       {error ? <Notice text={error} tone="error" /> : null}

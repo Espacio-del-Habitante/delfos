@@ -1,5 +1,7 @@
 import { validDateOnly, type ExpiryBatch, type PlanningData } from './planning';
 import { uiCopy } from '../shared/uiCopy';
+import { formatQty } from '../shared/format';
+import { convertFoodQty, normalizeUnit } from './food';
 
 const c = uiCopy.expiry;
 const DAY = 86400000;
@@ -190,4 +192,183 @@ export function dueExpiryBatches<T extends ExpiryTrip>(
   return availableExpiryBatches(trips).filter(
     ({ batch }) => daysUntilExpiry(batch.date, now, timeZone) <= daysBefore,
   );
+}
+
+export type ExpiryPurchase = {
+  name?: string;
+  qty?: number;
+  unit?: string;
+  packQty?: number | null;
+  packUnit?: string | null;
+};
+
+const EPS = 1e-8;
+const clean = (n: number) => Math.round(n * 1e9) / 1e9;
+const positive = (n: unknown) => {
+  const v = Number(n);
+  return n != null && Number.isFinite(v) && v > 0 ? v : 0;
+};
+
+export type ExpiryDateParts = [string, string, string];
+
+/** Partes en orden colombiano: día, mes, año. */
+export function expiryDateParts(value: string): ExpiryDateParts {
+  const s = String(value || '');
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (iso) return [iso[3], iso[2], iso[1]];
+  const m = /^(\d{0,2})\/(\d{0,2})\/(\d{0,4})$/.exec(s);
+  if (m) return [m[1] ? m[1].padStart(2, '0') : '', m[2] ? m[2].padStart(2, '0') : '', m[3]];
+  return ['', '', ''];
+}
+
+export function expiryDateFromParts(parts: ExpiryDateParts): string {
+  if (parts.every((p) => !p)) return '';
+  const text = parts.join('/');
+  return parseExpiryDate(text) || text;
+}
+
+export function expiryAssigned(batches: readonly ExpiryBatch[] = []): number {
+  return clean((Array.isArray(batches) ? batches : []).reduce((sum, b) => sum + positive(b?.qty), 0));
+}
+
+function sameUnit(a?: string, b?: string) {
+  const x = a || 'und';
+  const y = b || 'und';
+  return x === y || (normalizeUnit(x) != null && normalizeUnit(x) === normalizeUnit(y));
+}
+
+/** Valida escrituras nuevas; conserva lotes anteriores inconsistentes mientras no aumente el exceso. */
+export function validateExpiryPurchase(
+  purchase: ExpiryPurchase,
+  batches: ExpiryBatch[],
+  previous?: { purchase: ExpiryPurchase; batches?: ExpiryBatch[] },
+) {
+  const old = Array.isArray(previous?.batches) ? previous!.batches! : [];
+  const purchased = Number(purchase.qty);
+  const total = expiryAssigned(batches);
+  if (Number.isFinite(purchased) && total > purchased + EPS) {
+    const oldPurchased = Number(previous?.purchase.qty);
+    const oldTotal = expiryAssigned(old);
+    const legacy =
+      previous &&
+      sameUnit(previous.purchase.unit, purchase.unit) &&
+      oldTotal > oldPurchased + EPS &&
+      total - purchased <= oldTotal - oldPurchased + EPS &&
+      batches.every((b) => {
+        const before = old.find((o) => o && o.id === b.id);
+        if (!before) return positive(b.qty) === 0;
+        return positive(b.qty) <= positive(before.qty) + EPS;
+      });
+    // Al sumar otra compra, los lotes nuevos son válidos si caben en la cantidad agregada.
+    const merged =
+      previous &&
+      sameUnit(previous.purchase.unit, purchase.unit) &&
+      oldTotal > oldPurchased + EPS &&
+      purchased > oldPurchased &&
+      old.every((o) => {
+        const next = batches.find((b) => b.id === o?.id);
+        return next && positive(next.qty) === positive(o.qty);
+      }) &&
+      total - oldTotal <= purchased - oldPurchased + EPS;
+    if (!legacy && !merged) {
+      throw new Error(c.excess(formatQty(total, purchase.unit), formatQty(purchased, purchase.unit)));
+    }
+  }
+  batches.forEach((b, i) => {
+    if (b.consumedQty == null) return;
+    const consumed = Number(b.consumedQty);
+    const before = old.find((o) => o && o.id === b.id);
+    const invalid =
+      !Number.isFinite(consumed) ||
+      consumed < 0 ||
+      (consumed > 0 && (b.qty == null || consumed > Number(b.qty) + EPS));
+    if (invalid && !(before && before.consumedQty === b.consumedQty && Number(before.qty) === Number(b.qty))) {
+      throw new Error(c.lessThanConsumed(i + 1));
+    }
+  });
+}
+
+/** Convierte los lotes cuando cambia la unidad de masa o volumen del producto. */
+export function convertExpiryBatches(batches: ExpiryBatch[], from?: string, to?: string): ExpiryBatch[] {
+  const a = from || 'und';
+  const b = to || 'und';
+  if (sameUnit(a, b)) return batches;
+  if (convertFoodQty(1, a, b) == null) return batches;
+  return batches.map((batch) => {
+    if (!batch) return batch;
+    const next = { ...batch };
+    if (batch.qty != null) next.qty = clean(convertFoodQty(Number(batch.qty), a, b)!);
+    if (batch.consumedQty != null) next.consumedQty = clean(convertFoodQty(Number(batch.consumedQty), a, b)!);
+    return next;
+  });
+}
+
+export function expiryBatchAmounts(
+  batch: ExpiryBatch,
+  purchase?: ExpiryPurchase,
+  batches: readonly ExpiryBatch[] = [batch],
+) {
+  let original: number | null = batch.qty != null && Number.isFinite(Number(batch.qty))
+    ? Math.max(0, Number(batch.qty))
+    : null;
+  if (batch.qty == null && purchase) {
+    const unknown = batches.filter((b) => b && b.qty == null);
+    const purchased = Number(purchase.qty);
+    if (unknown.length === 1 && Number.isFinite(purchased) && purchased > 0) {
+      original = Math.max(0, clean(purchased - expiryAssigned(batches)));
+    }
+  }
+  if (original == null) return null;
+  const partial = Math.min(original, positive(batch.consumedQty));
+  const consumed = batch.status === 'consumed' ? original : partial;
+  const remaining = Math.max(0, clean(original - consumed));
+  return {
+    original,
+    consumed,
+    available: batch.status === 'available' ? remaining : 0,
+    remaining,
+  };
+}
+
+export function withExpiryStatus(batch: ExpiryBatch, status: ExpiryBatch['status']): ExpiryBatch {
+  if (batch.status === status) return batch;
+  const next = { ...batch, status };
+  // Restaurar un lote totalmente consumido vuelve a dejarlo disponible por completo.
+  if (status === 'available' && batch.status === 'consumed') delete next.consumedQty;
+  return next;
+}
+
+/** amount omitido consume todo lo que queda. */
+export function consumeExpiryBatch(
+  purchase: ExpiryPurchase,
+  batches: ExpiryBatch[],
+  batchId: string,
+  amount?: number,
+): ExpiryBatch[] {
+  const batch = batches.find((b) => b?.id === batchId);
+  if (!batch) throw new Error(c.missing);
+  if (batch.status !== 'available') throw new Error(c.notAvailable);
+  let next: ExpiryBatch;
+  if (amount === undefined) {
+    next = { ...batch, status: 'consumed' };
+  } else {
+    const amounts = expiryBatchAmounts(batch, purchase, batches);
+    if (
+      !amounts ||
+      typeof amount !== 'number' ||
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      amount > amounts.available + EPS
+    ) {
+      throw new Error(c.partialInvalid);
+    }
+    const consumed = Math.min(amounts.original, clean(amounts.consumed + amount));
+    next = {
+      ...batch,
+      qty: amounts.original,
+      consumedQty: consumed,
+      status: consumed >= amounts.original - EPS ? 'consumed' : 'available',
+    };
+  }
+  return batches.map((b) => (b?.id === batchId ? next : b));
 }

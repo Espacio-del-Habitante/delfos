@@ -61,6 +61,8 @@ export type ExpiryBatch = {
   id: string;
   date: string;
   qty?: number | null;
+  /** Consumo parcial acumulado; qty conserva la cantidad original del lote. */
+  consumedQty?: number;
   status: 'available' | 'consumed' | 'discarded' | 'untracked';
 };
 

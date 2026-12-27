@@ -904,29 +904,35 @@ async function openExpiry(a) {
   await tab(a, 'Mercado');
   await closeComposer(a);
   await click(a, 'Ver y gestionar vencimientos');
-  await control(a, 'Registrar vencimiento de un producto').waitFor();
+  await control(a, 'Registrar vencimiento de una compra').waitFor();
+}
+async function selectExpiryDate(a, n, date) {
+  const [day, month, year] = date.split('/');
+  for (const [part, value] of [['Día', day], ['Mes', month], ['Año', year]]) {
+    await dialog(a).getByLabel(`${part} de vencimiento del lote ${n}`, { exact: true }).selectOption(value);
+  }
 }
 async function addExpiryProduct(a, { name = 'leche', dates = [], price = 9000 } = {}) {
-  await click(a, 'Agregar producto', 'button', dialog(a));
+  await click(a, 'Agregar alimento nuevo', 'button', dialog(a));
   await field(a, 'Nombre del producto').fill(name);
   await field(a, 'Cantidad').fill(String(Math.max(1, dates.length)));
   await field(a, 'Precio total (opcional)').fill(String(price));
   for (let i = 0; i < dates.length; i++) {
     await click(a, i === 0 ? 'Agregar fecha de vencimiento' : 'Agregar lote');
-    await field(a, `Fecha de vencimiento del lote ${i + 1}`).fill(dates[i]);
-    await field(a, `Cantidad del lote ${i + 1}, opcional`).fill('1');
+    await selectExpiryDate(a, i + 1, dates[i]);
+    await dialog(a).getByLabel(new RegExp(`^Cantidad del lote ${i + 1}, opcional`)).fill('1');
   }
   const before = (await cart(a)).length;
   await click(a, 'Agregar a la compra');
   await until(async () => (await cart(a)).length === before + 1, 'No se agregó el producto');
   await settle(a);
   await until(
-    () => control(a, 'Registrar vencimiento de un producto', 'button', dialog(a)).isVisible(),
+    () => control(a, 'Registrar vencimiento de una compra', 'button', dialog(a)).isVisible(),
     'El panel de vencimientos debe permanecer abierto después de agregar el producto',
   );
 }
 async function showAllExpiry(a) {
-  const all = control(a, 'Ver todos los que sigo');
+  const all = control(a, 'Mis alimentos');
   if (await all.isVisible().catch(() => false)) await all.click();
 }
 async function expiryDetail(a, date, name = 'leche', batch = null) {
@@ -937,7 +943,7 @@ async function expiryDetail(a, date, name = 'leche', batch = null) {
 }
 async function backToExpiry(a) {
   await click(a, 'Volver', 'button', dialog(a));
-  await control(a, 'Registrar vencimiento de un producto').waitFor();
+  await control(a, 'Registrar vencimiento de una compra').waitFor();
 }
 async function enableReminders(a) {
   await click(a, 'Activar recordatorios');
@@ -1076,7 +1082,7 @@ test('E23', 'Cambiar vencimiento y reprogramar sin duplicados', async (t) => {
   const original = (await batches(a))[0];
   await expiryDetail(a, '13/01/2027');
   await click(a, 'Actualizar vencimientos');
-  await field(a, 'Fecha de vencimiento del lote 1').fill('20/01/2027');
+  await selectExpiryDate(a, 1, '20/01/2027');
   await click(a, 'Guardar vencimientos');
   await until(async () => (await batches(a))[0].date === '2027-01-20');
   await see(a, 'Recordatorio: 17/01/2027, 9:00 a. m.');
@@ -1380,7 +1386,7 @@ test('E28', 'Resoluciones móviles y escritorio, accesibilidad y teclado', async
     await openExpiry(a);
     await addExpiryProduct(a, { dates: ['18/12/2026', '25/12/2026'] });
     await showAllExpiry(a);
-    await check('Vencimientos', control(a, 'Agregar producto', 'button', dialog(a)));
+    await check('Vencimientos', control(a, 'Agregar alimento nuevo', 'button', dialog(a)));
     await expiryDetail(a, '18/12/2026');
     await check('Detalle de vencimiento', control(a, 'Ya lo consumí'));
     await click(a, 'Actualizar vencimientos');

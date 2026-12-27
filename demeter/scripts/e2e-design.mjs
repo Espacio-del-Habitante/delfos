@@ -1202,7 +1202,7 @@ test('F07', 'Registrar vencimientos pasados, de hoy y futuros sin avisos amarill
     ];
     const a = await open(t, { state: s, width });
     await click(a, 'Ver y gestionar vencimientos');
-    const all = control(a, 'Ver todos los que sigo');
+    const all = control(a, 'Mis alimentos');
     if (await all.isVisible().catch(() => false)) await all.click();
     await seeAll(a, ['venció ayer', 'vence hoy', 'vence en diez días'], dialog(a));
     await audit(a, 'vencimientos');

@@ -244,6 +244,7 @@ export function Field({
   hint,
   keyboardType,
   inputRef,
+  suffix,
 }: {
   label: string;
   value: string;
@@ -256,11 +257,10 @@ export function Field({
   hint?: string;
   keyboardType?: TextInputProps['keyboardType'];
   inputRef?: ComponentProps<typeof Input>['inputRef'];
+  suffix?: string;
 }) {
   const id = useId();
-  return (
-    <View style={{ gap: space.xs, minWidth: 0 }}>
-      <Text style={planningStyles.label} nativeID={id}>{label}</Text>
+  const input = (
       <Input
         inputRef={inputRef}
         accessibilityLabelledBy={accessibilityLabel && accessibilityLabel !== label ? undefined : id}
@@ -273,6 +273,16 @@ export function Field({
         multiline={multiline}
         style={[multiline && { minHeight: 96, textAlignVertical: 'top' }, error ? { borderColor: colors.errorText, borderWidth: 2 } : undefined]}
       />
+  );
+  return (
+    <View style={{ gap: space.xs, minWidth: 0 }}>
+      <Text style={planningStyles.label} nativeID={id}>{label}</Text>
+      {suffix ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <View style={{ flex: 1, minWidth: 0 }}>{input}</View>
+          <Text style={[planningStyles.label, { flexShrink: 1, maxWidth: '40%' }]}>{suffix}</Text>
+        </View>
+      ) : input}
       {hint ? <Text style={planningStyles.muted}>{hint}</Text> : null}
       {error ? <Text style={planningStyles.error} accessibilityLiveRegion="polite">⚠️ {error}</Text> : null}
     </View>
