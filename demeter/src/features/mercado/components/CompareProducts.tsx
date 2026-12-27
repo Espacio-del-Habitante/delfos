@@ -682,11 +682,11 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
       {step === 'start' ? (
         <>
           <View style={s.intro}>
-            <View style={s.flex}>
-              {title(entries.length ? c.addAnother : c.startTitle)}
-              <Text style={[ps.body, { color: colors.onCompare }]}>{c.intro}</Text>
+            <View style={[ps.row, { flexWrap: 'nowrap' }]}>
+              <View style={s.flex}>{title(entries.length ? c.addAnother : c.startTitle)}</View>
+              <Illustration name="comparar-productos" size={width < 340 ? 64 : 80} />
             </View>
-            <Illustration name="comparar-productos" size={width < 340 ? 76 : 96} />
+            <Text style={[ps.body, { color: colors.onCompare }]}>{c.intro}</Text>
           </View>
           {status}
           <View style={[s.grid, desktop && s.gridDesktop]}>
@@ -925,9 +925,7 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
                 <View style={[ps.row, { flexWrap: 'nowrap' }]}>
                   {entry.photo ? (
                     <Image source={{ uri: entry.photo }} style={s.thumb} resizeMode="contain" accessibilityLabel={c.photoAlt(entry.label)} />
-                  ) : (
-                    <View style={s.letter}><Text style={s.letterText}>{entry.label}</Text></View>
-                  )}
+                  ) : null}
                   <View style={s.flex}>
                     <Text style={[ps.heading, s.break]}>{c.product(entry.label, p.name)}</Text>
                     {p.brand ? <Text style={[ps.muted, s.break]}>{p.brand}</Text> : null}
@@ -1028,9 +1026,7 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
                   <View style={[ps.row, { flexWrap: 'nowrap' }]}>
                     {entry.photo ? (
                       <Image source={{ uri: entry.photo }} style={s.thumb} resizeMode="contain" accessibilityLabel={c.photoAlt(entry.label)} />
-                    ) : (
-                      <View style={s.letter}><Text style={s.letterText}>{entry.label}</Text></View>
-                    )}
+                    ) : null}
                     <View style={s.flex}>
                       <Text style={[ps.heading, s.break]}>{c.product(entry.label, p.name)}</Text>
                       {p.brand ? <Text style={[ps.muted, s.break]}>{p.brand}</Text> : null}
@@ -1155,8 +1151,6 @@ const s = StyleSheet.create({
   break: { flexShrink: 1 },
   card: { padding: space.lg, gap: space.md, minWidth: 0 },
   intro: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: space.sm,
     padding: space.lg,
     borderRadius: radius.hero,
@@ -1175,8 +1169,6 @@ const s = StyleSheet.create({
   optionDesktop: { flex: 1, flexDirection: 'column', alignItems: 'flex-start', minWidth: 0 },
   iconBox: { width: 44, height: 44, borderRadius: radius.sm, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
   icon: { fontSize: 24 },
-  letter: { width: 44, height: 44, borderRadius: radius.sm, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
-  letterText: { fontFamily: fonts.bold, fontSize: 18, color: colors.text },
   photo: { width: 112, height: 112, borderRadius: radius.md, backgroundColor: colors.bg },
   thumb: { width: 56, height: 56, borderRadius: radius.sm, backgroundColor: colors.bg },
   pair: { flexDirection: 'row', gap: space.sm },

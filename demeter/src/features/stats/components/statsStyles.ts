@@ -47,7 +47,7 @@ export const ds = StyleSheet.create({
   label: { ...typography.label },
   amount: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, color: colors.text, fontVariant: ['tabular-nums'], flexShrink: 1, textAlign: 'right' },
   amountLeft: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, color: colors.text, fontVariant: ['tabular-nums'] },
-  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, flexWrap: 'wrap' },
+  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', columnGap: space.sm, rowGap: space.xs, flexWrap: 'wrap' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

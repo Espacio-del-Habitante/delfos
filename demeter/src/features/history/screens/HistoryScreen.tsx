@@ -303,8 +303,8 @@ function TripCard({ trip: t, query, onPress }: { trip: Trip; query: string; onPr
       accessibilityLabel={c.openA11y(t.storeName || c.defaultStore)}
       accessibilityHint={c.openHint}
     >
-      <View style={[styles.between, { alignItems: 'flex-start' }]}>
-        <View style={[styles.flex, { gap: 2 }]}>
+      <View style={[styles.between, { alignItems: 'flex-start', gap: space.md, flexWrap: 'wrap' }]}>
+        <View style={[styles.flex, { flexBasis: 140, gap: 2 }]}>
           <View style={styles.date}>
             <Icon name="calendar" size={16} />
             <Text style={[typography.caption, { flexShrink: 1 }]}>{tripDate(t)}</Text>
@@ -415,14 +415,6 @@ function TripDetail({
       <View style={styles.detailTop}>
         <IconButton icon="chevron-left" accessibilityLabel={c.back} onPress={onBack} />
         <Text accessibilityRole="header" style={[typography.section, styles.flex]}>{c.detail}</Text>
-        <Button
-          label={c.share}
-          accessibilityLabel={uiCopy.history.shareTrip}
-          variant="ghost"
-          icon="arrow-up-right"
-          onPress={() => void share()}
-          style={{ paddingHorizontal: space.sm }}
-        />
       </View>
 
       <FlatList
@@ -442,7 +434,17 @@ function TripDetail({
               <Text style={[typography.label, { marginTop: space.xs }]}>
                 {hasTicket ? uiCopy.history.paid : uiCopy.history.total}
               </Text>
-              <Money value={total} size="hero" />
+              <View style={[styles.between, { flexWrap: 'wrap', gap: space.sm }]}>
+                <Money value={total} size="hero" />
+                <Button
+                  label={c.share}
+                  accessibilityLabel={uiCopy.history.shareTrip}
+                  variant="ghost"
+                  icon="arrow-up-right"
+                  onPress={() => void share()}
+                  style={{ paddingHorizontal: space.sm }}
+                />
+              </View>
               {t.voided || t.excludeFromStats ? (
                 <View style={styles.status}>
                   <Icon name="info" size={18} color={t.voided ? colors.errorText : colors.secondary} />

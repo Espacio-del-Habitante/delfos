@@ -76,7 +76,7 @@ function ComparisonSummary({ comparison, category = false }: { comparison: Compa
   return (
     <View style={{ gap: space.xs }}>
       <View style={ds.between}>
-        <Text style={[ds.name, ds.flex]}>
+        <Text style={[ds.name, { flexGrow: 1, flexShrink: 1, flexBasis: 150 }]}>
           {diff > 0 ? '↑ ' : diff < 0 ? '↓ ' : '= '}
           {diff > 0 ? c.spentMore(formatCop(diff)) : diff < 0 ? c.spentLess(formatCop(Math.abs(diff))) : c.spentSame}
         </Text>
@@ -512,7 +512,7 @@ export function StatsScreen() {
         ) : (
           <>
             <View style={styles.headRow}>
-              <Text accessibilityRole="header" style={[typography.title, ds.flex]}>{uiCopy.stats.title}</Text>
+              <Text accessibilityRole="header" style={[typography.title, ds.flex, width < 360 && { fontSize: 24, lineHeight: 30 }]}>{uiCopy.stats.title}</Text>
               <TourTarget id="tour-gadgets">
                 <Pressable
                   onPress={() => setEditGadgets((value) => !value)}
