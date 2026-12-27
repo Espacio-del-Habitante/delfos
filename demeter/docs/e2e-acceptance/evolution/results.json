@@ -1,0 +1,656 @@
+{
+  "startedAt": "2026-12-27T18:25:09.697Z",
+  "updatedAt": "2026-12-27T18:28:57.260Z",
+  "baseUrl": "http://127.0.0.1:8473/",
+  "timezone": "America/Bogota",
+  "evidence": "Interfaz web real en Chrome; respuestas LLM, reloj y notificaciones simulados.",
+  "summary": {
+    "PASS": 29,
+    "FAIL": 0,
+    "BLOCKED": 0
+  },
+  "results": [
+    {
+      "id": "E01",
+      "scenario": "Onboarding personalizado para dos personas y una semana",
+      "status": "PASS",
+      "durationMs": 9541,
+      "screenshots": [
+        "E01.jpg"
+      ],
+      "accessibility": [
+        {
+          "screen": "Onboarding",
+          "controls": 21,
+          "unnamed": []
+        },
+        {
+          "screen": "Propuesta",
+          "controls": 43,
+          "unnamed": []
+        }
+      ],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E02",
+      "scenario": "Alergia al maní y advertencia sobre etiquetas",
+      "status": "PASS",
+      "durationMs": 7813,
+      "screenshots": [
+        "E02.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E03",
+      "scenario": "Omitir preferencias opcionales",
+      "status": "PASS",
+      "durationMs": 2356,
+      "screenshots": [
+        "E03.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E04",
+      "scenario": "Agregar exactamente tres productos recomendados",
+      "status": "PASS",
+      "durationMs": 3211,
+      "screenshots": [
+        "E04.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E05",
+      "scenario": "Recuperar y modificar preferencias",
+      "status": "PASS",
+      "durationMs": 7030,
+      "screenshots": [
+        "E05.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E06",
+      "scenario": "LLM no disponible y alternativa local",
+      "status": "PASS",
+      "durationMs": 3525,
+      "screenshots": [
+        "E06.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E07",
+      "scenario": "Comparar fotografías de cafés",
+      "status": "PASS",
+      "durationMs": 2552,
+      "screenshots": [
+        "E07.jpg"
+      ],
+      "accessibility": [
+        {
+          "screen": "Comparación",
+          "controls": 25,
+          "unnamed": []
+        }
+      ],
+      "notes": [
+        "Extracción de fotografías simulada. No se evaluó la precisión de un LLM real."
+      ],
+      "pageErrors": []
+    },
+    {
+      "id": "E08",
+      "scenario": "Fotografía sin precio visible",
+      "status": "PASS",
+      "durationMs": 7030,
+      "screenshots": [
+        "E08.jpg",
+        "E08-colcafe.jpg",
+        "E08-juan-valdez.jpg"
+      ],
+      "accessibility": [],
+      "notes": [
+        "Se cargaron fotografías reales de Colcafé (170 g) y Juan Valdez (95 g). La extracción fue simulada con los datos impresos en los empaques, que no muestran precio."
+      ],
+      "pageErrors": []
+    },
+    {
+      "id": "E09",
+      "scenario": "Comparar 500 g con 1 kg",
+      "status": "PASS",
+      "durationMs": 2860,
+      "screenshots": [
+        "E09.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E10",
+      "scenario": "Impedir comparación entre kilogramos y litros",
+      "status": "PASS",
+      "durationMs": 2573,
+      "screenshots": [
+        "E10.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E11",
+      "scenario": "Inflación personal en Estadísticas",
+      "status": "PASS",
+      "durationMs": 2106,
+      "screenshots": [
+        "E11.jpg"
+      ],
+      "accessibility": [
+        {
+          "screen": "Estadísticas",
+          "controls": 27,
+          "unnamed": []
+        }
+      ],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E12",
+      "scenario": "Más cantidades al mismo precio",
+      "status": "PASS",
+      "durationMs": 2097,
+      "screenshots": [
+        "E12.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E13",
+      "scenario": "Excluir productos sin precio comparable",
+      "status": "PASS",
+      "durationMs": 4343,
+      "screenshots": [
+        "E13.jpg",
+        "E13-precio-faltante.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E14",
+      "scenario": "Historial insuficiente para calcular tendencia",
+      "status": "PASS",
+      "durationMs": 4139,
+      "screenshots": [
+        "E14-empty.jpg",
+        "E14-insufficient.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E15",
+      "scenario": "Duplicar una receta de dos a cuatro porciones",
+      "status": "PASS",
+      "durationMs": 2403,
+      "screenshots": [
+        "E15.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E16",
+      "scenario": "Consolidar arroz de dos recetas",
+      "status": "PASS",
+      "durationMs": 2874,
+      "screenshots": [
+        "E16.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E17",
+      "scenario": "Sumar energía estimada de tres comidas con datos USDA",
+      "status": "PASS",
+      "durationMs": 3299,
+      "screenshots": [
+        "E17.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E18",
+      "scenario": "Indicar cálculo parcial sin información energética",
+      "status": "PASS",
+      "durationMs": 2565,
+      "screenshots": [
+        "E18.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E19",
+      "scenario": "Comprar un producto sin fecha de vencimiento",
+      "status": "PASS",
+      "durationMs": 6295,
+      "screenshots": [
+        "E19.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E20",
+      "scenario": "Vencimiento en tres días en America/Bogota",
+      "status": "PASS",
+      "durationMs": 6668,
+      "screenshots": [
+        "E20.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E21",
+      "scenario": "Dos lotes con fechas y recordatorios independientes",
+      "status": "PASS",
+      "durationMs": 7188,
+      "screenshots": [
+        "E21.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E22",
+      "scenario": "Consumir alimento y cancelar su recordatorio",
+      "status": "PASS",
+      "durationMs": 5452,
+      "screenshots": [
+        "E22.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E23",
+      "scenario": "Cambiar vencimiento y reprogramar sin duplicados",
+      "status": "PASS",
+      "durationMs": 9452,
+      "screenshots": [
+        "E23.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E24",
+      "scenario": "Denegar notificaciones y conservar avisos internos",
+      "status": "PASS",
+      "durationMs": 9673,
+      "screenshots": [
+        "E24.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E25",
+      "scenario": "Persistencia tras recargar y cerrar inesperadamente",
+      "status": "PASS",
+      "durationMs": 10148,
+      "screenshots": [
+        "E25.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E26",
+      "scenario": "Funciones locales sin conexión",
+      "status": "PASS",
+      "durationMs": 7191,
+      "screenshots": [
+        "E26-ia.jpg",
+        "E26-historial.jpg"
+      ],
+      "accessibility": [],
+      "notes": [
+        "Se desconectó la red después de cargar la aplicación. No se comprobó la apertura inicial de la web sin conexión."
+      ],
+      "pageErrors": []
+    },
+    {
+      "id": "E27",
+      "scenario": "Preservar compras históricas anteriores a la actualización",
+      "status": "PASS",
+      "durationMs": 6189,
+      "screenshots": [
+        "E27.jpg"
+      ],
+      "accessibility": [],
+      "notes": [
+        "Historial visible: ‹ Éxito 5 de sept de 2026 TOTAL $13.800 No contar en los números Anular compra Compartir el detalle de este mercado 2 productos · finalizada Lo que llevaste 🫘 arroz 1 kilo · Granos Vencimiento $4.800 🥛 leche 2 litros · Lácteos Vencimiento $9.000 Mercado Recetas Historial Estadísticas Ajustes"
+      ],
+      "pageErrors": []
+    },
+    {
+      "id": "E28",
+      "scenario": "Resoluciones móviles y escritorio, accesibilidad y teclado",
+      "status": "PASS",
+      "durationMs": 42603,
+      "screenshots": [
+        "E28-320-onboarding.jpg",
+        "E28-320-comparacion.jpg",
+        "E28-320-estadisticas.jpg",
+        "E28-320-vencimientos.jpg",
+        "E28-375-onboarding.jpg",
+        "E28-375-comparacion.jpg",
+        "E28-375-estadisticas.jpg",
+        "E28-375-vencimientos.jpg",
+        "E28-430-onboarding.jpg",
+        "E28-430-comparacion.jpg",
+        "E28-430-estadisticas.jpg",
+        "E28-430-vencimientos.jpg",
+        "E28-1280-onboarding.jpg",
+        "E28-1280-comparacion.jpg",
+        "E28-1280-estadisticas.jpg",
+        "E28-1280-vencimientos.jpg"
+      ],
+      "accessibility": [
+        {
+          "screen": "320px Mercado",
+          "controls": 14,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Onboarding",
+          "controls": 21,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Alergias",
+          "controls": 31,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Propuesta",
+          "controls": 43,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Comparación",
+          "controls": 25,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Edición de producto",
+          "controls": 37,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Estadísticas",
+          "controls": 27,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Receta",
+          "controls": 16,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Plan de comidas",
+          "controls": 28,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Vencimientos",
+          "controls": 30,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Detalle de vencimiento",
+          "controls": 29,
+          "unnamed": []
+        },
+        {
+          "screen": "320px Edición de vencimientos",
+          "controls": 40,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Mercado",
+          "controls": 14,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Onboarding",
+          "controls": 21,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Alergias",
+          "controls": 31,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Propuesta",
+          "controls": 43,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Comparación",
+          "controls": 25,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Edición de producto",
+          "controls": 37,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Estadísticas",
+          "controls": 27,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Receta",
+          "controls": 16,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Plan de comidas",
+          "controls": 28,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Vencimientos",
+          "controls": 30,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Detalle de vencimiento",
+          "controls": 29,
+          "unnamed": []
+        },
+        {
+          "screen": "375px Edición de vencimientos",
+          "controls": 40,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Mercado",
+          "controls": 14,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Onboarding",
+          "controls": 21,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Alergias",
+          "controls": 31,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Propuesta",
+          "controls": 43,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Comparación",
+          "controls": 25,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Edición de producto",
+          "controls": 37,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Estadísticas",
+          "controls": 27,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Receta",
+          "controls": 16,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Plan de comidas",
+          "controls": 28,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Vencimientos",
+          "controls": 30,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Detalle de vencimiento",
+          "controls": 29,
+          "unnamed": []
+        },
+        {
+          "screen": "430px Edición de vencimientos",
+          "controls": 40,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Mercado",
+          "controls": 14,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Onboarding",
+          "controls": 21,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Alergias",
+          "controls": 31,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Propuesta",
+          "controls": 43,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Comparación",
+          "controls": 25,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Edición de producto",
+          "controls": 37,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Estadísticas",
+          "controls": 27,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Receta",
+          "controls": 16,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Plan de comidas",
+          "controls": 28,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Vencimientos",
+          "controls": 30,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Detalle de vencimiento",
+          "controls": 29,
+          "unnamed": []
+        },
+        {
+          "screen": "1280px Edición de vencimientos",
+          "controls": 40,
+          "unnamed": []
+        }
+      ],
+      "notes": [],
+      "layoutIssues": [],
+      "pageErrors": []
+    },
+    {
+      "id": "E29",
+      "scenario": "Respuesta inválida y timeout del LLM",
+      "status": "PASS",
+      "durationMs": 43806,
+      "screenshots": [
+        "E29-propuesta.jpg",
+        "E29-foto.jpg"
+      ],
+      "accessibility": [],
+      "notes": [],
+      "pageErrors": []
+    }
+  ]
+}

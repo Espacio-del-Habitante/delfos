@@ -10,6 +10,12 @@ const AsyncStorage = {
   async removeItem(key) {
     mem.delete(key);
   },
+  async getAllKeys() {
+    return [...mem.keys()];
+  },
+  async multiRemove(keys) {
+    for (const key of keys) mem.delete(key);
+  },
   async clear() {
     mem.clear();
   },

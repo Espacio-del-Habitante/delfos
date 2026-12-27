@@ -33,8 +33,8 @@ export const AI_PROVIDERS: AiProviderOption[] = [
   {
     id: 'gemini',
     label: 'Gemini',
-    suggested_text_model: 'gemini-2.0-flash',
-    suggested_vision_model: 'gemini-2.0-flash',
+    suggested_text_model: 'gemini-3.8-flash',
+    suggested_vision_model: 'gemini-3.8-flash',
     default_base_url: 'https://generativelanguage.googleapis.com/v1beta',
     needs_key: true,
   },
@@ -66,6 +66,11 @@ export function maskKey(key: string) {
   const k = String(key || '');
   if (k.length < 8) return k ? '••••' : '';
   return `${k.slice(0, 3)}…${k.slice(-4)}`;
+}
+
+/** Modelos que generan imágenes y no sirven para extraer datos en JSON. */
+export function isImageGenerationModel(model: string) {
+  return /(?:^|[/_-])(?:image|imagen|nano-banana|dall-e)(?:$|[/_-])/i.test(String(model || '').trim());
 }
 
 export function providerMeta(id: AiProviderId) {

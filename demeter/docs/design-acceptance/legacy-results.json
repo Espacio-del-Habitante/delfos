@@ -1,0 +1,1666 @@
+{
+  "chaos-new-user": [
+    {
+      "run": "legacy",
+      "exitCode": 0,
+      "seed": 123,
+      "at": "2026-12-27T19:53:49.636Z",
+      "total": 15,
+      "passed": 15,
+      "failed": 0
+    }
+  ],
+  "chaos-ui-new-user": [
+    {
+      "run": "legacy",
+      "exitCode": 1,
+      "seed": 123,
+      "at": "2026-12-27T19:55:16.071Z",
+      "hardFailed": 1,
+      "softNoise": 0,
+      "passed": 22,
+      "total": 23,
+      "log": [
+        {
+          "name": "boot Mercado visible",
+          "ok": true,
+          "detail": "Tu mercado\nOrganiza tu próxima compra\n¿Listos para el mercado?\nElige el presupue"
+        },
+        {
+          "name": "perfiles en home (nuevo)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "sin FAB cerrar (sin trip) — ok",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "empezar mercado",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"   \" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"!!!!\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"xyzzy\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"pollo\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"pollo 25 mil\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"3 lb arroz 8000\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"aaaaaaaaaaaaaaaaaaaaaaaa\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"🍌 5 mil\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"<script>alert(1)</script\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"huevos x30 16900\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "flip perfiles random",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "hints de perfil visibles (si aplica)",
+          "ok": true,
+          "detail": "aún no / filtrados"
+        },
+        {
+          "name": "spam tabs no tumba app",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "recetas: no Failed to fetch crudo",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "recetas: cards o aviso controlado",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "campo backup paste",
+          "ok": false,
+          "detail": "no encontrado"
+        },
+        {
+          "name": "historial usuario nuevo no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "stats usuario nuevo no crash",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "run": "legacy-rerun",
+      "exitCode": 1,
+      "seed": 123,
+      "at": "2026-12-27T20:01:47.287Z",
+      "hardFailed": 1,
+      "softNoise": 0,
+      "passed": 22,
+      "total": 23,
+      "log": [
+        {
+          "name": "boot Mercado visible",
+          "ok": true,
+          "detail": "Tu mercado\nOrganiza tu próxima compra\n¿Listos para el mercado?\nElige el presupue"
+        },
+        {
+          "name": "perfiles en home (nuevo)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "sin FAB cerrar (sin trip) — ok",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "empezar mercado",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"   \" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"!!!!\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"xyzzy\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"pollo\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"pollo 25 mil\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"3 lb arroz 8000\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"aaaaaaaaaaaaaaaaaaaaaaaa\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"🍌 5 mil\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"<script>alert(1)</script\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"huevos x30 16900\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "flip perfiles random",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "hints de perfil visibles (si aplica)",
+          "ok": true,
+          "detail": "aún no / filtrados"
+        },
+        {
+          "name": "spam tabs no tumba app",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "recetas: no Failed to fetch crudo",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "recetas: cards o aviso controlado",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "campo backup paste",
+          "ok": false,
+          "detail": "no encontrado"
+        },
+        {
+          "name": "historial usuario nuevo no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "stats usuario nuevo no crash",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "run": "legacy-final",
+      "exitCode": 1,
+      "seed": 123,
+      "at": "2026-12-27T20:10:06.224Z",
+      "hardFailed": 2,
+      "softNoise": 1,
+      "passed": 22,
+      "total": 25,
+      "log": [
+        {
+          "name": "boot Mercado visible",
+          "ok": true,
+          "detail": "Tu mercado\nOrganiza tu próxima compra\n¿Listos para el mercado?\nElige el presupue"
+        },
+        {
+          "name": "perfiles en home (nuevo)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "sin FAB cerrar (sin trip) — ok",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "empezar mercado",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"   \" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"!!!!\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"xyzzy\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"pollo\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"pollo 25 mil\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"3 lb arroz 8000\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"aaaaaaaaaaaaaaaaaaaaaaaa\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"🍌 5 mil\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"<script>alert(1)</script\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"huevos x30 16900\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "flip perfiles random",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "hints de perfil visibles (si aplica)",
+          "ok": true,
+          "detail": "aún no / filtrados"
+        },
+        {
+          "name": "spam tabs no tumba app",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "recetas: no Failed to fetch crudo",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "recetas: cards o aviso controlado",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "console.error",
+          "ok": false,
+          "detail": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+        },
+        {
+          "name": "backup JSON inválido controlado",
+          "ok": false,
+          "detail": ""
+        },
+        {
+          "name": "backup app≠mercapp rechazado",
+          "ok": false,
+          "detail": ""
+        },
+        {
+          "name": "historial usuario nuevo no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "stats usuario nuevo no crash",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "logErrors": []
+    },
+    {
+      "run": "chaos-final",
+      "exitCode": 0,
+      "seed": 123,
+      "at": "2026-12-27T20:12:31.332Z",
+      "hardFailed": 0,
+      "softNoise": 1,
+      "passed": 24,
+      "total": 25,
+      "log": [
+        {
+          "name": "boot Mercado visible",
+          "ok": true,
+          "detail": "Tu mercado\nOrganiza tu próxima compra\n¿Listos para el mercado?\nElige el presupue"
+        },
+        {
+          "name": "perfiles en home (nuevo)",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "sin FAB cerrar (sin trip) — ok",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "empezar mercado",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"   \" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"!!!!\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"xyzzy\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"pollo\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"pollo 25 mil\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"3 lb arroz 8000\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"aaaaaaaaaaaaaaaaaaaaaaaa\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"🍌 5 mil\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"<script>alert(1)</script\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "utterance \"huevos x30 16900\" no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "flip perfiles random",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "hints de perfil visibles (si aplica)",
+          "ok": true,
+          "detail": "aún no / filtrados"
+        },
+        {
+          "name": "spam tabs no tumba app",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "recetas: no Failed to fetch crudo",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "recetas: cards o aviso controlado",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "console.error",
+          "ok": false,
+          "detail": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+        },
+        {
+          "name": "backup JSON inválido controlado",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "backup app≠mercapp rechazado",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "historial usuario nuevo no crash",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "stats usuario nuevo no crash",
+          "ok": true,
+          "detail": ""
+        }
+      ],
+      "logErrors": []
+    }
+  ],
+  "e2e-19-rerun": [
+    {
+      "run": "legacy",
+      "exitCode": 0,
+      "recordedSections": [
+        "decDetail",
+        "openBeforeReload",
+        "openAfterReload",
+        "validPaid",
+        "validCount",
+        "flags",
+        "shows346",
+        "text",
+        "shot"
+      ],
+      "validPaid": 346776,
+      "validCount": 4,
+      "shows346": true
+    }
+  ],
+  "e2e-acceptance": [
+    {
+      "run": "legacy",
+      "exitCode": 0,
+      "summary": {
+        "total": 3,
+        "executed": 2,
+        "pass": 2,
+        "fail": 0,
+        "blocked": 1,
+        "approvalPct": 66.67
+      },
+      "results": [
+        {
+          "id": "E2E-01",
+          "scenario": "Crear y registrar un mercado real",
+          "expected": "6 productos, total $391.700, disponible $8.300, 97,925% usado. Cada acumulado visible.",
+          "obtained": "carne 10 kg a 30000 el kilo → 300000 visible=true | cubeta de huevos x30 2 cubetas a 10500 cada una → 321000 visible=true | arroz de 5 kg 2 bolsas a 20700 cada una → 362400 visible=true | queso 500 g a 20000 el kilo → 372400 visible=true | yogur 4 unidades a 2500 cada uno → 382400 visible=true | agua 600 ml 6 unidades a 1550 cada una → 391700 visible=true. productos=6 total=391700 pct=97,925 texto disponible=true",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-01-carrito.png"
+        },
+        {
+          "id": "E2E-02",
+          "scenario": "Superar el presupuesto",
+          "expected": "7 productos, total $414.100, exceso $14.100, 103,525%, mensaje con el exceso.",
+          "obtained": "productos=7 total=414100 pct=103,525 mensaje=true",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-02-exceso.png"
+        },
+        {
+          "id": "E2E-RUN",
+          "scenario": "Ejecución de la suite",
+          "expected": "La suite termina sin abortar.",
+          "obtained": "locator.click: Error: strict mode violation: getByText('Listo', { exact: true }) resolved to 2 elements:\n    1) <div dir=\"auto\" class=\"css-text-146c3p1 r-color-1dd5718 r-fontFamily-1fx275y r-fontSize-n6v787 r-fontWeight-1kfrs79 r-lineHeight-14yzgew\">Listo</div> aka locator('#root').getByText('Listo')\n    2) <div dir=\"auto\" class=\"css-text-146c3p1 r-color-jwli3a r-fontFamily-1fx275y r-fontSize-ubezar\">Listo</div> aka getByRole('button', { name: 'Listo' })\n\nCall log:\n  - waiting for getByText('Listo', { exact: true })\n\n    at /tmp/qa-design/legacy/e2e-acceptance.mjs:259:52",
+          "status": "BLOCKED",
+          "evidence": "log de ejecución"
+        }
+      ],
+      "bugs": [],
+      "logErrors": [
+        "locator.click: Error: strict mode violation: getByText('Listo', { exact: true }) resolved to 2 elements:",
+        "  obtenido: locator.click: Error: strict mode violation: getByText('Listo', { exact: true }) resolved to 2 elements:"
+      ]
+    },
+    {
+      "run": "legacy-rerun",
+      "exitCode": 0,
+      "summary": {
+        "total": 13,
+        "executed": 11,
+        "pass": 10,
+        "fail": 1,
+        "blocked": 2,
+        "approvalPct": 76.92
+      },
+      "results": [
+        {
+          "id": "E2E-01",
+          "scenario": "Crear y registrar un mercado real",
+          "expected": "6 productos, total $391.700, disponible $8.300, 97,925% usado. Cada acumulado visible.",
+          "obtained": "carne 10 kg a 30000 el kilo → 300000 visible=true | cubeta de huevos x30 2 cubetas a 10500 cada una → 321000 visible=true | arroz de 5 kg 2 bolsas a 20700 cada una → 362400 visible=true | queso 500 g a 20000 el kilo → 372400 visible=true | yogur 4 unidades a 2500 cada uno → 382400 visible=true | agua 600 ml 6 unidades a 1550 cada una → 391700 visible=true. productos=6 total=391700 pct=97,925 texto disponible=true",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-01-carrito.png"
+        },
+        {
+          "id": "E2E-02",
+          "scenario": "Superar el presupuesto",
+          "expected": "7 productos, total $414.100, exceso $14.100, 103,525%, mensaje con el exceso.",
+          "obtained": "productos=7 total=414100 pct=103,525 mensaje=true",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-02-exceso.png"
+        },
+        {
+          "id": "E2E-03",
+          "scenario": "Eliminar y corregir productos",
+          "expected": "Quitar café vuelve a $391.700. Huevos a 3: $402.200 y exceso $2.200. Volver a 2: $391.700. Sin duplicados.",
+          "obtained": "quitar=true editar=true restaurar=true items=6 nombres=carne 10 kg,huevos x30,arroz 5 kg,queso 500 g,yogur,agua 600 ml",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-03-correccion.png"
+        },
+        {
+          "id": "E2E-04",
+          "scenario": "Persistencia durante la compra",
+          "expected": "Tras recargar: 6 productos, total $391.700, presupuesto $400.000.",
+          "obtained": "productos=6 total=391700 presupuesto=400000 cantidades=carne 10 kg:10kg,huevos x30:2cubeta,arroz 5 kg:2bolsa,queso 500 g:500g,yogur:4und,agua 600 ml:6und",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-04-persistencia.png"
+        },
+        {
+          "id": "E2E-05",
+          "scenario": "Finalización de compra",
+          "expected": "Una compra cerrada de $391.700, diferencia $0, 6 productos, carrito nuevo vacío, sin duplicar al intentar cerrar otra vez.",
+          "obtained": "cerradas=1 detalle=true carritoNuevo=true segundoCierreBloqueado=true sigueUna=true historial=true",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-05-historial.png"
+        },
+        {
+          "id": "E2E-06",
+          "scenario": "Interpretación de entradas reales",
+          "expected": "Las 8 frases dejan el subtotal pedido, con cantidad, unidad y precio.",
+          "obtained": "Diez kilos de carne a treinta mil el kilo → delta=300000 item=carne 10kg 300000 aviso=false | Dos cubetas de treinta huevos a diez mil quinientos cada una → delta=21000 item=30 huevos 2cubeta 21000 aviso=false | Dos cubetas por treinta mil en total → delta=30000 item=producto 2cubeta 30000 aviso=false | Kilo y medio de pollo a veinticuatro mil el kilo → delta=36000 item=pollo 1.5kg 36000 aviso=false | Kilo y medio de pollo por treinta y seis mil → delta=0 item=pollo 1.5kg 36000 aviso=true | 750 gramos de carne a $32.000/kg → delta=24000 item=carne 750g 24000 aviso=false | Dos bolsas de arroz de 5 kg a $20.700 cada una → delta=41400 item=arroz 5 kg 2bolsa 41400 aviso=false | Tres paquetes de pasta por doce mil en total → delta=12000 item=pasta 3paq 12000 aviso=false",
+          "status": "FAIL",
+          "evidence": "docs/e2e-acceptance/e2e-06-lenguaje.png"
+        },
+        {
+          "id": "E2E-06V",
+          "scenario": "Dictado por voz de las entradas reales",
+          "expected": "Las mismas frases dictadas producen los mismos subtotales.",
+          "obtained": "El botón de dictado está visible, pero este entorno no puede inyectar un dictado de voz controlado.",
+          "status": "BLOCKED",
+          "evidence": "docs/e2e-acceptance/e2e-06-voz.png"
+        },
+        {
+          "id": "E2E-07",
+          "scenario": "Entradas ambiguas",
+          "expected": "Pide aclaración y no crea un registro incorrecto sin confirmación.",
+          "obtained": "Diez kilos de carne por treinta mil → items 0->0 pidióAclaración=true | Dos leches por ocho mil quinientos → items 0->0 pidióAclaración=true | Dos paquetes de arroz a veinte → items 0->0 pidióAclaración=true",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-07-ambiguas.png"
+        },
+        {
+          "id": "E2E-08",
+          "scenario": "Productos por peso",
+          "expected": "Subtotales $26.776, $61.169 y $39.398. Total $127.343. Decimales no se leen como miles de kilos.",
+          "obtained": "lomo cerdo 1.055 kg 1.055kg 26776 | bola negra 1.53 kg 1.53kg 61169 | ampolleta 1.095 kg 1.095kg 39398 total=127343",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-08-peso.png"
+        },
+        {
+          "id": "E2E-09",
+          "scenario": "Mercado de diciembre",
+          "expected": "Compra cerrada por $107.676 con los 6 productos.",
+          "obtained": "total=107676 items=huevos x30:33000, tocineta:10950, chorizo:12250, salchicha:10750, mozzarella:13950, lomo cerdo 1.055 kg:26776 closedAt=2026-12-10T17:00:07.622Z",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-09-diciembre.png"
+        },
+        {
+          "id": "E2E-10",
+          "scenario": "Mercados de enero",
+          "expected": "Dos compras cerradas: $92.700 y $40.400.",
+          "obtained": "2027-01-20T17:00:05.161Z 40400 ticket=40400 | 2027-01-12T17:00:05.806Z 92700 ticket=92700",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-10-enero.png"
+        },
+        {
+          "id": "E2E-11",
+          "scenario": "Mercado de febrero",
+          "expected": "Una compra cerrada por $106.000.",
+          "obtained": "2027-02-14T17:00:05.726Z 106000",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-11-febrero.png"
+        },
+        {
+          "id": "E2E-RUN",
+          "scenario": "Ejecución de la suite",
+          "expected": "La suite termina sin abortar.",
+          "obtained": "locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByText('Estadísticas', { exact: true }).last()\n\n    at go (/tmp/qa-design/legacy-rerun/e2e-acceptance.mjs:138:62)\n    at async file:///tmp/qa-design/legacy-rerun/e2e-acceptance.mjs:556:3",
+          "status": "BLOCKED",
+          "evidence": "log de ejecución"
+        }
+      ],
+      "bugs": [
+        {
+          "severity": "alta",
+          "title": "Varias frases reales no se registran con el subtotal esperado",
+          "detail": "Diez kilos de carne a treinta mil el kilo → delta=300000 item=carne 10kg 300000 aviso=false | Dos cubetas de treinta huevos a diez mil quinientos cada una → delta=21000 item=30 huevos 2cubeta 21000 aviso=false | Dos cubetas por treinta mil en total → delta=30000 item=producto 2cubeta 30000 aviso=false | Kilo y medio de pollo a veinticuatro mil el kilo → delta=36000 item=pollo 1.5kg 36000 aviso=false | Kilo y medio de pollo por treinta y seis mil → delta=0 item=pollo 1.5kg 36000 aviso=true | 750 gramos de carne a $32.000/kg → delta=24000 item=carne 750g 24000 aviso=false | Dos bolsas de arroz de 5 kg a $20.700 cada una → delta=41400 item=arroz 5 kg 2bolsa 41400 aviso=false | Tres paquetes de pasta por doce mil en total → delta=12000 item=pasta 3paq 12000 aviso=false"
+        }
+      ],
+      "logErrors": [
+        "  name: 'TimeoutError'"
+      ]
+    },
+    {
+      "run": "legacy-final",
+      "exitCode": 0,
+      "summary": {
+        "total": 24,
+        "executed": 21,
+        "pass": 13,
+        "fail": 8,
+        "blocked": 3,
+        "approvalPct": 54.17
+      },
+      "results": [
+        {
+          "id": "E2E-01",
+          "scenario": "Crear y registrar un mercado real",
+          "expected": "6 productos, total $391.700, disponible $8.300, 97,925% usado. Cada acumulado visible.",
+          "obtained": "carne 10 kg a 30000 el kilo → 300000 visible=true | cubeta de huevos x30 2 cubetas a 10500 cada una → 321000 visible=true | arroz de 5 kg 2 bolsas a 20700 cada una → 362400 visible=true | queso 500 g a 20000 el kilo → 372400 visible=true | yogur 4 unidades a 2500 cada uno → 382400 visible=true | agua 600 ml 6 unidades a 1550 cada una → 391700 visible=true. productos=6 total=391700 pct=97,925 texto disponible=true",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-01-carrito.png"
+        },
+        {
+          "id": "E2E-02",
+          "scenario": "Superar el presupuesto",
+          "expected": "7 productos, total $414.100, exceso $14.100, 103,525%, mensaje con el exceso.",
+          "obtained": "productos=7 total=414100 pct=103,525 mensaje=true",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-02-exceso.png"
+        },
+        {
+          "id": "E2E-03",
+          "scenario": "Eliminar y corregir productos",
+          "expected": "Quitar café vuelve a $391.700. Huevos a 3: $402.200 y exceso $2.200. Volver a 2: $391.700. Sin duplicados.",
+          "obtained": "quitar=true editar=true restaurar=true items=6 nombres=carne 10 kg,huevos x30,arroz 5 kg,queso 500 g,yogur,agua 600 ml",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-03-correccion.png"
+        },
+        {
+          "id": "E2E-04",
+          "scenario": "Persistencia durante la compra",
+          "expected": "Tras recargar: 6 productos, total $391.700, presupuesto $400.000.",
+          "obtained": "productos=6 total=391700 presupuesto=400000 cantidades=carne 10 kg:10kg,huevos x30:2cubeta,arroz 5 kg:2bolsa,queso 500 g:500g,yogur:4und,agua 600 ml:6und",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-04-persistencia.png"
+        },
+        {
+          "id": "E2E-05",
+          "scenario": "Finalización de compra",
+          "expected": "Una compra cerrada de $391.700, diferencia $0, 6 productos, carrito nuevo vacío, sin duplicar al intentar cerrar otra vez.",
+          "obtained": "cerradas=1 detalle=true carritoNuevo=true segundoCierreBloqueado=true sigueUna=true historial=true",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-05-historial.png"
+        },
+        {
+          "id": "E2E-06",
+          "scenario": "Interpretación de entradas reales",
+          "expected": "Las 8 frases dejan el subtotal pedido, con cantidad, unidad y precio.",
+          "obtained": "Diez kilos de carne a treinta mil el kilo → delta=300000 item=carne 10kg 300000 aviso=false | Dos cubetas de treinta huevos a diez mil quinientos cada una → delta=21000 item=30 huevos 2cubeta 21000 aviso=false | Dos cubetas por treinta mil en total → delta=30000 item=producto 2cubeta 30000 aviso=false | Kilo y medio de pollo a veinticuatro mil el kilo → delta=36000 item=pollo 1.5kg 36000 aviso=false | Kilo y medio de pollo por treinta y seis mil → delta=0 item=pollo 1.5kg 36000 aviso=true | 750 gramos de carne a $32.000/kg → delta=24000 item=carne 750g 24000 aviso=false | Dos bolsas de arroz de 5 kg a $20.700 cada una → delta=41400 item=arroz 5 kg 2bolsa 41400 aviso=false | Tres paquetes de pasta por doce mil en total → delta=12000 item=pasta 3paq 12000 aviso=false",
+          "status": "FAIL",
+          "evidence": "docs/e2e-acceptance/e2e-06-lenguaje.png"
+        },
+        {
+          "id": "E2E-06V",
+          "scenario": "Dictado por voz de las entradas reales",
+          "expected": "Las mismas frases dictadas producen los mismos subtotales.",
+          "obtained": "El botón de dictado está visible, pero este entorno no puede inyectar un dictado de voz controlado.",
+          "status": "BLOCKED",
+          "evidence": "docs/e2e-acceptance/e2e-06-voz.png"
+        },
+        {
+          "id": "E2E-07",
+          "scenario": "Entradas ambiguas",
+          "expected": "Pide aclaración y no crea un registro incorrecto sin confirmación.",
+          "obtained": "Diez kilos de carne por treinta mil → items 0->0 pidióAclaración=true | Dos leches por ocho mil quinientos → items 0->0 pidióAclaración=true | Dos paquetes de arroz a veinte → items 0->0 pidióAclaración=true",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-07-ambiguas.png"
+        },
+        {
+          "id": "E2E-08",
+          "scenario": "Productos por peso",
+          "expected": "Subtotales $26.776, $61.169 y $39.398. Total $127.343. Decimales no se leen como miles de kilos.",
+          "obtained": "lomo cerdo 1.055 kg 1.055kg 26776 | bola negra 1.53 kg 1.53kg 61169 | ampolleta 1.095 kg 1.095kg 39398 total=127343",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-08-peso.png"
+        },
+        {
+          "id": "E2E-09",
+          "scenario": "Mercado de diciembre",
+          "expected": "Compra cerrada por $107.676 con los 6 productos.",
+          "obtained": "total=107676 items=huevos x30:33000, tocineta:10950, chorizo:12250, salchicha:10750, mozzarella:13950, lomo cerdo 1.055 kg:26776 closedAt=2026-12-10T17:00:07.517Z",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-09-diciembre.png"
+        },
+        {
+          "id": "E2E-10",
+          "scenario": "Mercados de enero",
+          "expected": "Dos compras cerradas: $92.700 y $40.400.",
+          "obtained": "2027-01-20T17:00:05.157Z 40400 ticket=40400 | 2027-01-12T17:00:05.729Z 92700 ticket=92700",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-10-enero.png"
+        },
+        {
+          "id": "E2E-11",
+          "scenario": "Mercado de febrero",
+          "expected": "Una compra cerrada por $106.000.",
+          "obtained": "2027-02-14T17:00:05.721Z 106000",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-11-febrero.png"
+        },
+        {
+          "id": "E2E-12",
+          "scenario": "Validación del resumen mensual",
+          "expected": "Al elegir cada mes: diciembre 1 compra $107.676 disponible $42.324 71,784%; enero 2 compras $133.100 disponible $16.900 88,733%; febrero 1 compra $106.000 disponible $44.000 70,667%. Acumulado $346.776.",
+          "obtained": "selector de meses visible=true. Texto: Estadísticas Personalizar Marzo de 2027 Todo Gastaste En curso $0 Presupuesto $150.000 0% del presupuesto Disponible $150.000 Compras 0 compras Este mes no tiene compras. ¿En qué gastaste? Cuando cierres compras con precios, aquí verás en qué se fue la plata. Gasto mensual dic 2026 ene 2027 feb 2027 Febrero de 2027 1 compra $106.000 ↓ Gastaste $27.100 menos −20,36 % Febrero de 2027 · enero de 2027: $133.100 Ver este mes Cambios de precio ✓ Todos (9) Subieron (2) Bajaron (1) Sin cambios (0) Ordenar por Mayor subida Mayor baja Nombre 🫘 Arroz $22.000 por paquete antes $20.700 ↑ Subió $1.300 · +6,28% 🧃 Cafe $52.706 por kilo Falta otra compra 🥩 Chorizo $12.250 por unidad Falta otra compra 🥩 H",
+          "status": "FAIL",
+          "evidence": "docs/e2e-acceptance/e2e-12-resumen.png"
+        },
+        {
+          "id": "E2E-13",
+          "scenario": "Evolución del gasto",
+          "expected": "Gráfica: diciembre $107.676, enero $133.100, febrero $106.000. Dic→ene +$25.424 (23,61%). Ene→feb −$27.100 (20,36%).",
+          "obtained": "Estadísticas Personalizar Marzo de 2027 Todo Gastaste En curso $0 Presupuesto $150.000 0% del presupuesto Disponible $150.000 Compras 0 compras Este mes no tiene compras. ¿En qué gastaste? Cuando cierres compras con precios, aquí verás en qué se fue la plata. Gasto mensual dic 2026 ene 2027 feb 2027 Febrero de 2027 1 compra $106.000 ↓ Gastaste $27.100 menos −20,36 % Febrero de 2027 · enero de 2027: $133.100 Ver este mes Cambios de precio ✓ Todos (9) Subieron (2) Bajaron (1) Sin cambios (0) Ordenar por Mayor subida Mayor baja Nombre 🫘 Arroz $22.000 por paquete antes $20.700 ↑ Subió $1.300 · +6,28% 🧃 Cafe $52.706 por kilo Falta otra compra 🥩 Chorizo $12.250 por unidad Falta otra compra 🥩 Huevos x30 $19.000 por cubeta antes $18.000 ↑ Subió $1.000 · +5,56% 🥩 Lomo cerdo $25.380 por kilo Fa",
+          "status": "FAIL",
+          "evidence": "docs/e2e-acceptance/e2e-13-evolucion.png"
+        },
+        {
+          "id": "E2E-14",
+          "scenario": "Distribución por categorías",
+          "expected": "Proteína $267.726, lácteos $13.950, granos $42.700, bebidas $22.400. Suma $346.776. Porcentajes del periodo elegido.",
+          "obtained": "$267.726:false $13.950:true $42.700:false $22.400:false $346.776:true texto=Estadísticas Personalizar Marzo de 2027 Todo Gastaste En curso $0 Presupuesto $150.000 0% del presupuesto Disponible $150.000 Compras 0 compras Este mes no tiene compras. ¿En qué gastaste? Cuando cierres compras con precios, aquí verás en qué se fue la plata. Gasto mensual dic 2026 ene 2027 feb 2027 Febrero de 2027 1 compra $106.000 ↓ Gastaste $27.100 menos −20,36 % Febrero de 2027 · enero de 2027: $133.100 Ver este mes Cambios de precio ✓ Todos (9) Subieron (2) Bajaron (1) Sin cambios (0) Orden",
+          "status": "FAIL",
+          "evidence": "docs/e2e-acceptance/e2e-14-categorias.png"
+        },
+        {
+          "id": "E2E-15",
+          "scenario": "Historial de precios",
+          "expected": "Huevos $16.500, $18.000 y $19.000 por cubeta. Subidas 9,09%, 5,56% y 15,15%. Pechuga $24.000/kg a $23.000/kg: −4,17%.",
+          "obtained": "búsqueda exacta encontró algo=false búsqueda huevos=true precios=Estadísticas Personalizar Marzo de 2027 Todo Gastaste En curso $0 Presupuesto $150.000 0% del presupuesto Disponible $150.000 Compras 0 compras Este mes no tiene compras. ¿En qué gastaste? Cuando cierres compras con precios, aquí verás en qué se fue la plata. Gasto mensual dic 2026 ene 2027 feb 2027 Febrero de 2027 1 compra $106.000 ↓ Gastaste $27.100 menos −20,36 % Febrero de 2027 · enero de 2027: $133.100 Ver este mes Cambios de precio ✓ Todos (9) Subieron (2) Bajaron (1) Sin cambios (0) Orden",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-15-precios.png"
+        },
+        {
+          "id": "E2E-17",
+          "scenario": "Canasta habitual",
+          "expected": "Con 1 mes no presenta un hábito consolidado. Con 2, la muestra es limitada. Con 3, huevos en 3/3, pechuga en 2/3 y arroz en 2/3.",
+          "obtained": "1 mes: Estadísticas Personalizar Diciembre de 2026 Todo Gastaste En curso $33.000 Disponible — Sin presupuesto mensual Compras 1 compra Comparación de gasto No hay compras suficientes en ambos periodos para comparar. 1 al 10 de || 2 meses: Estadísticas Personalizar Enero de 2027 Todo Gastaste En curso $33.000 Disponible — Sin presupuesto mensual Compras 1 compra Comparación de gasto = Gastaste lo mismo 0,00 % 1 al 12 de enero de 2027 $33.000 1 al 12 de dic || 3 meses: Estadísticas Personalizar Marzo de 2027 Todo Gastaste En curso $0 Presupuesto $150.000 0% del presupuesto Disponible $150.000 Compras 0 compras Este mes no tiene compras. ¿En qué gastaste? Cuando cierres compras con precios, aquí verás en qué se fue la plata. Gasto mensual dic 20",
+          "status": "FAIL",
+          "evidence": "docs/e2e-acceptance/e2e-17-canasta.png, docs/e2e-acceptance/e2e-17-1mes.png, docs/e2e-acceptance/e2e-17-2meses.png"
+        },
+        {
+          "id": "E2E-16",
+          "scenario": "Comparación entre presentaciones",
+          "expected": "Café 500 g = $40.000/kg y café 1 kg = $38.000/kg. Variación −5%.",
+          "obtained": "historial=[{\"date\":\"2027-01-08T17:00:04.896Z\",\"unitPrice\":40,\"qty\":500,\"unit\":\"g\",\"amount\":20000,\"tripId\":\"trip_myn8qh2e_29xwj\",\"packQty\":null,\"packUnit\":null}] pantalla=Estadísticas Personalizar Marzo de 2027 Todo Gastaste En curso $0 Disponible — Sin presupuesto mensual Compras 0 compras Este mes no tiene compras. ¿En qué gastaste? Cuando cierres compras con precios, aquí verás en qué se fue la plata. Gasto mensual ene feb Febrero de 2027 1 compra $38.000 ↑ Gastaste $18.000 más +90,00 % Febrero de 2027 · enero de 2027: $20.000 Ver este mes Cambios de precio ✓ To",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-16-cafe.png"
+        },
+        {
+          "id": "E2E-18",
+          "scenario": "Conciliación",
+          "expected": "Gasto real $110.000, detallado $107.676, diferencia $2.324 visible y fuera de las categorías.",
+          "obtained": "detallado=107676 ticket=110000 detalle=Detalle de compra 18 de dic de 2026 Compartir MercApp Pagaste $110.000 Suma de productos $107.676 Diferencia con la factura $2.324 Productos 1 producto 🧺 mercado detallado $107.676 1 unidad · $107.676 por unidad Vencimiento Más acciones No contar en estadísticas Marca esta compr stats=Estadísticas Personalizar Diciembre de 2026 Todo Gastaste En curso $110.000 Disponible — Sin presupuesto mensual Compras 1 compra Comparación de gasto No hay compras suficientes en ambos periodos para comparar. 1 al 18 de diciembre de 2026 $110.000 1 al 18 de noviembre de 2026 Si",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-18-conciliacion.png"
+        },
+        {
+          "id": "E2E-19",
+          "scenario": "Exclusión de compras inválidas",
+          "expected": "Con una abierta de $50.000, una de prueba de $25.000 y una anulada de $10.000, el gasto histórico sigue en $346.776.",
+          "obtained": "gasto válido persistido=396776 compras válidas=5 pantalla muestra 346776=false texto=Estadísticas Personalizar Marzo de 2027 Todo Gastaste En curso $0 Presupuesto $150.000 0% del presupuesto Disponible $150.000 Compras 0 compras Este mes no tiene compras. ¿En qué gastaste? Cuando cierres compras con precios, aquí verás en qué se fue la plata. Gasto mensual dic 2026 ene 2027 feb 2027 Febrero de 2027 2 compras $156.000 ↑ Gastaste $22.900 más +",
+          "status": "FAIL",
+          "evidence": "docs/e2e-acceptance/e2e-19-exclusiones.png"
+        },
+        {
+          "id": "E2E-20",
+          "scenario": "Actualización después de eliminar una compra",
+          "expected": "Enero queda en $92.700, disponible $57.300, 1 compra. Acumulado $306.376. Historial, categorías, indicadores y gráfica se recalculan.",
+          "obtained": "anulada=true enero persistido=92700 compras enero=1 acumulado persistido=356376 pantalla enero=true acumulado visible=false texto=Estadísticas Personalizar Marzo de 2027 Todo Gastaste En curso $0 Presupuesto $150.000 0% del presupuesto Disponible $150.000 Compras 0 compras Este mes no tiene compras. ¿En qué gastaste? Cuando cierres compras con precios, aquí verás en qué se fue la plata. Gasto mensual dic 2026 ene 2027 feb 2027 Febrero de 2027 2 compras $156.000 ↑ Gastaste $63.300 más +",
+          "status": "FAIL",
+          "evidence": "docs/e2e-acceptance/e2e-20-anulacion.png"
+        },
+        {
+          "id": "E2E-21",
+          "scenario": "Restauración del respaldo histórico",
+          "expected": "1 compra cerrada, 35 productos, ticket $651.960, detallado $532.673, diferencia $119.287. Reimportar no duplica.",
+          "obtained": "No está el archivo real mercapp-backup-2026-12-05.json. Solo existe una reconstrucción, que no sustituye el respaldo pedido.",
+          "status": "BLOCKED",
+          "evidence": "fixtures/mercapp-backup-2026-12-05.reconstruction.json"
+        },
+        {
+          "id": "E2E-22",
+          "scenario": "Límites de fechas",
+          "expected": "2027-01-01T04:59:59Z cae en diciembre y 2027-01-01T05:00:00Z en enero. Un mes vacío y el mes en curso no se presentan como tendencia comprobada.",
+          "obtained": "cierres=2027-01-01T05:00:04.570Z, 2027-01-01T05:00:03.863Z marzo=Estadísticas Personalizar Marzo de 2027 Todo Gastaste En curso $0 Disponible — Sin presupuesto mensual Compras 0 compras Este mes no tiene compras. ¿En qué gastaste? Cuando cierres compras con precios, aquí verás en qué se fue la plata. Gasto mensual ene Enero de 2027 2 compras $ enero=Estadísticas Personalizar Enero de 2027 Todo Gastaste En curso $9.000 Disponible — Sin presupuesto mensual Compras 2 compras Comparación de gasto No hay compras suficientes en ambos periodos para comparar. 1 al 15 de enero de 2027 $9.000 1 al 15 de diciembre de 2026 Sin compras C | diciembreGuardado=false eneroGuardado=false mesVacío=true mesEnCurso=false",
+          "status": "FAIL",
+          "evidence": "docs/e2e-acceptance/e2e-22-fechas.png"
+        },
+        {
+          "id": "E2E-RUN",
+          "scenario": "Ejecución de la suite",
+          "expected": "La suite termina sin abortar.",
+          "obtained": "locator.boundingBox: Error: strict mode violation: getByRole('button', { name: 'Recetas' }) resolved to 2 elements:\n    1) <button tabindex=\"0\" role=\"button\" type=\"button\" aria-label=\"Proponer recetas\" class=\"css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73 r-alignItems-1awozwy r-borderRadius-cpet4d r-flexDirection-18u37iz r-gap-1cmwbt1 r-justifyContent-1777fci r-minHeight-peo1c r-minWidth-1ps3wis r-paddingBlock-11f147o r-paddingInline-u9wvl5 r-backgroundColor-14lw9ot r-borderColor-68c89z r-borderWidth-rs99b7\">…</button> aka getByRole('button', { name: 'Proponer recetas' })\n    2) <button tabindex=\"0\" role=\"button\" type=\"button\" aria-label=\"Recetas por porciones\" class=\"css-view-g5y9jx r-cursor-1loqt21 r-touchAction-1otgn73 r-alignItems-1awozwy r-backgroundColor-14lw9ot r-borderColor-1tp4g2y r-borderRadius-1fuqb1j r-borderWidth-rs99b7 r-boxShadow-1hfhlb3 r-flexBasis-2xd37y r-flexDirection-18u37iz r-flexGrow-16y2uox r-gap-1cmwbt1 r-minHeight-adacv r-minWidth-bcqeeo r-padding-xyw6el\">…</button> aka getByRole('button', { name: 'Recetas por porciones' })\n\nCall log:\n  - waiting for getByRole('button', { name: 'Recetas' })\n\n    at /tmp/qa-design/legacy-final/e2e-acceptance.mjs:928:65",
+          "status": "BLOCKED",
+          "evidence": "log de ejecución"
+        }
+      ],
+      "bugs": [
+        {
+          "severity": "alta",
+          "title": "Varias frases reales no se registran con el subtotal esperado",
+          "detail": "Diez kilos de carne a treinta mil el kilo → delta=300000 item=carne 10kg 300000 aviso=false | Dos cubetas de treinta huevos a diez mil quinientos cada una → delta=21000 item=30 huevos 2cubeta 21000 aviso=false | Dos cubetas por treinta mil en total → delta=30000 item=producto 2cubeta 30000 aviso=false | Kilo y medio de pollo a veinticuatro mil el kilo → delta=36000 item=pollo 1.5kg 36000 aviso=false | Kilo y medio de pollo por treinta y seis mil → delta=0 item=pollo 1.5kg 36000 aviso=true | 750 gramos de carne a $32.000/kg → delta=24000 item=carne 750g 24000 aviso=false | Dos bolsas de arroz de 5 kg a $20.700 cada una → delta=41400 item=arroz 5 kg 2bolsa 41400 aviso=false | Tres paquetes de pasta por doce mil en total → delta=12000 item=pasta 3paq 12000 aviso=false"
+        },
+        {
+          "severity": "alta",
+          "title": "Estadísticas no deja elegir el mes",
+          "detail": "La pantalla resume el mes del reloj. En marzo de 2027 no se pueden abrir diciembre, enero y febrero con compras, gasto, disponible y porcentaje."
+        },
+        {
+          "severity": "media",
+          "title": "La evolución mensual no muestra las variaciones pedidas",
+          "detail": "La gráfica redondea a miles y el resumen solo compara el mes del reloj con el anterior."
+        },
+        {
+          "severity": "media",
+          "title": "La canasta habitual no sigue el criterio de 1, 2 y 3 meses",
+          "detail": "1 mes: Estadísticas Personalizar Diciembre de 2026 Todo Gastaste En curso $33.000 Disponible — Sin presupuesto mensual Compras 1 compra Comparación de gasto No hay compras suficientes en ambos periodos para comparar. 1 al 10 de || 2 meses: Estadísticas Personalizar Enero de 2027 Todo Gastaste En curso $33.000 Disponible — Sin presupuesto mensual Compras 1 compra Comparación de gasto = Gastaste lo "
+        },
+        {
+          "severity": "crítica",
+          "title": "Una compra abierta, de prueba o anulada entró al gasto válido",
+          "detail": "válido=396776"
+        },
+        {
+          "severity": "crítica",
+          "title": "Anular la compra de enero no recalculó el gasto",
+          "detail": "enero=92700 acumulado=356376"
+        },
+        {
+          "severity": "alta",
+          "title": "Los límites de mes o el mes en curso no se pueden verificar en la pantalla",
+          "detail": "cierres=2027-01-01T05:00:04.570Z, 2027-01-01T05:00:03.863Z marzo=Estadísticas Personalizar Marzo de 2027 Todo Gastaste En curso $0 Disponible — Sin presupuesto mensual Compras 0 compras Este mes no tiene compras. ¿En qué gastaste? Cuando cierres compras con precios, aquí verás en qué se fue la plata"
+        }
+      ],
+      "logErrors": [
+        "locator.boundingBox: Error: strict mode violation: getByRole('button', { name: 'Recetas' }) resolved to 2 elements:",
+        "  obtenido: locator.boundingBox: Error: strict mode violation: getByRole('button', { name: 'Recetas' }) resolved to 2 elements:"
+      ]
+    },
+    {
+      "run": "acceptance-final",
+      "exitCode": 0,
+      "summary": {
+        "total": 34,
+        "executed": 31,
+        "pass": 23,
+        "fail": 8,
+        "blocked": 3,
+        "approvalPct": 67.65
+      },
+      "results": [
+        {
+          "id": "E2E-01",
+          "scenario": "Crear y registrar un mercado real",
+          "expected": "6 productos, total $391.700, disponible $8.300, 97,925% usado. Cada acumulado visible.",
+          "obtained": "carne 10 kg a 30000 el kilo → 300000 visible=true | cubeta de huevos x30 2 cubetas a 10500 cada una → 321000 visible=true | arroz de 5 kg 2 bolsas a 20700 cada una → 362400 visible=true | queso 500 g a 20000 el kilo → 372400 visible=true | yogur 4 unidades a 2500 cada uno → 382400 visible=true | agua 600 ml 6 unidades a 1550 cada una → 391700 visible=true. productos=6 total=391700 pct=97,925 texto disponible=true",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-01-carrito.png"
+        },
+        {
+          "id": "E2E-02",
+          "scenario": "Superar el presupuesto",
+          "expected": "7 productos, total $414.100, exceso $14.100, 103,525%, mensaje con el exceso.",
+          "obtained": "productos=7 total=414100 pct=103,525 mensaje=true",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-02-exceso.png"
+        },
+        {
+          "id": "E2E-03",
+          "scenario": "Eliminar y corregir productos",
+          "expected": "Quitar café vuelve a $391.700. Huevos a 3: $402.200 y exceso $2.200. Volver a 2: $391.700. Sin duplicados.",
+          "obtained": "quitar=true editar=true restaurar=true items=6 nombres=carne 10 kg,huevos x30,arroz 5 kg,queso 500 g,yogur,agua 600 ml",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-03-correccion.png"
+        },
+        {
+          "id": "E2E-04",
+          "scenario": "Persistencia durante la compra",
+          "expected": "Tras recargar: 6 productos, total $391.700, presupuesto $400.000.",
+          "obtained": "productos=6 total=391700 presupuesto=400000 cantidades=carne 10 kg:10kg,huevos x30:2cubeta,arroz 5 kg:2bolsa,queso 500 g:500g,yogur:4und,agua 600 ml:6und",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-04-persistencia.png"
+        },
+        {
+          "id": "E2E-05",
+          "scenario": "Finalización de compra",
+          "expected": "Una compra cerrada de $391.700, diferencia $0, 6 productos, carrito nuevo vacío, sin duplicar al intentar cerrar otra vez.",
+          "obtained": "cerradas=1 detalle=true carritoNuevo=true segundoCierreBloqueado=true sigueUna=true historial=true",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-05-historial.png"
+        },
+        {
+          "id": "E2E-06",
+          "scenario": "Interpretación de entradas reales",
+          "expected": "Las 8 frases dejan el subtotal pedido, con cantidad, unidad y precio.",
+          "obtained": "Diez kilos de carne a treinta mil el kilo → delta=300000 item=carne 10kg 300000 aviso=false | Dos cubetas de treinta huevos a diez mil quinientos cada una → delta=21000 item=30 huevos 2cubeta 21000 aviso=false | Dos cubetas por treinta mil en total → delta=30000 item=producto 2cubeta 30000 aviso=false | Kilo y medio de pollo a veinticuatro mil el kilo → delta=36000 item=pollo 1.5kg 36000 aviso=false | Kilo y medio de pollo por treinta y seis mil → delta=0 item=pollo 1.5kg 36000 aviso=true | 750 gramos de carne a $32.000/kg → delta=24000 item=carne 750g 24000 aviso=false | Dos bolsas de arroz de 5 kg a $20.700 cada una → delta=41400 item=arroz 5 kg 2bolsa 41400 aviso=false | Tres paquetes de pasta por doce mil en total → delta=12000 item=pasta 3paq 12000 aviso=false",
+          "status": "FAIL",
+          "evidence": "docs/e2e-acceptance/e2e-06-lenguaje.png"
+        },
+        {
+          "id": "E2E-06V",
+          "scenario": "Dictado por voz de las entradas reales",
+          "expected": "Las mismas frases dictadas producen los mismos subtotales.",
+          "obtained": "El botón de dictado está visible, pero este entorno no puede inyectar un dictado de voz controlado.",
+          "status": "BLOCKED",
+          "evidence": "docs/e2e-acceptance/e2e-06-voz.png"
+        },
+        {
+          "id": "E2E-07",
+          "scenario": "Entradas ambiguas",
+          "expected": "Pide aclaración y no crea un registro incorrecto sin confirmación.",
+          "obtained": "Diez kilos de carne por treinta mil → items 0->0 pidióAclaración=true | Dos leches por ocho mil quinientos → items 0->0 pidióAclaración=true | Dos paquetes de arroz a veinte → items 0->0 pidióAclaración=true",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-07-ambiguas.png"
+        },
+        {
+          "id": "E2E-08",
+          "scenario": "Productos por peso",
+          "expected": "Subtotales $26.776, $61.169 y $39.398. Total $127.343. Decimales no se leen como miles de kilos.",
+          "obtained": "lomo cerdo 1.055 kg 1.055kg 26776 | bola negra 1.53 kg 1.53kg 61169 | ampolleta 1.095 kg 1.095kg 39398 total=127343",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-08-peso.png"
+        },
+        {
+          "id": "E2E-09",
+          "scenario": "Mercado de diciembre",
+          "expected": "Compra cerrada por $107.676 con los 6 productos.",
+          "obtained": "total=107676 items=huevos x30:33000, tocineta:10950, chorizo:12250, salchicha:10750, mozzarella:13950, lomo cerdo 1.055 kg:26776 closedAt=2026-12-10T17:00:07.481Z",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-09-diciembre.png"
+        },
+        {
+          "id": "E2E-10",
+          "scenario": "Mercados de enero",
+          "expected": "Dos compras cerradas: $92.700 y $40.400.",
+          "obtained": "2027-01-20T17:00:05.157Z 40400 ticket=40400 | 2027-01-12T17:00:05.732Z 92700 ticket=92700",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-10-enero.png"
+        },
+        {
+          "id": "E2E-11",
+          "scenario": "Mercado de febrero",
+          "expected": "Una compra cerrada por $106.000.",
+          "obtained": "2027-02-14T17:00:05.775Z 106000",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-11-febrero.png"
+        },
+        {
+          "id": "E2E-12",
+          "scenario": "Validación del resumen mensual",
+          "expected": "Al elegir cada mes: diciembre 1 compra $107.676 disponible $42.324 71,784%; enero 2 compras $133.100 disponible $16.900 88,733%; febrero 1 compra $106.000 disponible $44.000 70,667%. Acumulado $346.776.",
+          "obtained": "selector de meses visible=true. Texto: Estadísticas Personalizar Marzo de 2027 Todo Gastaste En curso $0 Presupuesto $150.000 0% del presupuesto Disponible $150.000 Compras 0 compras Este mes no tiene compras. ¿En qué gastaste? Cuando cierres compras con precios, aquí verás en qué se fue la plata. Gasto mensual dic 2026 ene 2027 feb 2027 Febrero de 2027 1 compra $106.000 ↓ Gastaste $27.100 menos −20,36 % Febrero de 2027 · enero de 2027: $133.100 Ver este mes Cambios de precio ✓ Todos (9) Subieron (2) Bajaron (1) Sin cambios (0) Ordenar por Mayor subida Mayor baja Nombre 🫘 Arroz $22.000 por paquete antes $20.700 ↑ Subió $1.300 · +6,28% 🧃 Cafe $52.706 por kilo Falta otra compra 🥩 Chorizo $12.250 por unidad Falta otra compra 🥩 H",
+          "status": "FAIL",
+          "evidence": "docs/e2e-acceptance/e2e-12-resumen.png"
+        },
+        {
+          "id": "E2E-13",
+          "scenario": "Evolución del gasto",
+          "expected": "Gráfica: diciembre $107.676, enero $133.100, febrero $106.000. Dic→ene +$25.424 (23,61%). Ene→feb −$27.100 (20,36%).",
+          "obtained": "Estadísticas Personalizar Marzo de 2027 Todo Gastaste En curso $0 Presupuesto $150.000 0% del presupuesto Disponible $150.000 Compras 0 compras Este mes no tiene compras. ¿En qué gastaste? Cuando cierres compras con precios, aquí verás en qué se fue la plata. Gasto mensual dic 2026 ene 2027 feb 2027 Febrero de 2027 1 compra $106.000 ↓ Gastaste $27.100 menos −20,36 % Febrero de 2027 · enero de 2027: $133.100 Ver este mes Cambios de precio ✓ Todos (9) Subieron (2) Bajaron (1) Sin cambios (0) Ordenar por Mayor subida Mayor baja Nombre 🫘 Arroz $22.000 por paquete antes $20.700 ↑ Subió $1.300 · +6,28% 🧃 Cafe $52.706 por kilo Falta otra compra 🥩 Chorizo $12.250 por unidad Falta otra compra 🥩 Huevos x30 $19.000 por cubeta antes $18.000 ↑ Subió $1.000 · +5,56% 🥩 Lomo cerdo $25.380 por kilo Fa",
+          "status": "FAIL",
+          "evidence": "docs/e2e-acceptance/e2e-13-evolucion.png"
+        },
+        {
+          "id": "E2E-14",
+          "scenario": "Distribución por categorías",
+          "expected": "Proteína $267.726, lácteos $13.950, granos $42.700, bebidas $22.400. Suma $346.776. Porcentajes del periodo elegido.",
+          "obtained": "$267.726:false $13.950:true $42.700:false $22.400:false $346.776:true texto=Estadísticas Personalizar Marzo de 2027 Todo Gastaste En curso $0 Presupuesto $150.000 0% del presupuesto Disponible $150.000 Compras 0 compras Este mes no tiene compras. ¿En qué gastaste? Cuando cierres compras con precios, aquí verás en qué se fue la plata. Gasto mensual dic 2026 ene 2027 feb 2027 Febrero de 2027 1 compra $106.000 ↓ Gastaste $27.100 menos −20,36 % Febrero de 2027 · enero de 2027: $133.100 Ver este mes Cambios de precio ✓ Todos (9) Subieron (2) Bajaron (1) Sin cambios (0) Orden",
+          "status": "FAIL",
+          "evidence": "docs/e2e-acceptance/e2e-14-categorias.png"
+        },
+        {
+          "id": "E2E-15",
+          "scenario": "Historial de precios",
+          "expected": "Huevos $16.500, $18.000 y $19.000 por cubeta. Subidas 9,09%, 5,56% y 15,15%. Pechuga $24.000/kg a $23.000/kg: −4,17%.",
+          "obtained": "búsqueda exacta encontró algo=false búsqueda huevos=true precios=Estadísticas Personalizar Marzo de 2027 Todo Gastaste En curso $0 Presupuesto $150.000 0% del presupuesto Disponible $150.000 Compras 0 compras Este mes no tiene compras. ¿En qué gastaste? Cuando cierres compras con precios, aquí verás en qué se fue la plata. Gasto mensual dic 2026 ene 2027 feb 2027 Febrero de 2027 1 compra $106.000 ↓ Gastaste $27.100 menos −20,36 % Febrero de 2027 · enero de 2027: $133.100 Ver este mes Cambios de precio ✓ Todos (9) Subieron (2) Bajaron (1) Sin cambios (0) Orden",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-15-precios.png"
+        },
+        {
+          "id": "E2E-17",
+          "scenario": "Canasta habitual",
+          "expected": "Con 1 mes no presenta un hábito consolidado. Con 2, la muestra es limitada. Con 3, huevos en 3/3, pechuga en 2/3 y arroz en 2/3.",
+          "obtained": "1 mes: Estadísticas Personalizar Diciembre de 2026 Todo Gastaste En curso $33.000 Disponible — Sin presupuesto mensual Compras 1 compra Comparación de gasto No hay compras suficientes en ambos periodos para comparar. 1 al 10 de || 2 meses: Estadísticas Personalizar Enero de 2027 Todo Gastaste En curso $33.000 Disponible — Sin presupuesto mensual Compras 1 compra Comparación de gasto = Gastaste lo mismo 0,00 % 1 al 12 de enero de 2027 $33.000 1 al 12 de dic || 3 meses: Estadísticas Personalizar Marzo de 2027 Todo Gastaste En curso $0 Presupuesto $150.000 0% del presupuesto Disponible $150.000 Compras 0 compras Este mes no tiene compras. ¿En qué gastaste? Cuando cierres compras con precios, aquí verás en qué se fue la plata. Gasto mensual dic 20",
+          "status": "FAIL",
+          "evidence": "docs/e2e-acceptance/e2e-17-canasta.png, docs/e2e-acceptance/e2e-17-1mes.png, docs/e2e-acceptance/e2e-17-2meses.png"
+        },
+        {
+          "id": "E2E-16",
+          "scenario": "Comparación entre presentaciones",
+          "expected": "Café 500 g = $40.000/kg y café 1 kg = $38.000/kg. Variación −5%.",
+          "obtained": "historial=[{\"date\":\"2027-01-08T17:00:04.917Z\",\"unitPrice\":40,\"qty\":500,\"unit\":\"g\",\"amount\":20000,\"tripId\":\"trip_myn8qh2y_4l80y\",\"packQty\":null,\"packUnit\":null}] pantalla=Estadísticas Personalizar Marzo de 2027 Todo Gastaste En curso $0 Disponible — Sin presupuesto mensual Compras 0 compras Este mes no tiene compras. ¿En qué gastaste? Cuando cierres compras con precios, aquí verás en qué se fue la plata. Gasto mensual ene feb Febrero de 2027 1 compra $38.000 ↑ Gastaste $18.000 más +90,00 % Febrero de 2027 · enero de 2027: $20.000 Ver este mes Cambios de precio ✓ To",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-16-cafe.png"
+        },
+        {
+          "id": "E2E-18",
+          "scenario": "Conciliación",
+          "expected": "Gasto real $110.000, detallado $107.676, diferencia $2.324 visible y fuera de las categorías.",
+          "obtained": "detallado=107676 ticket=110000 detalle=Detalle de compra 18 de dic de 2026 Compartir MercApp Pagaste $110.000 Suma de productos $107.676 Diferencia con la factura $2.324 Productos 1 producto 🧺 mercado detallado $107.676 1 unidad · $107.676 por unidad Vencimiento Más acciones No contar en estadísticas Marca esta compr stats=Estadísticas Personalizar Diciembre de 2026 Todo Gastaste En curso $110.000 Disponible — Sin presupuesto mensual Compras 1 compra Comparación de gasto No hay compras suficientes en ambos periodos para comparar. 1 al 18 de diciembre de 2026 $110.000 1 al 18 de noviembre de 2026 Si",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-18-conciliacion.png"
+        },
+        {
+          "id": "E2E-19",
+          "scenario": "Exclusión de compras inválidas",
+          "expected": "Con una abierta de $50.000, una de prueba de $25.000 y una anulada de $10.000, el gasto histórico sigue en $346.776.",
+          "obtained": "gasto válido persistido=396776 compras válidas=5 pantalla muestra 346776=false texto=Estadísticas Personalizar Marzo de 2027 Todo Gastaste En curso $0 Presupuesto $150.000 0% del presupuesto Disponible $150.000 Compras 0 compras Este mes no tiene compras. ¿En qué gastaste? Cuando cierres compras con precios, aquí verás en qué se fue la plata. Gasto mensual dic 2026 ene 2027 feb 2027 Febrero de 2027 2 compras $156.000 ↑ Gastaste $22.900 más +",
+          "status": "FAIL",
+          "evidence": "docs/e2e-acceptance/e2e-19-exclusiones.png"
+        },
+        {
+          "id": "E2E-20",
+          "scenario": "Actualización después de eliminar una compra",
+          "expected": "Enero queda en $92.700, disponible $57.300, 1 compra. Acumulado $306.376. Historial, categorías, indicadores y gráfica se recalculan.",
+          "obtained": "anulada=true enero persistido=92700 compras enero=1 acumulado persistido=356376 pantalla enero=true acumulado visible=false texto=Estadísticas Personalizar Marzo de 2027 Todo Gastaste En curso $0 Presupuesto $150.000 0% del presupuesto Disponible $150.000 Compras 0 compras Este mes no tiene compras. ¿En qué gastaste? Cuando cierres compras con precios, aquí verás en qué se fue la plata. Gasto mensual dic 2026 ene 2027 feb 2027 Febrero de 2027 2 compras $156.000 ↑ Gastaste $63.300 más +",
+          "status": "FAIL",
+          "evidence": "docs/e2e-acceptance/e2e-20-anulacion.png"
+        },
+        {
+          "id": "E2E-21",
+          "scenario": "Restauración del respaldo histórico",
+          "expected": "1 compra cerrada, 35 productos, ticket $651.960, detallado $532.673, diferencia $119.287. Reimportar no duplica.",
+          "obtained": "No está el archivo real mercapp-backup-2026-12-05.json. Solo existe una reconstrucción, que no sustituye el respaldo pedido.",
+          "status": "BLOCKED",
+          "evidence": "fixtures/mercapp-backup-2026-12-05.reconstruction.json"
+        },
+        {
+          "id": "E2E-22",
+          "scenario": "Límites de fechas",
+          "expected": "2027-01-01T04:59:59Z cae en diciembre y 2027-01-01T05:00:00Z en enero. Un mes vacío y el mes en curso no se presentan como tendencia comprobada.",
+          "obtained": "cierres=2027-01-01T05:00:04.602Z, 2027-01-01T05:00:03.876Z marzo=Estadísticas Personalizar Marzo de 2027 Todo Gastaste En curso $0 Disponible — Sin presupuesto mensual Compras 0 compras Este mes no tiene compras. ¿En qué gastaste? Cuando cierres compras con precios, aquí verás en qué se fue la plata. Gasto mensual ene Enero de 2027 2 compras $ enero=Estadísticas Personalizar Enero de 2027 Todo Gastaste En curso $9.000 Disponible — Sin presupuesto mensual Compras 2 compras Comparación de gasto No hay compras suficientes en ambos periodos para comparar. 1 al 15 de enero de 2027 $9.000 1 al 15 de diciembre de 2026 Sin compras C | diciembreGuardado=false eneroGuardado=false mesVacío=true mesEnCurso=false",
+          "status": "FAIL",
+          "evidence": "docs/e2e-acceptance/e2e-22-fechas.png"
+        },
+        {
+          "id": "E2E-F1",
+          "scenario": "Experiencia en 320, 375 y 430 px",
+          "expected": "Registro, presupuesto, navegación, textos sin qty/closed/open y toques de al menos 44 px.",
+          "obtained": "320px alta=709ms presupuesto=true edición=true técnico=false evidencia=docs/e2e-acceptance/e2e-f-320.png | 375px alta=698ms presupuesto=true edición=true técnico=false evidencia=docs/e2e-acceptance/e2e-f-375.png | 430px alta=705ms presupuesto=true edición=true técnico=false evidencia=docs/e2e-acceptance/e2e-f-430.png",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-f-320.png"
+        },
+        {
+          "id": "E2E-F2",
+          "scenario": "Versión nativa",
+          "expected": "Las mismas comprobaciones en la app nativa.",
+          "obtained": "No hay emulador ni dispositivo nativo en este entorno. La validación se hizo en web.",
+          "status": "BLOCKED",
+          "evidence": "sin captura nativa"
+        },
+        {
+          "id": "E2E-F3",
+          "scenario": "Carrito de 50 productos",
+          "expected": "Se pueden registrar, consultar y eliminar al menos 50 productos.",
+          "obtained": "registrados=50 visibleEl50=true despuésDeQuitar=49 tiempo=29738ms",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-f-50.png"
+        },
+        {
+          "id": "E2E-G1",
+          "scenario": "Pérdida de conectividad durante el registro",
+          "expected": "Conserva lo ya guardado y permite seguir o avisar sin perder la papa.",
+          "obtained": "papa conservada=true items=2 texto=Tu mercado Controla tu compra en curso Vas llevando $12.000 Presupuesto $200.000 Te quedan $188.000 6% utilizado Proponer mi mercado Comparar productos Por consumir pronto Agrega una fecha de vencimiento cuando quieras E",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-g-offline.png"
+        },
+        {
+          "id": "E2E-G2",
+          "scenario": "Fallo del proveedor LLM",
+          "expected": "Si el modelo no responde, conserva el carrito, avisa y deja ideas locales.",
+          "obtained": "carrito=true aviso=true texto=Recetas Ideas para cocinar con lo que tienes. ¿Qué cocinamos hoy? Aprovecha los ingredientes de tu mercado. 1 producto en el carrito · $15.000 ¿Qué cocino? Planear mis comidas Recetas por porciones Estilo de compra: 💪 Fitness La ayuda auto",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-g-llm.png"
+        },
+        {
+          "id": "E2E-G3",
+          "scenario": "Respuesta inválida del LLM",
+          "expected": "No cambia la compra. Avisa y conserva el carrito.",
+          "obtained": "compra intacta=true texto=Recetas Ideas para cocinar con lo que tienes. ¿Qué cocinamos hoy? Aprovecha los ingredientes de tu mercado. 1 producto en el carrito · $15.000 ¿Qué cocino? Planear mis comidas Recetas por porciones Estilo de compra: 💪 Fitness La ayuda auto",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-g-llm-invalido.png"
+        },
+        {
+          "id": "E2E-G4",
+          "scenario": "Tiempo de espera agotado",
+          "expected": "El carrito sigue y la app no queda bloqueada.",
+          "obtained": "items=1 monto=15000",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-g-timeout.png"
+        },
+        {
+          "id": "E2E-G5",
+          "scenario": "Aplicación cerrada inesperadamente",
+          "expected": "Al volver, la papa y el total siguen.",
+          "obtained": "items=1 total=8000",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-g-cierre.png"
+        },
+        {
+          "id": "E2E-G6",
+          "scenario": "Doble pulsación al añadir o finalizar",
+          "expected": "Una sola línea de papa. Un solo cierre.",
+          "obtained": "líneas de papa=1 items=1",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-g-doble.png"
+        },
+        {
+          "id": "E2E-G7",
+          "scenario": "Respaldo corrupto",
+          "expected": "Rechaza la copia y conserva la papa.",
+          "obtained": "papa=papa texto=Ajustes Organiza tu presupuesto, tus preferencias y tus datos. Recorrido Conoce el carrito, las recetas, el historial y las estadísticas. Ver el recorrido otra vez Mercado Presupuesto sugerido Se propone al empezar cada mercado. Puedes camb",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-g-backup.png"
+        },
+        {
+          "id": "E2E-G8",
+          "scenario": "Cantidades y precios inválidos",
+          "expected": "No guarda una cantidad negativa ni pierde el producto válido.",
+          "obtained": "qty=1 amount=8000 items=1",
+          "status": "PASS",
+          "evidence": "docs/e2e-acceptance/e2e-g-invalido.png"
+        }
+      ],
+      "bugs": [
+        {
+          "severity": "alta",
+          "title": "Varias frases reales no se registran con el subtotal esperado",
+          "detail": "Diez kilos de carne a treinta mil el kilo → delta=300000 item=carne 10kg 300000 aviso=false | Dos cubetas de treinta huevos a diez mil quinientos cada una → delta=21000 item=30 huevos 2cubeta 21000 aviso=false | Dos cubetas por treinta mil en total → delta=30000 item=producto 2cubeta 30000 aviso=false | Kilo y medio de pollo a veinticuatro mil el kilo → delta=36000 item=pollo 1.5kg 36000 aviso=false | Kilo y medio de pollo por treinta y seis mil → delta=0 item=pollo 1.5kg 36000 aviso=true | 750 gramos de carne a $32.000/kg → delta=24000 item=carne 750g 24000 aviso=false | Dos bolsas de arroz de 5 kg a $20.700 cada una → delta=41400 item=arroz 5 kg 2bolsa 41400 aviso=false | Tres paquetes de pasta por doce mil en total → delta=12000 item=pasta 3paq 12000 aviso=false"
+        },
+        {
+          "severity": "alta",
+          "title": "Estadísticas no deja elegir el mes",
+          "detail": "La pantalla resume el mes del reloj. En marzo de 2027 no se pueden abrir diciembre, enero y febrero con compras, gasto, disponible y porcentaje."
+        },
+        {
+          "severity": "media",
+          "title": "La evolución mensual no muestra las variaciones pedidas",
+          "detail": "La gráfica redondea a miles y el resumen solo compara el mes del reloj con el anterior."
+        },
+        {
+          "severity": "media",
+          "title": "La canasta habitual no sigue el criterio de 1, 2 y 3 meses",
+          "detail": "1 mes: Estadísticas Personalizar Diciembre de 2026 Todo Gastaste En curso $33.000 Disponible — Sin presupuesto mensual Compras 1 compra Comparación de gasto No hay compras suficientes en ambos periodos para comparar. 1 al 10 de || 2 meses: Estadísticas Personalizar Enero de 2027 Todo Gastaste En curso $33.000 Disponible — Sin presupuesto mensual Compras 1 compra Comparación de gasto = Gastaste lo "
+        },
+        {
+          "severity": "crítica",
+          "title": "Una compra abierta, de prueba o anulada entró al gasto válido",
+          "detail": "válido=396776"
+        },
+        {
+          "severity": "crítica",
+          "title": "Anular la compra de enero no recalculó el gasto",
+          "detail": "enero=92700 acumulado=356376"
+        },
+        {
+          "severity": "alta",
+          "title": "Los límites de mes o el mes en curso no se pueden verificar en la pantalla",
+          "detail": "cierres=2027-01-01T05:00:04.602Z, 2027-01-01T05:00:03.876Z marzo=Estadísticas Personalizar Marzo de 2027 Todo Gastaste En curso $0 Disponible — Sin presupuesto mensual Compras 0 compras Este mes no tiene compras. ¿En qué gastaste? Cuando cierres compras con precios, aquí verás en qué se fue la plata"
+        }
+      ]
+    }
+  ],
+  "e2e-finish": [
+    {
+      "run": "legacy",
+      "exitCode": 0
+    },
+    {
+      "run": "legacy-rerun",
+      "exitCode": 0,
+      "logErrors": [
+        "locator.click: Error: strict mode violation: getByText('Listo', { exact: true }) resolved to 2 elements:"
+      ]
+    },
+    {
+      "run": "legacy-final",
+      "exitCode": 0
+    }
+  ],
+  "e2e-rest": [
+    {
+      "run": "legacy",
+      "exitCode": 0,
+      "recordedSections": [
+        "e22",
+        "commands",
+        "fifty",
+        "error"
+      ],
+      "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByText('papa', { exact: true }).first()\n\n    at /tmp/qa-design/legacy/e2e-rest.mjs:146:61",
+      "fifty": {
+        "count": 50,
+        "names": [
+          "itemaa",
+          "itemab",
+          "itemac",
+          "itemad",
+          "itemae",
+          "itemaf",
+          "itemag",
+          "itemah",
+          "itemai",
+          "itemaj",
+          "itemak",
+          "itemal",
+          "itemam",
+          "iteman",
+          "itemao",
+          "itemap",
+          "itemaq",
+          "itemar",
+          "itemas",
+          "itemat",
+          "itemau",
+          "itemav",
+          "itemaw",
+          "itemax",
+          "itemay",
+          "itemaz",
+          "itemba",
+          "itembb",
+          "itembc",
+          "itembd",
+          "itembe",
+          "itembf",
+          "itembg",
+          "itembh",
+          "itembi",
+          "itembj",
+          "itembk",
+          "itembl",
+          "itembm",
+          "itembn",
+          "itembo",
+          "itembp",
+          "itembq",
+          "itembr",
+          "itembs",
+          "itembt",
+          "itembu",
+          "itembv",
+          "itembw",
+          "itembx"
+        ],
+        "seen": true,
+        "after": 49,
+        "stillThere": false,
+        "reloaded": 49,
+        "ms": 25738,
+        "shot": "docs/e2e-acceptance/e2e-f-50.png"
+      }
+    },
+    {
+      "run": "legacy-rerun",
+      "exitCode": 0,
+      "recordedSections": [
+        "e22",
+        "commands",
+        "fifty",
+        "ux",
+        "offline",
+        "llm",
+        "llmBad",
+        "timeout",
+        "crash",
+        "dbl",
+        "backup",
+        "error"
+      ],
+      "error": "locator.click: Error: strict mode violation: getByText('Listo', { exact: true }) resolved to 2 elements:\n    1) <div dir=\"auto\" class=\"css-text-146c3p1 r-color-1dd5718 r-fontFamily-1fx275y r-fontSize-n6v787 r-fontWeight-1kfrs79 r-lineHeight-14yzgew\">Listo</div> aka locator('#root').getByText('Listo')\n    2) <div dir=\"auto\" class=\"css-text-146c3p1 r-color-jwli3a r-fontFamily-1fx275y r-fontSize-ubezar\">Listo</div> aka getByRole('button', { name: 'Listo' })\n\nCall log:\n  - waiting for getByText('Listo', { exact: true })\n\n    at /tmp/qa-design/legacy-rerun/e2e-rest.mjs:367:52",
+      "fifty": {
+        "count": 50,
+        "names": [
+          "itemaa",
+          "itemab",
+          "itemac",
+          "itemad",
+          "itemae",
+          "itemaf",
+          "itemag",
+          "itemah",
+          "itemai",
+          "itemaj",
+          "itemak",
+          "itemal",
+          "itemam",
+          "iteman",
+          "itemao",
+          "itemap",
+          "itemaq",
+          "itemar",
+          "itemas",
+          "itemat",
+          "itemau",
+          "itemav",
+          "itemaw",
+          "itemax",
+          "itemay",
+          "itemaz",
+          "itemba",
+          "itembb",
+          "itembc",
+          "itembd",
+          "itembe",
+          "itembf",
+          "itembg",
+          "itembh",
+          "itembi",
+          "itembj",
+          "itembk",
+          "itembl",
+          "itembm",
+          "itembn",
+          "itembo",
+          "itembp",
+          "itembq",
+          "itembr",
+          "itembs",
+          "itembt",
+          "itembu",
+          "itembv",
+          "itembw",
+          "itembx"
+        ],
+        "seen": true,
+        "after": 49,
+        "stillThere": false,
+        "reloaded": 49,
+        "ms": 26016,
+        "shot": "docs/e2e-acceptance/e2e-f-50.png"
+      },
+      "dbl": {
+        "items": [
+          {
+            "name": "papa",
+            "qty": 1,
+            "amount": 8000
+          }
+        ],
+        "closed": 1,
+        "tickets": [
+          8000
+        ],
+        "shot": "docs/e2e-acceptance/e2e-g-doble.png"
+      },
+      "logErrors": [
+        "locator.click: Error: strict mode violation: getByText('Listo', { exact: true }) resolved to 2 elements:",
+        "    \"offlineError\": null,"
+      ]
+    },
+    {
+      "run": "legacy-final",
+      "exitCode": 0,
+      "recordedSections": [
+        "e22",
+        "commands",
+        "fifty",
+        "ux",
+        "offline",
+        "llm",
+        "llmBad",
+        "timeout",
+        "crash",
+        "dbl",
+        "backup",
+        "invalid"
+      ],
+      "fifty": {
+        "count": 50,
+        "names": [
+          "itemaa",
+          "itemab",
+          "itemac",
+          "itemad",
+          "itemae",
+          "itemaf",
+          "itemag",
+          "itemah",
+          "itemai",
+          "itemaj",
+          "itemak",
+          "itemal",
+          "itemam",
+          "iteman",
+          "itemao",
+          "itemap",
+          "itemaq",
+          "itemar",
+          "itemas",
+          "itemat",
+          "itemau",
+          "itemav",
+          "itemaw",
+          "itemax",
+          "itemay",
+          "itemaz",
+          "itemba",
+          "itembb",
+          "itembc",
+          "itembd",
+          "itembe",
+          "itembf",
+          "itembg",
+          "itembh",
+          "itembi",
+          "itembj",
+          "itembk",
+          "itembl",
+          "itembm",
+          "itembn",
+          "itembo",
+          "itembp",
+          "itembq",
+          "itembr",
+          "itembs",
+          "itembt",
+          "itembu",
+          "itembv",
+          "itembw",
+          "itembx"
+        ],
+        "seen": true,
+        "after": 49,
+        "stillThere": false,
+        "reloaded": 49,
+        "ms": 25965,
+        "shot": "docs/e2e-acceptance/e2e-f-50.png"
+      },
+      "dbl": {
+        "items": [
+          {
+            "name": "papa",
+            "qty": 1,
+            "amount": 8000
+          }
+        ],
+        "closed": 1,
+        "tickets": [
+          8000
+        ],
+        "shot": "docs/e2e-acceptance/e2e-g-doble.png"
+      },
+      "invalid": {
+        "qty": 1,
+        "amountAfterQty": 8000,
+        "sheetStillOpen": false,
+        "qtyMessage": "Tu mercado Controla tu compra en curso Vas llevando $8.000 Presupuesto $200.000 Te quedan $192.000 4% utilizado Proponer mi mercado Comparar productos Por consumir pronto Agrega una fecha de vencimiento cuando quieras En tu carrito · 1 Añad",
+        "priceAmount": 8000,
+        "priceQty": 1,
+        "text": "Tu mercado Controla tu compra en curso Vas llevando $8.000 Presupuesto $200.000 Te quedan $192.000 4% utilizado Proponer mi mercado Comparar productos Por consumir pronto Agrega una fecha de vencimiento cuando quieras En tu carrito · 1 Añad",
+        "shot": "docs/e2e-acceptance/e2e-g-invalido.png"
+      },
+      "logErrors": [
+        "    \"offlineError\": null,"
+      ]
+    }
+  ],
+  "e2e-followup": [
+    {
+      "run": "legacy",
+      "exitCode": 0,
+      "recordedSections": [
+        "eggExact",
+        "eggLoose",
+        "historyShot",
+        "error"
+      ],
+      "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByText('Estadísticas', { exact: true }).last()\n\n    at go (/tmp/qa-design/legacy/e2e-followup.mjs:53:60)\n    at async file:///tmp/qa-design/legacy/e2e-followup.mjs:130:5"
+    },
+    {
+      "run": "legacy-rerun",
+      "exitCode": 0,
+      "recordedSections": [
+        "eggExact",
+        "eggLoose",
+        "historyShot",
+        "prices",
+        "pricesShot",
+        "ideal",
+        "idealShot",
+        "openTrip",
+        "historyCards",
+        "e19open",
+        "e19",
+        "e20",
+        "cafe",
+        "cafeShot",
+        "two",
+        "twoShot",
+        "e22",
+        "f",
+        "fifty",
+        "offline",
+        "llm",
+        "llmBad",
+        "llmTimeout",
+        "crash",
+        "dbl",
+        "backup",
+        "invalid"
+      ],
+      "fifty": {
+        "count": 50,
+        "seen": true,
+        "after": 49,
+        "ms": 25348,
+        "shot": "docs/e2e-acceptance/e2e-f-50.png"
+      },
+      "dbl": {
+        "papas": 1,
+        "closed": 1,
+        "shot": "docs/e2e-acceptance/e2e-g-doble.png"
+      },
+      "invalid": {
+        "qty": 1,
+        "amount": 8000,
+        "shot": "docs/e2e-acceptance/e2e-g-invalido.png"
+      }
+    }
+  ]
+}

@@ -22,6 +22,16 @@ import {
 import { roundCop } from '../domain/money';
 import { monthKeyBogota, previousMonthKey } from '../domain/dates';
 import { suggestMassCoerce } from '../domain/units';
+import {
+  emptyPlanning,
+  foodConflict,
+  normalizePlanning,
+  validDateOnly,
+  type ExpiryBatch,
+  type PlanningData,
+} from '../domain/planning';
+import { convertFoodQty, foodKey } from '../domain/food';
+import { consumeExpiryBatch, convertExpiryBatches, validateExpiryPurchase } from '../domain/expiry';
 
 const KEY = 'demeter_mercado_v1';
 
@@ -43,6 +53,11 @@ export type CartItem = {
   packUnit?: string | null;
   /** Cantidad ambigua (p. ej. 1530 kg) pendiente de revisión. */
   needsReview?: boolean;
+  /** Estimación histórica; no cuenta como gasto real. */
+  estimatedAmount?: number | null;
+  brand?: string | null;
+  /** Lotes opcionales con vencimientos independientes. */
+  expiryBatches?: ExpiryBatch[];
 };
 
 export type Trip = {
@@ -99,6 +114,7 @@ type State = {
   activeTripId: string | null;
   trips: Trip[];
   products: Record<string, Product>;
+  planning?: PlanningData;
 };
 
 const DEFAULT: State = {
@@ -187,6 +203,7 @@ export async function initStore() {
         },
         products: data.products || {},
         trips: Array.isArray(data.trips) ? data.trips : [],
+        planning: normalizePlanning(data.planning),
       };
     }
   } catch {
@@ -264,6 +281,7 @@ export type BackupPayload = {
     trips: Trip[];
     products: Record<string, Product>;
     activeTripId: string | null;
+    planning?: PlanningData;
   };
 };
 
@@ -277,6 +295,7 @@ export function exportBackupObject(): BackupPayload {
       trips: structuredClone(cache.trips),
       products: structuredClone(cache.products),
       activeTripId: cache.activeTripId,
+      ...(cache.planning ? { planning: structuredClone(cache.planning) } : {}),
     },
   };
 }
@@ -315,6 +334,7 @@ export async function restoreFromBackupObject(raw: unknown) {
       typeof state.activeTripId === 'string' || state.activeTripId === null
         ? state.activeTripId
         : null,
+    planning: normalizePlanning(state.planning),
   };
   // Backup viejo con key: migrar a SecureStore; backups nuevos no traen key.
   if (importedKey) {
@@ -485,7 +505,7 @@ export async function addItem(item: Omit<CartItem, 'id' | 'createdAt'> & { id?: 
   const qty = Number(item.qty);
   if (!Number.isFinite(qty) || qty <= 0) throw new Error('Esa cantidad no cuadra');
   const amount = item.amount == null ? null : roundCop(Number(item.amount));
-  if (amount != null && (!Number.isFinite(amount) || amount < 0)) {
+  if (amount != null && (!Number.isFinite(amount) || amount <= 0)) {
     throw new Error('Ese precio no cuadra');
   }
   const unit = item.unit || 'und';
@@ -503,7 +523,11 @@ export async function addItem(item: Omit<CartItem, 'id' | 'createdAt'> & { id?: 
     packQty: item.packQty ?? null,
     packUnit: item.packUnit ?? null,
     needsReview: Boolean(mass),
+    ...(item.estimatedAmount != null ? { estimatedAmount: roundCop(item.estimatedAmount) } : {}),
+    ...(item.brand ? { brand: String(item.brand).trim().slice(0, 100) } : {}),
+    ...(item.expiryBatches?.length ? { expiryBatches: checkBatches(item.expiryBatches) } : {}),
   };
+  if (row.expiryBatches) validateExpiryPurchase(row, row.expiryBatches);
   trip.items.push(row);
   touchProductMeta(row);
   await persist();
@@ -528,10 +552,40 @@ export async function updateItem(itemId: string, patch: Partial<CartItem>) {
   }
   if (patch.amount !== undefined && patch.amount != null) {
     const amount = roundCop(Number(patch.amount));
-    if (!Number.isFinite(amount) || amount < 0) throw new Error('Ese precio no cuadra');
+    if (!Number.isFinite(amount) || amount <= 0) throw new Error('Ese precio no cuadra');
     patch = { ...patch, amount };
   }
+  if (patch.expiryBatches !== undefined) patch = { ...patch, expiryBatches: checkBatches(patch.expiryBatches) };
+  const nextUnit = patch.unit !== undefined ? patch.unit : row.unit;
+  const unitChanged = (nextUnit || 'und') !== (row.unit || 'und');
+  if (unitChanged && patch.expiryBatches === undefined && row.expiryBatches?.length) {
+    const converted = convertExpiryBatches(row.expiryBatches, row.unit, nextUnit);
+    if (converted !== row.expiryBatches) patch = { ...patch, expiryBatches: converted };
+  }
+  if (
+    patch.expiryBatches !== undefined ||
+    unitChanged ||
+    (patch.qty != null && Number(patch.qty) !== Number(row.qty))
+  ) {
+    const nextBatches = patch.expiryBatches ?? row.expiryBatches ?? [];
+    if (nextBatches.length) {
+      validateExpiryPurchase(
+        { ...row, ...patch },
+        nextBatches,
+        { purchase: row, batches: row.expiryBatches },
+      );
+    }
+  }
+  if (row.estimatedAmount != null && patch.estimatedAmount === undefined && (patch.qty != null || patch.unit != null)) {
+    const nextQty = patch.qty != null ? Number(patch.qty) : row.qty;
+    const converted = convertFoodQty(nextQty, patch.unit || row.unit, row.unit);
+    patch = {
+      ...patch,
+      estimatedAmount: converted != null && row.qty > 0 ? roundCop((row.estimatedAmount * converted) / row.qty) : null,
+    };
+  }
   Object.assign(row, patch);
+  if (patch.amount !== undefined && patch.amount != null) delete row.estimatedAmount;
   if (row.amount != null && row.qty) row.unitPrice = roundCop(row.amount / row.qty);
   row.needsReview = Boolean(suggestMassCoerce(row.qty, row.unit));
   touchProductMeta(row);
@@ -571,6 +625,7 @@ export async function setCheckout(receiptPatch: {
   photoDataUrl?: string | null;
   ticketTotal?: number | null;
   notes?: string;
+  storeName?: string;
 } = {}) {
   const trip = getActiveTrip();
   if (!trip) throw new Error('Abre un mercado primero');
@@ -580,8 +635,15 @@ export async function setCheckout(receiptPatch: {
     const n = Number(receiptPatch.ticketTotal);
     if (!Number.isFinite(n) || n < 0) throw new Error('Ese total de factura no cuadra');
   }
+  const { storeName, ...receipt } = receiptPatch;
+  if (storeName !== undefined && typeof storeName !== 'string') {
+    throw new Error('Ese nombre de establecimiento no cuadra');
+  }
+  if (storeName !== undefined) {
+    trip.storeName = storeName.replace(/\s+/g, ' ').trim().slice(0, 80) || 'MercApp';
+  }
   trip.status = 'checkout';
-  trip.receipt = { ...(trip.receipt || {}), ...receiptPatch };
+  trip.receipt = { ...(trip.receipt || {}), ...receipt };
   await persist();
   return trip;
 }
@@ -799,4 +861,173 @@ export function _seedProductForTests(
       tripId,
     })),
   };
+}
+
+function checkBatches(batches: ExpiryBatch[]): ExpiryBatch[] {
+  if (!Array.isArray(batches)) throw new Error('Revisa las fechas de vencimiento');
+  const ids = new Set<string>();
+  return batches.map((b) => {
+    if (!b || !validDateOnly(b.date)) throw new Error('Escribe una fecha de vencimiento válida');
+    if (!['available', 'consumed', 'discarded', 'untracked'].includes(b.status)) {
+      throw new Error('Revisa el estado del alimento');
+    }
+    if (b.qty != null && (!Number.isFinite(Number(b.qty)) || Number(b.qty) <= 0)) {
+      throw new Error('Esa cantidad no cuadra');
+    }
+    const id = b.id || uid('lote');
+    if (ids.has(id)) throw new Error('Hay lotes repetidos');
+    ids.add(id);
+    return { ...b, id, date: b.date, qty: b.qty == null ? null : Number(b.qty), status: b.status };
+  });
+}
+
+export function getPlanning(): PlanningData {
+  return cache.planning || emptyPlanning();
+}
+
+export async function updatePlanning(change: (current: PlanningData) => PlanningData) {
+  const previous = cache.planning;
+  const next = change(structuredClone(getPlanning()));
+  cache.planning = normalizePlanning(next);
+  try {
+    await persist();
+  } catch (e) {
+    cache.planning = previous;
+    emit();
+    throw e;
+  }
+  return cache.planning;
+}
+
+export type PlannedCartItem = {
+  name: string;
+  qty: number;
+  unit: string;
+  category: string;
+  estimatedAmount?: number | null;
+  /** Precio real visto o escrito por el usuario en el comparador. */
+  amount?: number | null;
+  brand?: string | null;
+  packQty?: number | null;
+  packUnit?: string | null;
+};
+
+/** Agrega en una sola escritura. Los duplicados existentes se omiten. */
+export async function addPlannedItems(
+  items: PlannedCartItem[],
+  opts: { budget?: number | null; checkDiet?: boolean; skipDuplicates?: boolean } = {},
+) {
+  if (!items.length) return { added: 0, skipped: [] as string[] };
+  const rows: CartItem[] = [];
+  const skipped: string[] = [];
+  const current = getActiveTrip();
+  const existing = new Set(
+    current && current.status !== 'closed' ? current.items.map((i) => foodKey(i.name)) : [],
+  );
+  for (const item of items) {
+    const name = String(item.name || '').trim();
+    const qty = Number(item.qty);
+    if (!name || !Number.isFinite(qty) || qty <= 0) throw new Error('Revisa el producto y su cantidad');
+    if (opts.checkDiet && foodConflict(getPlanning().profile, [name])) {
+      throw new Error(`${name} no es compatible con tus preferencias alimentarias`);
+    }
+    const key = foodKey(name);
+    if (opts.skipDuplicates !== false && existing.has(key)) {
+      skipped.push(name);
+      continue;
+    }
+    existing.add(key);
+    const amount = item.amount == null ? null : roundCop(Number(item.amount));
+    if (amount != null && (!Number.isFinite(amount) || amount <= 0)) throw new Error('Ese precio no cuadra');
+    const estimate = item.estimatedAmount == null ? null : roundCop(Number(item.estimatedAmount));
+    rows.push({
+      id: uid('item'),
+      name,
+      qty,
+      unit: item.unit || 'und',
+      amount,
+      category: item.category || 'otros',
+      createdAt: todayIso(),
+      unitPrice: amount != null ? roundCop(amount / qty) : null,
+      packQty: item.packQty ?? null,
+      packUnit: item.packUnit ?? null,
+      needsReview: false,
+      ...(estimate != null && estimate > 0 ? { estimatedAmount: estimate } : {}),
+      ...(item.brand ? { brand: item.brand } : {}),
+    });
+  }
+  if (!rows.length) return { added: 0, skipped };
+  const trip = await startTrip({
+    budget: opts.budget && opts.budget > 0 ? opts.budget : cache.settings.budgetDefault,
+  });
+  trip.items.push(...rows);
+  for (const row of rows) touchProductMeta(row);
+  await persist();
+  return { added: rows.length, skipped };
+}
+
+/** Edita vencimientos también después de cerrar la compra. */
+export async function setItemExpiryBatches(tripId: string, itemId: string, batches: ExpiryBatch[]) {
+  const trip = cache.trips.find((t) => t.id === tripId);
+  const item = trip?.items.find((i) => i.id === itemId);
+  if (!trip || !item) throw new Error('Ese producto ya no está');
+  const checked = checkBatches(batches);
+  const previous = item.expiryBatches;
+  validateExpiryPurchase(item, checked, { purchase: item, batches: previous });
+  if (checked.length) item.expiryBatches = checked;
+  else delete item.expiryBatches;
+  try {
+    await persist();
+  } catch (e) {
+    if (previous) item.expiryBatches = previous;
+    else delete item.expiryBatches;
+    emit();
+    throw e;
+  }
+  return checked;
+}
+
+export async function consumeItemExpiryBatch(tripId: string, itemId: string, batchId: string, amount?: number) {
+  const item = cache.trips.find((t) => t.id === tripId)?.items.find((i) => i.id === itemId);
+  if (!item) throw new Error('Ese producto ya no está');
+  return setItemExpiryBatches(tripId, itemId, consumeExpiryBatch(item, item.expiryBatches || [], batchId, amount));
+}
+
+/** Borra mercados o restablece la app, conservando el estado anterior si falla el guardado. */
+export async function deleteAppData(scope: 'markets' | 'all') {
+  if (closingTrip) throw new Error('Estamos cerrando una compra. Inténtalo de nuevo.');
+  if (scope === 'markets' && hydrateFailed) {
+    throw new Error('No pudimos leer tus datos guardados · no los reemplazamos');
+  }
+  const run = persistChain.then(async () => {
+    if (scope === 'markets') {
+      const next: State = { ...cache, trips: [], activeTripId: null, products: {} };
+      await AsyncStorage.setItem(
+        KEY,
+        JSON.stringify({ ...next, settings: stripAiKeyFromSettings(next.settings) }),
+      );
+      cache = next;
+    } else {
+      const keys = await AsyncStorage.getAllKeys();
+      const remove = [
+        ...new Set([
+          KEY,
+          'demeter_expiry_reminders_v1',
+          'mercapp_ai_api_key_web',
+          ...keys.filter(
+            (key) => key.startsWith('demeter_') || key.startsWith('mercapp_') || key.startsWith('@tour_guide:'),
+          ),
+        ]),
+      ];
+      await writeAiApiKey('');
+      cache.settings = { ...cache.settings, ai: { ...cache.settings.ai, api_key: '' } };
+      await AsyncStorage.multiRemove(remove);
+      cache = structuredClone(DEFAULT);
+      hydrated = true;
+      hydrateFailed = false;
+    }
+    emit();
+  });
+  persistChain = run.catch(() => {});
+  await run;
 }

@@ -1,0 +1,339 @@
+{
+  "coffeeA": {
+    "name": "Café",
+    "brand": "Marca A",
+    "price": 22400,
+    "content": 425,
+    "unit": "g",
+    "packCount": 1,
+    "ambiguousPromotion": false,
+    "contentBasis": "per_unit"
+  },
+  "coffeeB": {
+    "name": "Café",
+    "brand": "Marca B",
+    "price": 24000,
+    "content": 500,
+    "unit": "g",
+    "packCount": 1,
+    "ambiguousPromotion": false,
+    "contentBasis": "total"
+  },
+  "noPrice": {
+    "name": "Café",
+    "brand": null,
+    "price": null,
+    "content": 500,
+    "unit": "g",
+    "packCount": null,
+    "ambiguousPromotion": false,
+    "contentBasis": "per_unit"
+  },
+  "proposal": {
+    "items": [
+      {
+        "name": "arroz",
+        "qty": 1,
+        "unit": "kg",
+        "category": "granos"
+      },
+      {
+        "name": "lentejas",
+        "qty": 500,
+        "unit": "g",
+        "category": "granos"
+      },
+      {
+        "name": "banano",
+        "qty": 6,
+        "unit": "und",
+        "category": "frutas"
+      },
+      {
+        "name": "tomate",
+        "qty": 500,
+        "unit": "g",
+        "category": "verduras"
+      }
+    ]
+  },
+  "proposalAllergy": {
+    "items": [
+      {
+        "name": "maní",
+        "qty": 200,
+        "unit": "g",
+        "category": "snacks"
+      },
+      {
+        "name": "mantequilla de maní",
+        "qty": 1,
+        "unit": "und",
+        "category": "otros"
+      },
+      {
+        "name": "arroz",
+        "qty": 1,
+        "unit": "kg",
+        "category": "granos"
+      },
+      {
+        "name": "banano",
+        "qty": 6,
+        "unit": "und",
+        "category": "frutas"
+      }
+    ]
+  },
+  "recipes": {
+    "recipes": [
+      {
+        "title": "Pollo con arroz de prueba",
+        "servings": 2,
+        "minutes": 30,
+        "ingredients": [
+          {
+            "name": "pechuga de pollo",
+            "qty": 300,
+            "unit": "g",
+            "state": "crudo"
+          },
+          {
+            "name": "arroz",
+            "qty": 200,
+            "unit": "g",
+            "state": "crudo"
+          },
+          {
+            "name": "verduras",
+            "qty": 100,
+            "unit": "g",
+            "state": "crudo"
+          }
+        ],
+        "steps": [
+          "Cocina el arroz.",
+          "Cocina el pollo y las verduras.",
+          "Sirve todo junto."
+        ],
+        "slots": [
+          "almuerzo",
+          "cena"
+        ],
+        "description": "Plato sencillo.",
+        "emoji": "🍚"
+      },
+      {
+        "title": "Arroz con lentejas de prueba",
+        "servings": 2,
+        "minutes": 35,
+        "ingredients": [
+          {
+            "name": "arroz",
+            "qty": 300,
+            "unit": "g",
+            "state": "crudo"
+          },
+          {
+            "name": "lentejas",
+            "qty": 150,
+            "unit": "g",
+            "state": "crudo"
+          }
+        ],
+        "steps": [
+          "Cocina las lentejas.",
+          "Cocina el arroz y mezcla."
+        ],
+        "slots": [
+          "almuerzo",
+          "cena"
+        ],
+        "description": "Plato de granos.",
+        "emoji": "🍲"
+      }
+    ]
+  },
+  "energyArithmetic": [
+    450,
+    650,
+    500
+  ],
+  "energyRecipes": {
+    "recipes": [
+      {
+        "title": "Desayuno energético de prueba",
+        "servings": 2,
+        "minutes": 20,
+        "ingredients": [
+          {
+            "name": "arroz cocido",
+            "qty": 500,
+            "unit": "g",
+            "state": "cocido"
+          },
+          {
+            "name": "piña",
+            "qty": 500,
+            "unit": "g",
+            "state": "crudo"
+          }
+        ],
+        "steps": [
+          "Prepara los ingredientes.",
+          "Sirve la preparación."
+        ],
+        "slots": [
+          "desayuno"
+        ],
+        "description": "Receta de prueba.",
+        "emoji": "🍽️"
+      },
+      {
+        "title": "Almuerzo energético de prueba",
+        "servings": 2,
+        "minutes": 20,
+        "ingredients": [
+          {
+            "name": "pechuga de pollo",
+            "qty": 1000,
+            "unit": "g",
+            "state": "crudo"
+          },
+          {
+            "name": "piña",
+            "qty": 200,
+            "unit": "g",
+            "state": "crudo"
+          }
+        ],
+        "steps": [
+          "Prepara los ingredientes.",
+          "Sirve la preparación."
+        ],
+        "slots": [
+          "almuerzo"
+        ],
+        "description": "Receta de prueba.",
+        "emoji": "🍽️"
+      },
+      {
+        "title": "Cena energética de prueba",
+        "servings": 2,
+        "minutes": 20,
+        "ingredients": [
+          {
+            "name": "pechuga de pollo",
+            "qty": 500,
+            "unit": "g",
+            "state": "crudo"
+          },
+          {
+            "name": "piña",
+            "qty": 800,
+            "unit": "g",
+            "state": "crudo"
+          }
+        ],
+        "steps": [
+          "Prepara los ingredientes.",
+          "Sirve la preparación."
+        ],
+        "slots": [
+          "cena"
+        ],
+        "description": "Receta de prueba.",
+        "emoji": "🍽️"
+      }
+    ]
+  },
+  "partialEnergyRecipes": {
+    "recipes": [
+      {
+        "title": "Receta con ingrediente desconocido",
+        "servings": 2,
+        "minutes": 20,
+        "ingredients": [
+          {
+            "name": "pechuga de pollo",
+            "qty": 300,
+            "unit": "g",
+            "state": "crudo"
+          },
+          {
+            "name": "condimento especial de la casa",
+            "qty": 20,
+            "unit": "g",
+            "state": "natural"
+          }
+        ],
+        "steps": [
+          "Prepara los ingredientes.",
+          "Sirve la preparación."
+        ],
+        "slots": [
+          "almuerzo",
+          "cena"
+        ],
+        "description": "Receta de prueba.",
+        "emoji": "🍽️"
+      }
+    ]
+  },
+  "allergyRecipes": {
+    "recipes": [
+      {
+        "title": "Salsa incompatible de prueba",
+        "servings": 2,
+        "minutes": 20,
+        "ingredients": [
+          {
+            "name": "mantequilla de maní",
+            "qty": 50,
+            "unit": "g",
+            "state": "natural"
+          },
+          {
+            "name": "arroz",
+            "qty": 100,
+            "unit": "g",
+            "state": "crudo"
+          }
+        ],
+        "steps": [
+          "Prepara los ingredientes.",
+          "Sirve la preparación."
+        ],
+        "slots": [
+          "almuerzo",
+          "cena"
+        ],
+        "description": "Receta de prueba.",
+        "emoji": "🍽️"
+      },
+      {
+        "title": "Arroz compatible de prueba",
+        "servings": 2,
+        "minutes": 20,
+        "ingredients": [
+          {
+            "name": "arroz",
+            "qty": 200,
+            "unit": "g",
+            "state": "crudo"
+          }
+        ],
+        "steps": [
+          "Prepara los ingredientes.",
+          "Sirve la preparación."
+        ],
+        "slots": [
+          "almuerzo",
+          "cena"
+        ],
+        "description": "Receta de prueba.",
+        "emoji": "🍽️"
+      }
+    ]
+  }
+}

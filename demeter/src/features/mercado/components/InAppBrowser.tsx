@@ -1,17 +1,21 @@
+import { ProductIcon } from '../../../shared/ProductIcon';
 import { useEffect, useState } from 'react';
 import {
-  Modal,
   View,
   Text,
   Pressable,
   StyleSheet,
-  Platform,
   Linking,
   ScrollView,
   ActivityIndicator,
   Image,
 } from 'react-native';
-import { colors, radius, space, type, card } from '../../../shared/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MotionModal } from '../../../shared/modalMotion';
+import { IconButton } from '../../../shared/ui';
+import { Notice } from '../../../shared/planningUi';
+import { mercadoBrowserCopy as f } from '../../../shared/copy/mercadoForms';
+import { colors, fonts, layout, radius, space, typography, card } from '../../../shared/theme';
 import { formatCop } from '../../../shared/format';
 import { friendlyError } from '../../../shared/appError';
 import { fetchWebSearchResults, type SearchHit } from '../../../services/webSearch';
@@ -30,10 +34,11 @@ export function InAppBrowser({
   visible,
   query,
   photoDataUrl,
-  title = 'Buscar',
+  title = f.search,
   onClose,
   onUsePrice,
 }: Props) {
+  const insets = useSafeAreaInsets();
   const [loading, setLoading] = useState(false);
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -52,11 +57,11 @@ export function InAppBrowser({
         setHits(res.hits);
         setGoogleUrl(res.googleUrl);
         setOrganizedBy(res.organizedBy);
-        if (!res.hits.length) setError('Nada claro por aquí · prueba Google.');
+        if (!res.hits.length) setError(f.empty);
       })
       .catch((e: unknown) => {
         if (cancelled) return;
-        setError(friendlyError(e, 'No pudimos buscar precios ahora'));
+        setError(friendlyError(e, f.error));
         setGoogleUrl(
           `https://www.google.com/search?hl=es-419&gl=co&q=${encodeURIComponent(`${query} precio Colombia`)}`,
         );
@@ -70,72 +75,63 @@ export function InAppBrowser({
   }, [visible, query]);
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={styles.root}>
+    <MotionModal visible={visible} kind="page" transparent={false} onRequestClose={onClose}>
+      <View style={[styles.root, { paddingTop: insets.top }]}>
         <View style={styles.chrome}>
-          <Pressable
-            onPress={onClose}
-            hitSlop={10}
-            style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
-            accessibilityLabel="Cerrar búsqueda"
-            accessibilityRole="button"
-          >
-            <Text style={styles.backGlyph}>‹</Text>
-          </Pressable>
-          <Text style={styles.title} numberOfLines={1}>
+          <IconButton icon="chevron-left" onPress={onClose} accessibilityLabel={f.close} />
+          <Text style={styles.title} accessibilityRole="header">
             {title}
           </Text>
-          <Pressable
+          <IconButton
+            icon="arrow-up-right"
             onPress={() => googleUrl && void Linking.openURL(googleUrl)}
-            hitSlop={8}
-            style={styles.extBtn}
-            accessibilityLabel="Abrir en Google"
-          >
-            <Text style={styles.extTxt}>↗</Text>
-          </Pressable>
+            disabled={!googleUrl}
+            accessibilityLabel={f.google}
+          />
         </View>
 
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.body, { paddingBottom: 48 + insets.bottom }]} keyboardShouldPersistTaps="handled">
           {photoDataUrl ? (
             <View style={styles.photoBlock}>
               <Image source={{ uri: photoDataUrl }} style={styles.photo} />
-              <Text style={styles.photoHint}>Tu foto · precios en otras tiendas</Text>
+              <Text style={styles.photoHint}>{f.photo}</Text>
             </View>
           ) : null}
 
           {loading ? (
             <View style={styles.loading}>
               <ActivityIndicator color={colors.primary} />
-              <Text style={styles.muted}>Buscando precios…</Text>
+              <Text style={styles.muted}>{f.loading}</Text>
             </View>
           ) : null}
 
           {!loading && hits.length > 0 ? (
             <Text style={styles.sourceHint}>
-              {organizedBy === 'ai' ? 'La ayuda automática armó la lista' : 'Lo que encontramos en la web'}
+              {organizedBy === 'ai' ? f.ai : f.web}
             </Text>
           ) : null}
 
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <Notice text={error} tone="warn" /> : null}
 
           {hits.map((h) => (
             <Pressable
               key={h.url + h.title}
               style={({ pressed }) => [styles.hit, pressed && { opacity: 0.92 }]}
               onPress={() => void Linking.openURL(h.url)}
+              accessibilityRole="link"
             >
               <View style={styles.hitMedia}>
                 {h.image ? (
                   <Image source={{ uri: h.image }} style={styles.hitImg} />
                 ) : (
                   <View style={[styles.hitImg, styles.hitImgFallback]}>
-                    <Text style={styles.hitImgLetter}>{(h.store || '?').slice(0, 1)}</Text>
+                    <ProductIcon name={h.title} photo={photoDataUrl} size={32} />
                   </View>
                 )}
               </View>
               <View style={styles.hitBody}>
                 <Text style={styles.storeBadge}>{h.store}</Text>
-                <Text style={styles.hitTitle} numberOfLines={2}>
+                <Text style={styles.hitTitle}>
                   {h.title}
                 </Text>
                 <Text style={styles.hitSnippet} numberOfLines={2}>
@@ -145,11 +141,19 @@ export function InAppBrowser({
                   {h.approx != null ? (
                     <Text style={styles.hitApprox}>{formatCop(h.approx)}</Text>
                   ) : (
-                    <Text style={styles.muted}>Sin precio a la vista</Text>
+                    <Text style={styles.muted}>{f.noPrice}</Text>
                   )}
                   {h.approx != null && onUsePrice ? (
-                    <Pressable style={styles.useBtn} onPress={() => onUsePrice(h.approx!)}>
-                      <Text style={styles.useBtnTxt}>Usar</Text>
+                    <Pressable
+                      style={styles.useBtn}
+                      onPress={(e) => {
+                        e.stopPropagation();
+                        onUsePrice(h.approx!);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={f.usePrice(formatCop(h.approx))}
+                    >
+                      <Text style={styles.useBtnTxt}>{f.use}</Text>
                     </Pressable>
                   ) : null}
                 </View>
@@ -160,12 +164,13 @@ export function InAppBrowser({
           <Pressable
             style={styles.googleBtn}
             onPress={() => googleUrl && void Linking.openURL(googleUrl)}
+            accessibilityRole="button"
           >
-            <Text style={styles.googleBtnTxt}>Abrir en Google</Text>
+            <Text style={styles.googleBtnTxt}>{f.google}</Text>
           </Pressable>
         </ScrollView>
       </View>
-    </Modal>
+    </MotionModal>
   );
 }
 
@@ -179,89 +184,39 @@ export function googleExternalUrl(query: string) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg, paddingTop: Platform.OS === 'web' ? 0 : 40 },
+  root: { flex: 1, backgroundColor: colors.bg },
   chrome: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: space.md,
-    paddingTop: 12,
-    paddingBottom: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: space.sm,
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    paddingBottom: space.md,
+    borderBottomWidth: 1,
     borderBottomColor: colors.border,
     backgroundColor: colors.surface,
   },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'transparent',
-  },
-  backGlyph: { fontSize: 28, lineHeight: 30, color: colors.text, marginTop: -2 },
-  title: { flex: 1, ...type.title, fontSize: 16 },
-  extBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  extTxt: { fontSize: 18, color: colors.muted },
-  body: { padding: space.lg, paddingBottom: 48, gap: 12 },
-  photoBlock: { alignItems: 'center', gap: 8, marginBottom: 4 },
-  photo: { width: 112, height: 112, borderRadius: 18, backgroundColor: colors.surface },
-  photoHint: { color: colors.muted, fontSize: 12, fontFamily: 'Inter_400Regular' },
-  sourceHint: {
-    ...type.label,
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
-    marginBottom: 2,
-  },
-  loading: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
-  muted: { color: colors.muted, fontSize: 12, fontFamily: 'Inter_400Regular' },
-  error: { color: colors.danger, fontSize: 13, fontFamily: 'Inter_400Regular' },
-  hit: {
-    ...card(),
-    flexDirection: 'row',
-    gap: 12,
-    padding: 12,
-    alignItems: 'stretch',
-  },
+  title: { ...typography.section, flex: 1, minWidth: 0 },
+  body: { padding: space.lg, gap: space.md, width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' },
+  photoBlock: { alignItems: 'center', gap: space.sm, marginBottom: space.xs },
+  photo: { width: 112, height: 112, borderRadius: radius.md, backgroundColor: colors.surface },
+  photoHint: { ...typography.caption },
+  sourceHint: { ...typography.label, marginBottom: 2 },
+  loading: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: space.md },
+  muted: { ...typography.caption },
+  hit: { ...card(), flexDirection: 'row', flexWrap: 'wrap', gap: space.md, padding: space.md, alignItems: 'flex-start' },
   hitMedia: { justifyContent: 'center' },
-  hitImg: { width: 72, height: 72, borderRadius: 14, backgroundColor: colors.bg },
-  hitImgFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft },
-  hitImgLetter: { color: colors.primary, fontWeight: '800', fontSize: 22, fontFamily: 'Inter_800ExtraBold' },
-  hitBody: { flex: 1, minWidth: 0, gap: 4 },
-  storeBadge: {
-    alignSelf: 'flex-start',
-    color: colors.primary,
-    fontSize: 11,
-    fontWeight: '700',
-    fontFamily: 'Inter_700Bold',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
-  },
-  hitTitle: { ...type.title, fontSize: 15, color: colors.text },
-  hitSnippet: { color: colors.muted, fontSize: 13, lineHeight: 18, fontFamily: 'Inter_400Regular' },
-  hitActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    marginTop: 4,
-  },
-  hitApprox: { color: colors.text, fontWeight: '800', fontSize: 16, fontFamily: 'Inter_800ExtraBold' },
-  useBtn: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: radius.pill,
-  },
-  useBtnTxt: { color: colors.surface, fontWeight: '700', fontSize: 12, fontFamily: 'Inter_700Bold' },
-  googleBtn: {
-    marginTop: 8,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingVertical: 14,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-  },
-  googleBtnTxt: { color: colors.text, fontWeight: '700', fontFamily: 'Inter_700Bold' },
+  hitImg: { width: 56, height: 56, borderRadius: radius.sm, backgroundColor: colors.bg },
+  hitImgFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
+  hitImgLetter: { color: colors.text, fontSize: 22, fontFamily: fonts.extrabold },
+  hitBody: { flex: 1, minWidth: 160, gap: space.xs },
+  storeBadge: { alignSelf: 'flex-start', ...typography.caption, fontFamily: fonts.semibold },
+  hitTitle: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, color: colors.text },
+  hitSnippet: { color: colors.secondary, fontSize: 13, lineHeight: 18, fontFamily: fonts.regular },
+  hitActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginTop: space.xs },
+  hitApprox: { color: colors.text, fontSize: 18, fontFamily: fonts.extrabold, fontVariant: ['tabular-nums'] },
+  useBtn: { backgroundColor: colors.plan, paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: radius.pill, minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
+  useBtnTxt: { color: colors.onPlan, fontSize: 13, fontFamily: fonts.bold },
+  googleBtn: { marginTop: space.sm, backgroundColor: colors.plan, minHeight: layout.primaryButtonHeight, paddingVertical: space.md, paddingHorizontal: space.lg, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  googleBtnTxt: { color: colors.onPlan, fontFamily: fonts.bold, fontSize: 15 },
 });

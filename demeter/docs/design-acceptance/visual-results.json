@@ -1,0 +1,366 @@
+[
+  {
+    "width": 320,
+    "name": "mercado",
+    "file": "320-mercado.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 320,
+    "name": "mercado-carrito",
+    "file": "320-mercado-carrito.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 320,
+    "name": "editar-producto",
+    "file": "320-editar-producto.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 320,
+    "name": "propuesta",
+    "file": "320-propuesta.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 320,
+    "name": "comparar",
+    "file": "320-comparar.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 320,
+    "name": "vencimientos",
+    "file": "320-vencimientos.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 320,
+    "name": "recetas",
+    "file": "320-recetas.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 320,
+    "name": "historial",
+    "file": "320-historial.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 320,
+    "name": "estadisticas",
+    "file": "320-estadisticas.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 320,
+    "name": "ajustes",
+    "file": "320-ajustes.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 320,
+    "name": "mercado-vacio",
+    "file": "320-mercado-vacio.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 320,
+    "name": "historial-vacio",
+    "file": "320-historial-vacio.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 320,
+    "name": "estadisticas-vacio",
+    "file": "320-estadisticas-vacio.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 375,
+    "name": "mercado",
+    "file": "375-mercado.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 375,
+    "name": "mercado-carrito",
+    "file": "375-mercado-carrito.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 375,
+    "name": "editar-producto",
+    "file": "375-editar-producto.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 375,
+    "name": "propuesta",
+    "file": "375-propuesta.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 375,
+    "name": "comparar",
+    "file": "375-comparar.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 375,
+    "name": "vencimientos",
+    "file": "375-vencimientos.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 375,
+    "name": "recetas",
+    "file": "375-recetas.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 375,
+    "name": "historial",
+    "file": "375-historial.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 375,
+    "name": "estadisticas",
+    "file": "375-estadisticas.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 375,
+    "name": "ajustes",
+    "file": "375-ajustes.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 375,
+    "name": "mercado-vacio",
+    "file": "375-mercado-vacio.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 375,
+    "name": "historial-vacio",
+    "file": "375-historial-vacio.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 375,
+    "name": "estadisticas-vacio",
+    "file": "375-estadisticas-vacio.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 390,
+    "name": "mercado",
+    "file": "390-mercado.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 390,
+    "name": "mercado-carrito",
+    "file": "390-mercado-carrito.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 390,
+    "name": "editar-producto",
+    "file": "390-editar-producto.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 390,
+    "name": "propuesta",
+    "file": "390-propuesta.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 390,
+    "name": "comparar",
+    "file": "390-comparar.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 390,
+    "name": "vencimientos",
+    "file": "390-vencimientos.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 390,
+    "name": "recetas",
+    "file": "390-recetas.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 390,
+    "name": "historial",
+    "file": "390-historial.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 390,
+    "name": "estadisticas",
+    "file": "390-estadisticas.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 390,
+    "name": "ajustes",
+    "file": "390-ajustes.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 390,
+    "name": "mercado-vacio",
+    "file": "390-mercado-vacio.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 390,
+    "name": "historial-vacio",
+    "file": "390-historial-vacio.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 390,
+    "name": "estadisticas-vacio",
+    "file": "390-estadisticas-vacio.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 430,
+    "name": "mercado",
+    "file": "430-mercado.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 430,
+    "name": "mercado-carrito",
+    "file": "430-mercado-carrito.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 430,
+    "name": "editar-producto",
+    "file": "430-editar-producto.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 430,
+    "name": "propuesta",
+    "file": "430-propuesta.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 430,
+    "name": "comparar",
+    "file": "430-comparar.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 430,
+    "name": "vencimientos",
+    "file": "430-vencimientos.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 430,
+    "name": "recetas",
+    "file": "430-recetas.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 430,
+    "name": "historial",
+    "file": "430-historial.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 430,
+    "name": "estadisticas",
+    "file": "430-estadisticas.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 430,
+    "name": "ajustes",
+    "file": "430-ajustes.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 430,
+    "name": "mercado-vacio",
+    "file": "430-mercado-vacio.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 430,
+    "name": "historial-vacio",
+    "file": "430-historial-vacio.jpg",
+    "overflow": false,
+    "brokenImages": []
+  },
+  {
+    "width": 430,
+    "name": "estadisticas-vacio",
+    "file": "430-estadisticas-vacio.jpg",
+    "overflow": false,
+    "brokenImages": []
+  }
+]

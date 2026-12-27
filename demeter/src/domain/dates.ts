@@ -41,6 +41,13 @@ export function isCurrentMonthBogota(monthKey: string, now: Date = new Date()) {
   return monthKeyBogota(now) === monthKey;
 }
 
+export function nextMonthKey(monthKey: string) {
+  const [y, m] = monthKey.split('-').map(Number);
+  if (!y || !m) return null;
+  const next = m === 12 ? { y: y + 1, m: 1 } : { y, m: m + 1 };
+  return `${next.y}-${String(next.m).padStart(2, '0')}`;
+}
+
 export function previousMonthKey(monthKey: string) {
   const [y, m] = monthKey.split('-').map(Number);
   if (!y || !m) return null;
