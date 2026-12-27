@@ -76,6 +76,7 @@ import {
   useSpeechRecognitionEvent,
 } from '../../../services/speech';
 import { ItemEditSheet } from '../components/ItemEditSheet';
+import { ExpiryAddSheet } from '../components/ExpiryAddProduct';
 import { CheckoutSheet } from '../components/CheckoutSheet';
 import { TripStatsSheet } from '../components/TripStatsSheet';
 import { SwipeableRow } from '../components/SwipeableRow';
@@ -158,6 +159,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
   const [editItem, setEditItem] = useState<CartItem | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [expiryDraft, setExpiryDraft] = useState<string | null>(null);
   const [budgetEdit, setBudgetEdit] = useState<string | null>(null);
   const budgetEditRef = useRef<string | null>(null);
   const [tripStatsOpen, setTripStatsOpen] = useState(false);
@@ -1072,12 +1074,21 @@ export function MercadoScreen({ onOpenSettings }: Props) {
           ) : null}
           {composerOpen ? (
             <View style={styles.composer}>
-              <Button
-                label={uiCopy.closeTrip}
-                variant="ghost"
-                onPress={onFinish}
-                disabled={!trip?.items?.length}
-              />
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.xs }}>
+                <Button
+                  label={uiCopy.closeTrip}
+                  variant="ghost"
+                  onPress={onFinish}
+                  disabled={!trip?.items?.length}
+                />
+                <Button
+                  label={uiCopy.expiry.composer}
+                  accessibilityLabel={uiCopy.expiry.composerLabel}
+                  variant="ghost"
+                  disabled={listening}
+                  onPress={() => setExpiryDraft(draft)}
+                />
+              </View>
               <View style={styles.composerRow}>
                 <Pressable
                   onPress={closeComposer}
@@ -1158,6 +1169,16 @@ export function MercadoScreen({ onOpenSettings }: Props) {
           )}
         </View>
       )}
+
+      <ExpiryAddSheet
+        visible={expiryDraft !== null}
+        initialText={expiryDraft || ''}
+        onClose={() => setExpiryDraft(null)}
+        onAdded={() => {
+          setExpiryDraft(null);
+          setDraft('');
+        }}
+      />
 
       <ItemEditSheet
         item={editItem}

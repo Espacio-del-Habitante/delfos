@@ -33,6 +33,10 @@ import {
 } from '../../../services/store';
 import { VerticalWheel } from './VerticalWheel';
 import { InAppBrowser } from './InAppBrowser';
+import { ExpiryEditor } from '../../../shared/ExpiryEditor';
+import { normalizeExpiryBatches } from '../../../domain/expiry';
+import type { ExpiryBatch } from '../../../domain/planning';
+import { uiCopy } from '../../../shared/uiCopy';
 
 type Props = {
   item: CartItem | null;
@@ -167,6 +171,14 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     null,
   );
   const [saveHint, setSaveHint] = useState<string | null>(null);
+  const [expiryBatches, setExpiryBatches] = useState<ExpiryBatch[]>([]);
+  const [expiryOpen, setExpiryOpen] = useState(false);
+
+  useEffect(() => {
+    if (!item || !visible) return;
+    setExpiryBatches(item.expiryBatches || []);
+    setExpiryOpen(false);
+  }, [item, visible]);
 
   useEffect(() => subscribe(() => setCatTick((n) => n + 1)), []);
 
@@ -424,7 +436,19 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
       setSaveHint('Ese precio no cuadra. No cambié el producto.');
       return;
     }
+    let checkedExpiry: ExpiryBatch[] | undefined;
+    const expiryChanged = JSON.stringify(expiryBatches) !== JSON.stringify(item!.expiryBatches || []);
+    if (expiryChanged || expiryBatches.length > 0) {
+      try {
+        checkedExpiry = normalizeExpiryBatches(expiryBatches);
+      } catch (e) {
+        setExpiryOpen(true);
+        setSaveHint(e instanceof Error ? e.message : uiCopy.expiry.invalidBatch);
+        return;
+      }
+    }
     onSave({
+      ...(checkedExpiry !== undefined ? { expiryBatches: checkedExpiry } : {}),
       name: name.trim() || item!.name,
       qty: q,
       unit,
@@ -694,6 +718,23 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                       : 'Escribe el total pagado. Si cambias la cantidad, recalculamos.'}
                   </Text>
                 ) : null}
+              </View>
+
+              <View style={{ marginVertical: space.sm, gap: space.sm }}>
+                <Pressable
+                  onPress={() => setExpiryOpen((v) => !v)}
+                  accessibilityRole="button"
+                  accessibilityLabel={uiCopy.expiry.optional}
+                  accessibilityState={{ expanded: expiryOpen }}
+                  aria-expanded={expiryOpen}
+                  style={{ minHeight: 44, justifyContent: 'center' }}
+                >
+                  <Text style={styles.stepLabel}>
+                    {expiryOpen ? '▾' : '▸'}  {uiCopy.expiry.optional}
+                    {expiryBatches.length ? ` · ${uiCopy.expiry.summary(expiryBatches.length)}` : ''}
+                  </Text>
+                </Pressable>
+                {expiryOpen ? <ExpiryEditor value={expiryBatches} onChange={setExpiryBatches} /> : null}
               </View>
 
               <View style={styles.photoRow}>
