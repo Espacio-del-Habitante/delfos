@@ -131,3 +131,18 @@ Cubre dominio, store, formato, tema, alertas, prompts de IA y `tsc --noEmit`. La
 ## Planificación y aprovechamiento de alimentos
 
 Mercado incluye «Proponer mi mercado», «Comparar productos» y «Por consumir pronto». Estadísticas incluye la inflación personal y Recetas incluye «Planear mis comidas». La persistencia agrega el campo opcional `planning` y campos opcionales en los productos, compatibles con backups anteriores. Detalle y pruebas: `docs/PLANIFICACION.md`.
+
+## Presentación compartida — Soft Bento
+
+Las pantallas de `features/` conservan la orquestación de `services/` y `domain/`. La presentación común se centraliza en:
+
+| Módulo | Responsabilidad |
+|---|---|
+| `shared/theme.ts` | Tokens de color semántico, tipografía, espaciado, elevación, radios y movimiento |
+| `shared/ui.tsx`, `shared/planningUi.tsx`, `shared/InfoModal.tsx`, `shared/BottomNav.tsx` | Componentes, formularios, modales y navegación |
+| `shared/assets.tsx`, `shared/icons.tsx` | Logo aprobado, ilustraciones WebP con alternativa PNG e iconos |
+| `shared/uiCopy.ts`, `shared/copy/` | Textos de interfaz por área |
+| `shared/format.ts` | Moneda, cantidades, porcentajes y fechas en es-CO |
+| `shared/appError.ts` | Mensajes comprensibles para errores |
+
+El catálogo de componentes está en [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). El inventario de pantallas y las decisiones del rediseño están en [REDISENO.md](REDISENO.md). Este cambio no modifica la persistencia, los respaldos ni la comunicación centralizada con proveedores LLM.

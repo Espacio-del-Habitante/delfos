@@ -1,4 +1,5 @@
 export const mercadoFormsCopy = {
+  noAutomaticPrice: 'Sin precio automático',
   editTitle: 'Editar producto',
   productName: 'Nombre del producto',
   productPlaceholder: 'Producto',

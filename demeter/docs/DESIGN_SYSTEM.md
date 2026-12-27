@@ -119,7 +119,7 @@ import { Choice, Stepper } from '../../shared/planningUi';
 
 ## Textos y formatos
 
-- `src/shared/uiCopy.ts`: textos comunes en `uiCopy`, incluidos `uiCopy.common`. Los textos por área siguen en `src/shared/copy/` y se exponen desde `uiCopy`.
+- `src/shared/uiCopy.ts`: textos comunes en `uiCopy`, incluidos `uiCopy.common`. Los textos por área están en `src/shared/copy/` y se exponen desde `uiCopy.ts`; las pantallas también pueden importarlos directamente de su archivo.
 - `src/shared/format.ts`: `formatCop`, `formatCopDecimal`, `formatCompareNumber`, `formatCompareQty`, `formatUnit`, `formatQty`, `formatPct`, `formatPercent`, `formatPlural`, `formatDate` y `formatMonth`.
 - `formatPercent(53.75)` devuelve `53,75 %`. `formatPct` conserva el formato compacto anterior para las pantallas existentes.
 - `formatDate` usa America/Bogota y conserva el día de las fechas `YYYY-MM-DD`. Las fechas editables de vencimiento siguen usando `formatExpiryDate` de `domain/expiry.ts`.

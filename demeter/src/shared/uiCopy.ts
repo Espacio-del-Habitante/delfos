@@ -185,3 +185,9 @@ export const uiCopy = {
   meals: mealsCopy,
   expiry: expiryCopy,
 } as const;
+export * from './copy/data';
+export * from './copy/history';
+export * from './copy/mercado';
+export * from './copy/mercadoForms';
+export * from './copy/onboarding';
+export * from './copy/settings';

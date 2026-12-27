@@ -846,7 +846,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                                   )}
                                 </>
                               ) : (
-                                <Text style={styles.muted}>Sin precio automático</Text>
+                                <Text style={styles.muted}>{f.noAutomaticPrice}</Text>
                               )}
                             </View>
                             <View style={styles.quoteActions}>
