@@ -59,7 +59,6 @@ export const mercadoFormsCopy = {
         : `La factura es ${amount} menor que la suma de productos.`,
   smallDifference: 'Diferencia pequeña: quedará registrada en el historial sin repartirse entre los productos.',
   continueShopping: 'Seguir comprando',
-  continueReviewing: 'Seguir revisando el carrito',
   checkoutEmpty: 'El carrito está vacío. Agrega un producto primero.',
   checkoutEmptyBefore: 'El carrito está vacío. Agrega un producto antes de cerrar.',
   checkoutError: 'No pudimos cerrar la compra. Inténtalo de nuevo.',

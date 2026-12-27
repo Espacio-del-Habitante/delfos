@@ -41,8 +41,6 @@ export const uiCopy = {
     over: 'Presupuesto superado',
   },
   budgetNone: 'Esta compra no tiene presupuesto',
-  budgetLeft: (amount: string) => `Te quedan ${amount}`,
-  budgetLow: (amount: string) => `Te queda poco: ${amount}`,
   budgetOver: (amount: string) => `Te pasaste por ${amount}`,
   cartTitle: 'Carrito',
   cartSearchCount: (found: number, total: number) => `Encontré ${found} de ${total}`,
