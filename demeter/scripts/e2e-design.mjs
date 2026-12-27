@@ -526,7 +526,7 @@ test('B04', 'Aclarar precio total o por kilo antes de guardar', async (t) => {
   }
 });
 
-test('precio-modo', 'Interpretar el valor escrito según el modo de precio seleccionado', async (t) => {
+test('PRECIO-MODO', 'Interpretar el valor escrito según el modo de precio seleccionado', async (t) => {
   const a = await open(t);
   await start(a, 400000);
   await add(a, '3 cubetas de huevos 17 mil 500');
