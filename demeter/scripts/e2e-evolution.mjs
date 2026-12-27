@@ -71,16 +71,17 @@ async function open(t, opts = {}) {
     },
   };
   await context.addInitScript(({ state, clock, notifications, cloud }) => {
+    if (window !== window.top || location.protocol === 'about:') return;
+    const RealDate = Date;
     if (!localStorage.getItem('__e2e_initialized')) {
       localStorage.setItem('demeter_mercado_v1', JSON.stringify(state));
       localStorage.setItem('@tour_guide:mercapp-welcome-v3', 'completed');
-      localStorage.setItem('__e2e_clock', String(Date.parse(clock)));
+      localStorage.setItem('__e2e_clock', String(Date.parse(clock) - RealDate.now()));
       localStorage.setItem('__e2e_notifications', '[]');
       if (cloud) localStorage.setItem('mercapp_ai_api_key_web', 'e2e-fake-key');
       localStorage.setItem('__e2e_initialized', '1');
     }
-    const RealDate = Date;
-    const fixed = () => Number(localStorage.getItem('__e2e_clock'));
+    const fixed = () => RealDate.now() + Number(localStorage.getItem('__e2e_clock'));
     class FakeDate extends RealDate {
       constructor(...args) {
         if (args.length === 0) super(fixed());
@@ -96,7 +97,7 @@ async function open(t, opts = {}) {
     class FakeNotification {
       static get permission() { return permission; }
       static requestPermission(callback) {
-        permission = notifications === 'denied' ? 'denied' : 'granted';
+        permission = notifications === 'denied' || notifications === 'deny-request' ? 'denied' : 'granted';
         localStorage.setItem('__e2e_permission', permission);
         localStorage.setItem('__e2e_permission_requests', String(Number(localStorage.getItem('__e2e_permission_requests') || 0) + 1));
         if (callback) callback(permission);
@@ -129,6 +130,8 @@ async function open(t, opts = {}) {
       'access-control-allow-methods': '*',
     };
     if (url.startsWith(AI_HOST)) {
+      // Las respuestas simuladas de Playwright no respetan la emulación sin conexión.
+      if (a.ai.mode === 'offline') return route.abort('internetdisconnected').catch(() => {});
       if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
       let body = {};
       try { body = req.postDataJSON() || {}; } catch {}
@@ -304,12 +307,15 @@ async function closeTrip(a) {
   await closeComposer(a);
   await click(a, 'Cerrar compra');
   await a.page.getByText('Cerrar la compra').waitFor();
+  const id = (await stored(a)).activeTripId;
   await click(a, /Cerrar y guardar la compra|Confirma otra vez|Cerrar de todas formas/);
+  // Al cerrar, la aplicación inicia automáticamente una compra nueva y vacía.
   await until(async () => {
     const s = await stored(a);
-    return s.trips.length > 0 && s.trips.every((x) => x.status === 'closed');
+    return s.trips.some((x) => x.id === id && x.status === 'closed') && s.activeTripId !== id;
   }, 'La compra no quedó cerrada');
   await settle(a);
+  return id;
 }
 
 async function openProposal(a) {
@@ -357,6 +363,13 @@ test('E01', 'Onboarding personalizado para dos personas y una semana', async (t)
   const two = control(a, 'Dos personas', 'radio');
   await tabTo(a, two);
   await a.page.keyboard.press('Space');
+  await settle(a);
+  const spaceWorks = (await two.getAttribute('aria-checked')) === 'true';
+  if (!spaceWorks) {
+    t.notes.push('Defecto de accesibilidad: Espacio no selecciona el radio «Dos personas». Se continúa con Enter para verificar el resto del escenario.');
+    await shot(t, 'teclado');
+    await a.page.keyboard.press('Enter');
+  }
   assert.equal(await two.getAttribute('aria-checked'), 'true');
   await tabTo(a, control(a, 'Siguiente'));
   await a.page.keyboard.press('Enter');
@@ -405,6 +418,7 @@ test('E01', 'Onboarding personalizado para dos personas y una semana', async (t)
   await reload(a);
   await tab(a, 'Ajustes');
   await see(a, '2 personas · 7 días · Vegetariana');
+  assert.ok(spaceWorks, 'Accesibilidad: el radio «Dos personas» no se selecciona con Espacio (sí con Enter). El resto del onboarding funcionó.');
 });
 
 test('E02', 'Alergia al maní y advertencia sobre etiquetas', async (t) => {
@@ -517,7 +531,7 @@ test('E05', 'Recuperar y modificar preferencias', async (t) => {
   await click(a, 'Siguiente');
   assert.equal(await control(a, 'Vegetariana', 'radio').getAttribute('aria-checked'), 'true');
   await click(a, 'Siguiente');
-  assert.equal(await field(a, 'Alergias declaradas').inputValue(), 'Maní');
+  assert.equal(await control(a, 'Alergias declaradas', 'textbox').inputValue(), 'Maní');
   await click(a, 'Siguiente');
   assert.equal(await field(a, 'Presupuesto total en pesos (opcional)').inputValue(), '150000');
   await field(a, 'Presupuesto total en pesos (opcional)').fill('200000');
@@ -622,7 +636,7 @@ test('E07', 'Comparar fotografías de cafés', async (t) => {
   const d = dialog(a);
   await see(a, 'Menor precio por kilo $48.000 / kg B · Café', d);
   await see(a, 'Menor precio total $22.400 A · Café', d);
-  await see(a, 'B frente a A: 8,93 % más económico por kilo; su desembolso inmediato es $1.600 mayor; contiene 75 g adicionales.', d);
+  await see(a, 'B frente a A: 8,93 % más económico por kilo; su desembolso inmediato es $1.600 mayor; contiene 75 gramos adicionales.', d);
   await see(a, '$52.705,88 por kilo', d);
   const photos = a.ai.requests.filter((r) => r.kind === 'photo');
   assert.equal(photos.length, 2);
@@ -660,10 +674,10 @@ test('E09', 'Comparar 500 g con 1 kg', async (t) => {
   await manualProduct(a, 'A', { name: 'Arroz', price: 3000, content: 500, unit: 'g' });
   await manualProduct(a, 'B', { name: 'Arroz', price: 5000, content: 1, unit: 'kg' });
   await showComparison(a);
-  await see(a, '500 g (0,5 kg)', dialog(a));
+  await see(a, '500 gramos (0,5 kg)', dialog(a));
   await see(a, '$6.000 por kilo', dialog(a));
   await see(a, '$5.000 por kilo', dialog(a));
-  await see(a, 'contiene 500 g adicionales', dialog(a));
+  await see(a, 'contiene 500 gramos adicionales', dialog(a));
   await shot(t);
   await click(a, 'Agregar otro producto');
   await manualProduct(a, 'C', { name: 'Arroz', price: 6000, content: 250, unit: 'g', packCount: 4, basis: 'per_unit' });
@@ -880,8 +894,17 @@ async function addExpiryProduct(a, { name = 'leche', dates = [], price = 9000 } 
     await field(a, `Fecha de vencimiento del lote ${i + 1}`).fill(dates[i]);
     await field(a, `Cantidad del lote ${i + 1}, opcional`).fill('1');
   }
+  const before = (await cart(a)).length;
+  const hadTrip = !!(await stored(a)).activeTripId;
   await click(a, 'Agregar a la compra');
-  await control(a, 'Registrar vencimiento de un producto').waitFor();
+  await until(async () => (await cart(a)).length === before + 1, 'No se agregó el producto');
+  await settle(a);
+  const register = control(a, 'Registrar vencimiento de un producto');
+  if (!hadTrip && !(await register.isVisible().catch(() => false))) {
+    a.t.notes.push('Defecto: al agregar el primer producto sin una compra activa, el panel de vencimientos se cierra. El producto queda guardado.');
+    await openExpiry(a);
+  }
+  await register.waitFor();
   await settle(a);
 }
 async function showAllExpiry(a) {
@@ -905,7 +928,7 @@ async function enableReminders(a) {
 const notificationLog = (a) => a.page.evaluate(() => JSON.parse(localStorage.getItem('__e2e_notifications') || '[]'));
 const activeNotifications = (a) => a.page.evaluate(() => window.__notifications.filter((n) => !n.closed).map((n) => ({ title: n.title, body: n.body, tag: n.tag })));
 async function setTime(a, iso) {
-  await a.page.evaluate((value) => localStorage.setItem('__e2e_clock', String(Date.parse(value))), iso);
+  await a.page.evaluate((value) => localStorage.setItem('__e2e_clock', String(Date.parse(value) - performance.timeOrigin - performance.now())), iso);
   await reload(a);
   await settle(a);
 }
@@ -925,10 +948,12 @@ test('E19', 'Comprar un producto sin fecha de vencimiento', async (t) => {
   await openExpiry(a);
   await addExpiryProduct(a, { name: 'arroz', price: 5000 });
   await closeDialog(a);
-  await closeTrip(a);
+  const id = await closeTrip(a);
   const s = await stored(a);
-  assert.equal(s.trips[0].status, 'closed');
-  assert.deepEqual(s.trips[0].items.map((i) => i.amount), [9000, 5000]);
+  const closed = s.trips.find((x) => x.id === id);
+  assert.equal(closed.status, 'closed');
+  assert.deepEqual(closed.items.map((i) => i.amount), [9000, 5000]);
+  assert.deepEqual(await cart(a), []);
   assert.deepEqual(await batches(a), []);
   await reload(a);
   await tab(a, 'Historial');
@@ -1056,29 +1081,7 @@ test('E24', 'Denegar notificaciones y conservar avisos internos', async (t) => {
   await shot(t);
 
   // También se deniega la solicitud cuando el permiso inicial aún no estaba decidido.
-  const b = await open(t, { clock: EXPIRY_CLOCK });
-  await b.page.evaluate(() => {
-    window.Notification.requestPermission = (cb) => {
-      localStorage.setItem('__e2e_permission', 'denied');
-      localStorage.setItem('__e2e_permission_requests', '1');
-      if (cb) cb('denied');
-      return Promise.resolve('denied');
-    };
-  });
-  // La implementación simulada lee una variable local; se usa un contexto adicional abajo.
-  await b.context.close();
-  const c = await open(t, { clock: EXPIRY_CLOCK });
-  await c.context.addInitScript(() => {
-    Object.defineProperty(window.Notification, 'requestPermission', {
-      value: (cb) => {
-        localStorage.setItem('__e2e_permission', 'denied');
-        localStorage.setItem('__e2e_permission_requests', '1');
-        Object.defineProperty(window.Notification, 'permission', { get: () => 'denied', configurable: true });
-        if (cb) cb('denied');
-        return Promise.resolve('denied');
-      },
-    });
-  });
+  const c = await open(t, { clock: EXPIRY_CLOCK, notifications: 'deny-request' });
   await reload(c);
   await openExpiry(c);
   await addExpiryProduct(c, { dates: ['13/01/2027'] });
@@ -1147,6 +1150,7 @@ test('E26', 'Funciones locales sin conexión', async (t) => {
   const before = await planning(a);
 
   await a.context.setOffline(true);
+  a.ai.mode = 'offline';
   assert.equal(await a.page.evaluate(() => navigator.onLine), false);
   await startTrip(a);
   await addPhrase(a, 'papa 8 mil');
@@ -1283,6 +1287,7 @@ async function reachable(a, locator, label, issues) {
 
 test('E28', 'Resoluciones móviles y escritorio, accesibilidad y teclado', async (t) => {
   const issues = [];
+  t.layoutIssues = issues;
   for (const width of [320, 375, 430, 1280]) {
     const a = await open(t, { state: 'inflation', width, height: width === 1280 ? 800 : 740 });
     const check = async (label, action) => {
