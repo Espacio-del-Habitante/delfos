@@ -925,7 +925,7 @@ try {
       const navs = ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Ajustes'];
       for (const n of navs) {
         await go(page, n);
-        const box = await page.getByRole('button', { name: n }).boundingBox();
+        const box = await page.getByRole('tab', { name: n, exact: true }).boundingBox();
         if (!box || box.height < 44 || box.width < 44) {
           ok = false;
           notes.push(`${width}: ${n} mide ${box ? `${Math.round(box.width)}x${Math.round(box.height)}` : 'sin caja'}`);

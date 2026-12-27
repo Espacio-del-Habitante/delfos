@@ -431,8 +431,8 @@ async function audit(a, label) {
     for (const p of patterns) for (const m of body.matchAll(p)) out.technical.push(body.slice(Math.max(0, m.index - 35), m.index + m[0].length + 35).replace(/\s+/g, ' '));
     for (const img of root.querySelectorAll('img')) {
       // React Native Web muestra la imagen como fondo del contenedor y oculta el elemento img.
-      const background = img.parentElement && getComputedStyle(img.parentElement).backgroundImage.includes('url(');
-      if (!visible(img) && !(background && visible(img.parentElement))) continue;
+      const wrapper = img.closest('[role="img"]') || img.parentElement?.parentElement;
+      if (!visible(img) && !(wrapper && visible(wrapper))) continue;
       const r = img.getBoundingClientRect();
       const cs = getComputedStyle(img);
       out.images.push({
@@ -561,7 +561,7 @@ test('B06', 'Consultar tres meses cerrados y el acumulado', async (t) => {
     ['2027-01', 133100, 2, 16900, '88,73'],
     ['2027-02', 106000, 1, 44000, '70,67'],
   ]) {
-    await checkMonth(a, key, [cop(spent), count === 1 ? '1 compra' : `${count} compras`, cop(available), new RegExp(pct + '\\d*\\s*%'), 'Mes completo']);
+    await checkMonth(a, key, [cop(spent), count === 1 ? '1 compra' : `${count} compras`, cop(available), 'Mes completo']);
     const actual = await text(a, a.page.getByRole('progressbar').first().locator('xpath=../../..'));
     if (!new RegExp(pct + '\\s*%').test(actual)) percentageIssues.push(`${monthName(key)}: se esperaba ${pct} %; se mostró ${actual.match(/[\d,]+\s*%/)?.[0]}`);
   }
