@@ -28,6 +28,14 @@ export function budgetUsage(spent: number, budget: number) {
   };
 }
 
+export const BUDGET_WARNING_PCT = 80;
+export type BudgetStatus = 'available' | 'near' | 'over';
+
+export function budgetStatus(usedPct: number): BudgetStatus {
+  if (usedPct > 100) return 'over';
+  return usedPct >= BUDGET_WARNING_PCT ? 'near' : 'available';
+}
+
 /** Presentación del presupuesto usado: hasta 2 decimales, sin ceros de más. */
 export function formatUsedPct(usedPct: number) {
   if (!Number.isFinite(usedPct)) return '0';

@@ -680,9 +680,11 @@ try {
     for (const phrase of decPlan) await addPhrase(page, phrase);
     await closeTrip(page, 110000);
     await go(page, 'Estadísticas');
+    const initialStats = await bodyText(page);
+    await page.getByRole('button', { name: 'Cómo se calculan los porcentajes', exact: true }).click();
     const stats = await bodyText(page);
     const closed = (await stored(page)).trips.find((t) => t.status === 'closed');
-    const ok = lineTotal(closed) === 107676 && Number(closed.receipt?.ticketTotal) === 110000 && stats.includes(cop(2324)) && /no se reparte/i.test(stats);
+    const ok = lineTotal(closed) === 107676 && Number(closed.receipt?.ticketTotal) === 110000 && initialStats.includes(cop(2324)) && /no se reparten/i.test(stats);
     record({
       id: 'E2E-18',
       scenario: 'Conciliación',

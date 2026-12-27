@@ -16,8 +16,9 @@ import { MotionModal, useReducedMotion } from '../../../shared/modalMotion';
 import { IconButton, Money, Surface } from '../../../shared/ui';
 import { Illustration } from '../../../shared/assets';
 import { mercadoFormsCopy as f } from '../../../shared/copy/mercadoForms';
+import { Field } from '../../../shared/planningUi';
 import { colors, fonts, layout, motion, radius, shadow, space, field, typography } from '../../../shared/theme';
-import { formatCop, formatPlural } from '../../../shared/format';
+import { formatCop, formatCopInput, formatPlural } from '../../../shared/format';
 import {
   closeTrip,
   getState,
@@ -44,6 +45,7 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
   const reduced = useReducedMotion();
   const cart = tripTotal(trip);
   const [ticket, setTicket] = useState('');
+  const [storeName, setStoreName] = useState('');
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -51,7 +53,8 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
 
   useEffect(() => {
     if (!visible) return;
-    setTicket(trip.receipt?.ticketTotal != null ? String(trip.receipt.ticketTotal) : '');
+    setTicket(trip.receipt?.ticketTotal != null ? formatCopInput(String(trip.receipt.ticketTotal)) : '');
+    setStoreName(trip.storeName && trip.storeName !== 'MercApp' ? trip.storeName : '');
     setPhotoDataUrl(trip.receipt?.photoDataUrl || null);
     setErr(null);
     setGapAck(false);
@@ -59,7 +62,7 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
 
   const ticketN = Number(String(ticket).replace(/\D/g, '')) || null;
   const diff = ticketCartDiff(ticketN, cart);
-  const risky = ticketGapRisky(ticketN, cart) || (diff != null && diff !== 0);
+  const risky = ticketGapRisky(ticketN, cart);
 
   useEffect(() => {
     setGapAck(false);
@@ -76,7 +79,7 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
       return;
     }
     if (busy) return;
-    if ((risky || (diff != null && diff !== 0)) && !gapAck) {
+    if (risky && !gapAck) {
       setGapAck(true);
       setErr(null);
       return;
@@ -84,7 +87,7 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
     setBusy(true);
     setErr(null);
     try {
-      await setCheckout({ ticketTotal: ticketN, photoDataUrl });
+      await setCheckout({ ticketTotal: ticketN, photoDataUrl, storeName });
       await closeTrip();
       await startTrip({ budget: getState().settings.budgetDefault });
       onDone(
@@ -118,22 +121,29 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ gap: space.md, paddingBottom: space.xs }}
           >
-            <Surface tone="brand" style={styles.summary}>
+            <View style={styles.summary}>
               <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
-                <Text style={[typography.label, { color: colors.onPrimary }]}>{f.cartTotal}</Text>
-                <Money value={cart} size="hero" tone="brand" style={formatCop(cart).length > 9 ? { fontSize: 28, lineHeight: 34 } : undefined} />
-                <Text style={[typography.body, { color: colors.onPrimary }]}>{formatPlural(trip.items.length, 'producto', 'productos')}</Text>
+                <Text style={typography.label}>{f.cartTotal}</Text>
+                <Money value={cart} size="amount" />
+                <Text style={typography.caption}>{formatPlural(trip.items.length, 'producto', 'productos')}</Text>
               </View>
-              <Illustration name="historial" size={72} />
-            </Surface>
+              <Illustration name="historial" size={56} />
+            </View>
             {!trip.items.length ? <Text style={styles.err}>{f.checkoutEmptyBefore}</Text> : null}
+
+            <Field
+              label={f.storeName}
+              value={storeName}
+              onChangeText={(value) => setStoreName(value.slice(0, 80))}
+              placeholder={f.storePlaceholder}
+            />
 
             <View style={{ gap: space.sm }}>
               <Text style={styles.label}>{f.receiptTotal}</Text>
               <TextInput
                 style={styles.input}
                 value={ticket}
-                onChangeText={(t) => setTicket(t.replace(/[^\d]/g, ''))}
+                onChangeText={(t) => setTicket(formatCopInput(t, ticket))}
                 keyboardType="number-pad"
                 placeholder={f.receiptPlaceholder}
                 placeholderTextColor={colors.muted}
@@ -141,10 +151,29 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
                 returnKeyType="done"
               />
             </View>
+            {ticketN != null ? (
+              <Surface tone="plan" style={styles.paid}>
+                <Text style={[typography.label, { color: colors.onPlan, flexShrink: 1 }]}>{f.paidTotal}</Text>
+                <Money value={ticketN} size="amount" tone="plan" style={{ flexShrink: 1, textAlign: 'right' }} />
+              </Surface>
+            ) : <Text style={styles.muted}>{f.noReceiptTotal}</Text>}
             {diff != null && (
-              <Text style={[styles.muted, (risky || diff !== 0) && styles.diffWarn]}>
-                {f.difference(formatCop(cart), formatCop(ticketN || 0), formatCop(diff))}
-              </Text>
+              <View style={risky ? styles.gapBox : styles.reconciliation} accessibilityLiveRegion="polite">
+                {risky ? (
+                  <Text style={styles.gapTitle}>
+                    ⚠️ {gapAck ? f.confirmDifference : f.reviewDifference}
+                  </Text>
+                ) : null}
+                <Text style={[styles.muted, { color: colors.text, fontFamily: fonts.semibold }]}>
+                  {f.difference(formatCop(Math.abs(diff)), diff)}
+                </Text>
+                {diff !== 0 ? (
+                  <Text style={styles.muted}>
+                    {risky ? (diff < 0 ? f.receiptLower : f.receiptHigher) : f.smallDifference}
+                  </Text>
+                ) : null}
+                {risky && !gapAck ? <Text style={styles.gapHint}>{f.confirmAgain}</Text> : null}
+              </View>
             )}
 
             <View style={{ gap: space.sm }}>
@@ -165,19 +194,6 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
                 ) : null}
               </View>
             </View>
-
-            {risky && (
-              <View style={styles.gapBox} accessibilityLiveRegion="polite">
-                <Text style={styles.gapTitle}>
-                  ⚠️ {gapAck ? f.confirmDifference : f.reviewDifference}
-                </Text>
-                <Text style={styles.gapBody}>
-                  {f.receiptComparison(formatCop(ticketN || 0), formatCop(cart))}
-                  {diff != null && diff < 0 ? f.receiptLower : f.receiptHigher}
-                </Text>
-                {!gapAck ? <Text style={styles.gapHint}>{f.confirmAgain}</Text> : null}
-              </View>
-            )}
 
             {err && <Text style={styles.err} accessibilityLiveRegion="polite">{err}</Text>}
 
@@ -209,12 +225,6 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
               )}
             </Pressable>
 
-            {risky ? (
-              <Pressable onPress={onClose} style={styles.cancel} accessibilityRole="button">
-                <Text style={styles.cancelTxt}>{f.continueReviewing}</Text>
-              </Pressable>
-            ) : null}
-
             <Text style={styles.hint}>
               {featureEnabled('delfosSync') ? f.syncHint : f.localHint}
             </Text>
@@ -245,9 +255,10 @@ const styles = StyleSheet.create({
   },
   grabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: radius.pill, backgroundColor: colors.handle, marginBottom: space.sm },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingBottom: space.md },
-  summary: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingBottom: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
+  paid: { borderRadius: radius.md, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, padding: space.md },
+  reconciliation: { gap: space.xs },
   muted: { ...typography.body, fontSize: 13, lineHeight: 19, color: colors.secondary },
-  diffWarn: { color: colors.danger, fontFamily: fonts.semibold },
   label: { ...typography.label, color: colors.text },
   input: { ...field(), minHeight: 48, paddingHorizontal: space.lg, paddingVertical: space.md, fontSize: 18, fontFamily: fonts.semibold, color: colors.text, fontVariant: ['tabular-nums'] },
   photoRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },

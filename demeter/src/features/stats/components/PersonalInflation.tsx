@@ -9,6 +9,7 @@ import { Choice, FeaturePage, Loading, Notice, planningStyles, useStoreTick } fr
 import { colors, fonts, radius, space, typography } from '../../../shared/theme';
 import { Button, SoftCard } from '../../../shared/ui';
 import { uiCopy } from '../../../shared/uiCopy';
+import { dataCopy } from '../../../shared/copy/data';
 import { Disclosure, InflationChart, PriceHistoryChart } from './ChartGadgets';
 
 const copy = uiCopy.inflation;
@@ -272,7 +273,7 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
         </View>
       )}
 
-      {selected?.incomplete || (!selected && data.baseIncomplete) ? <Notice text={copy.provisional} /> : null}
+      {selected?.status === 'ready' && selected.incomplete ? <Notice text={copy.provisional} /> : null}
 
       {selected ? (
         <View style={{ gap: 2 }}>
@@ -310,9 +311,6 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
                 <Text style={styles.meta}>{copy.baseReference(period(activePoint.month))}</Text>
               ) : null}
             </View>
-          ) : null}
-          {new Set(data.series.filter((p) => p.status === 'ready').map((p) => p.products.map((x) => x.key).sort().join('|'))).size > 1 ? (
-            <Text style={styles.meta}>{copy.changingCoverage}</Text>
           ) : null}
         </View>
       ) : null}
@@ -366,6 +364,10 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
         ) : null}
         {increases.length > 0 ? <Text style={styles.body}>{copy.contributorsHint}</Text> : null}
         {hasChart ? <Text style={styles.body}>{copy.chartHint}</Text> : null}
+        {new Set(data.series.filter((p) => p.status === 'ready').map((p) => p.products.map((x) => x.key).sort().join('|'))).size > 1 ? (
+          <Text style={styles.body}>{copy.changingCoverage}</Text>
+        ) : null}
+        <Text style={styles.body}>{dataCopy.stats.spendingMeaning}</Text>
         <Text style={styles.body}>{copy.disclaimer}</Text>
       </Disclosure>
 

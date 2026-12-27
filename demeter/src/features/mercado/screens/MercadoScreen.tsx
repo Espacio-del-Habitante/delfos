@@ -27,7 +27,7 @@ import {
   Input,
   Money,
   ProductRow,
-  ProgressBar,
+  BudgetProgress,
   Surface,
 } from '../../../shared/ui';
 import { uiCopy } from '../../../shared/uiCopy';
@@ -205,7 +205,6 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
   const budget = Number(trip?.budget) || 0;
   const usage = budgetUsage(total, budget);
   const pct = usage.usedPct;
-  const over = usage.over;
 
   const shopProfile = useMemo(() => {
     void tick;
@@ -765,14 +764,6 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
     </View>
   );
 
-  const budgetMessage =
-    budget <= 0
-      ? uiCopy.budgetNone
-      : over
-        ? uiCopy.budgetOver(formatCop(usage.excess))
-        : pct >= 80
-          ? uiCopy.budgetLow(formatCop(usage.remaining))
-          : uiCopy.budgetLeft(formatCop(usage.remaining));
   const pageTitle = (
     <View style={styles.pageTitle}>
       <Text style={typography.title} accessibilityRole="header">{c.title}</Text>
@@ -965,11 +956,6 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
                         />
                       </View>
                     )}
-                    {budget > 0 ? (
-                      <Text style={[typography.label, { color: colors.onPrimary, fontVariant: ['tabular-nums'] }]}>
-                        {over || pct >= 80 ? '⚠️ ' : ''}{budgetMessage}
-                      </Text>
-                    ) : null}
                   </View>
                   {budgetEdit == null ? (
                     <Illustration name="proponer-mercado" size={small ? 72 : formatCop(total).length > 9 ? 72 : 104} />
@@ -977,7 +963,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
                 </View>
                 {budget > 0 ? (
                   <View style={{ gap: space.xs }}>
-                    <ProgressBar value={pct} tone="hero" accessibilityLabel={uiCopy.budgetLabel} />
+                    <BudgetProgress spent={total} budget={budget} />
                     <Text style={[typography.caption, { color: colors.onPrimary, textAlign: 'right', fontVariant: ['tabular-nums'] }]}>
                       {uiCopy.budgetUsed(formatUsedPct(pct))}
                     </Text>

@@ -12,14 +12,14 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { chartPalette, colors, field, fonts, layout, motion, radius, shadow, softCard, space, tones, type, typography, type Tone } from './theme';
+import { chartPalette, colors, tokens, field, fonts, layout, motion, radius, shadow, softCard, space, tones, type, typography, type Tone } from './theme';
 import { uiCopy } from './uiCopy';
 import { Illustration, type IllustrationName } from './assets';
 import { Icon, type IconName } from './icons';
 import { ProductIcon } from './ProductIcon';
 import { useReducedMotion } from './modalMotion';
 import { formatCop, formatCopDecimal, formatPercent } from './format';
-import { budgetUsage } from '../domain/money';
+import { budgetStatus, budgetUsage } from '../domain/money';
 import { SHOP_PROFILES, type ShopProfileId } from '../domain/shopProfiles';
 
 export function SoftCard({
@@ -255,7 +255,7 @@ export function BudgetCard({
       ) : (
         amount
       )}
-      <ProgressBar value={pct} tone={over ? 'danger' : 'brand'} accessibilityLabel={label} style={{ marginTop: space.sm }} />
+      <ProgressBar value={pct} tone={budgetTone(over ? 101 : pct)} accessibilityLabel={label} style={{ marginTop: space.sm }} />
       <Text style={styles.sideMeta} numberOfLines={1}>
         {editing ? ' ' : usedLabel}
       </Text>
@@ -485,7 +485,7 @@ export function ProgressBar({
 }: {
   /** Porcentaje de 0 a 100. La barra se limita visualmente; el texto puede mostrar el exceso. */
   value: number;
-  tone?: 'brand' | 'plan' | 'compare' | 'danger' | 'hero';
+  tone?: 'brand' | 'plan' | 'compare' | 'danger' | 'hero' | 'budgetAvailable' | 'budgetNear' | 'budgetOver';
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }) {
@@ -496,7 +496,11 @@ export function ProgressBar({
     compare: colors.compare,
     danger: colors.danger,
     hero: colors.heroProgress,
+    budgetAvailable: tokens.color.budget.available.background,
+    budgetNear: tokens.color.budget.near.background,
+    budgetOver: tokens.color.budget.over.background,
   }[tone];
+  const isBudget = tone.startsWith('budget');
   return (
     <View
       accessible
@@ -506,9 +510,43 @@ export function ProgressBar({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct}
-      style={[styles.barTrack, tone === 'hero' && { backgroundColor: colors.heroTrack }, style]}
+      style={[styles.barTrack, tone === 'hero' && { backgroundColor: colors.heroTrack }, isBudget && styles.budgetTrack, style]}
     >
       <View style={[styles.barFill, { width: `${pct}%`, backgroundColor: fill }]} />
+    </View>
+  );
+}
+
+function budgetTone(usedPct: number) {
+  const status = budgetStatus(usedPct);
+  return status === 'over' ? 'budgetOver' : status === 'near' ? 'budgetNear' : 'budgetAvailable';
+}
+
+/** Barra y mensaje compartidos para presupuestos de compra y mensuales. */
+export function BudgetProgress({
+  spent,
+  budget,
+  accessibilityLabel = uiCopy.budgetLabel,
+}: {
+  spent: number;
+  budget: number;
+  accessibilityLabel?: string;
+}) {
+  const usage = budgetUsage(spent, budget);
+  const status = budgetStatus(usage.usedPct);
+  const visual = tokens.color.budget[status];
+  const amount = usage.over
+    ? uiCopy.budgetOver(formatCop(usage.excess))
+    : uiCopy.common.available(formatCop(usage.remaining));
+  return (
+    <View style={{ gap: space.sm }}>
+      <ProgressBar value={usage.usedPct} tone={budgetTone(usage.usedPct)} accessibilityLabel={accessibilityLabel} />
+      <View style={[styles.budgetBadge, { backgroundColor: visual.background }]} accessibilityLiveRegion="polite">
+        <Icon name={status === 'available' ? 'check' : 'alert'} size={16} color={visual.foreground} />
+        <Text style={[typography.label, { color: visual.foreground, flexShrink: 1, fontVariant: ['tabular-nums'] }]}>
+          {uiCopy.budgetStatus[status]} · {amount}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -542,13 +580,6 @@ export function BudgetSummary({
             {hasBudget ? uiCopy.common.budget(formatCop(budget)) : uiCopy.common.noBudget}
           </Text>
           {hasBudget ? (
-            <Text style={[typography.label, { color: colors.onPrimary, fontVariant: ['tabular-nums'] }]}>
-              {usage.over
-                ? `⚠️ ${uiCopy.common.over(formatCop(usage.excess))}`
-                : uiCopy.common.available(formatCop(usage.remaining))}
-            </Text>
-          ) : null}
-          {hasBudget ? (
             <Text style={[typography.caption, { color: colors.onPrimaryMuted, fontVariant: ['tabular-nums'] }]}>
               {formatPercent(usage.usedPct)}
             </Text>
@@ -557,7 +588,7 @@ export function BudgetSummary({
         {illustration ? <Illustration name={illustration} size={88} /> : null}
       </View>
       {hasBudget ? (
-        <ProgressBar value={usage.usedPct} tone="hero" accessibilityLabel={uiCopy.budgetLabel} />
+        <BudgetProgress spent={spent} budget={budget!} />
       ) : null}
       {children}
     </>
@@ -844,6 +875,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.track,
     overflow: 'hidden',
   },
+  budgetTrack: { height: 12, backgroundColor: tokens.color.budget.track, borderWidth: 1, borderColor: tokens.color.budget.border },
+  budgetBadge: { alignSelf: 'flex-start', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.sm, paddingVertical: space.xs, borderRadius: radius.sm, borderWidth: 1, borderColor: tokens.color.budget.track },
   barFill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.primary },
   indicator: {
     marginHorizontal: space.lg,
@@ -853,8 +886,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
   },
-  indicatorOver: { backgroundColor: colors.errorBg },
-  indicatorLow: { backgroundColor: colors.errorBg },
+  indicatorOver: { backgroundColor: tokens.color.budget.over.background },
+  indicatorLow: { backgroundColor: tokens.color.budget.near.background },
   indicatorNone: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   indicatorTxt: {
     color: colors.primaryDark,
@@ -862,8 +895,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: 'center',
   },
-  indicatorOverTxt: { color: colors.errorText },
-  indicatorLowTxt: { color: colors.errorText },
+  indicatorOverTxt: { color: tokens.color.budget.over.foreground },
+  indicatorLowTxt: { color: tokens.color.budget.near.foreground },
   productList: {
     ...shadow.card,
     marginHorizontal: space.lg,

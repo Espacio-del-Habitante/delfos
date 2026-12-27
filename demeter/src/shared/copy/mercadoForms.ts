@@ -40,17 +40,25 @@ export const mercadoFormsCopy = {
   done: 'Listo',
   close: 'Cerrar',
   checkoutTitle: 'Cerrar la compra',
-  cartTotal: 'Total del carrito',
+  cartTotal: 'Total detallado de productos',
+  storeName: 'Establecimiento (opcional)',
+  storePlaceholder: 'Ej.: D1, Éxito o tienda del barrio',
+  paidTotal: 'Total pagado según factura',
+  noReceiptTotal: 'Si no indicas el total de la factura, guardaremos la suma de los productos.',
   receiptPhoto: 'Foto de la factura (opcional)',
   changePhoto: 'Cambiar foto',
   takePhoto: 'Tomar o elegir foto',
   takePhotoLabel: 'Tomar o elegir foto de la factura',
   receiptTotal: 'Total de la factura (opcional)',
   receiptPlaceholder: 'Lo que marcó la caja',
-  difference: (cart: string, receipt: string, diff: string) =>
-    `Lo detallado suma ${cart}. La factura dice ${receipt}. La diferencia es ${diff}.`,
+  difference: (amount: string, diff: number) =>
+    diff === 0
+      ? '✅ La factura coincide con la suma de productos.'
+      : diff > 0
+        ? `La factura es ${amount} mayor que la suma de productos.`
+        : `La factura es ${amount} menor que la suma de productos.`,
+  smallDifference: 'Diferencia pequeña: quedará registrada en el historial sin repartirse entre los productos.',
   continueShopping: 'Seguir comprando',
-  continueReviewing: 'Seguir revisando el carrito',
   checkoutEmpty: 'El carrito está vacío. Agrega un producto primero.',
   checkoutEmptyBefore: 'El carrito está vacío. Agrega un producto antes de cerrar.',
   checkoutError: 'No pudimos cerrar la compra. Inténtalo de nuevo.',
@@ -58,9 +66,8 @@ export const mercadoFormsCopy = {
   checkoutSavedSync: 'Compra guardada. Puedes enviarla a Delfos desde Historial o Ajustes.',
   confirmDifference: '¿Cerrar con esta diferencia?',
   reviewDifference: 'Revisa antes de cerrar',
-  receiptComparison: (receipt: string, cart: string) => `La factura dice ${receipt} y lo detallado suma ${cart}.`,
-  receiptLower: ' La factura quedó por debajo de lo que registraste. Esa diferencia no se reparte entre productos.',
-  receiptHigher: ' Revisa si falta un producto o si alguna cantidad o precio quedó mal.',
+  receiptLower: 'Revisa si hubo un descuento. Esa diferencia no se reparte entre productos.',
+  receiptHigher: 'Revisa si falta un producto o si alguna cantidad o precio quedó mal.',
   confirmAgain: 'Si ya lo revisaste, toca otra vez “Listo, cerrar compra”.',
   closeAnywayLabel: 'Cerrar de todas formas con la diferencia',
   closeDifferenceLabel: 'Hay una diferencia grande. Confirma otra vez para cerrar',

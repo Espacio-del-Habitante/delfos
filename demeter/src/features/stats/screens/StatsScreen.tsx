@@ -45,7 +45,7 @@ import { WidgetPicker } from '../components/WidgetPicker';
 import { CategorySpend, Disclosure, MonthBars, PriceHistoryChart, TrendMonthly } from '../components/ChartGadgets';
 import { categoryColor, ds, signedPercent } from '../components/statsStyles';
 import { habitualShareMessage } from '../../../domain/shareDetail';
-import { Button, EmptyState, Money, ProgressBar, Surface } from '../../../shared/ui';
+import { BudgetProgress, Button, EmptyState, Money, Surface } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import { Illustration } from '../../../shared/assets';
 import { showAlert } from '../../../shared/alerts';
@@ -92,6 +92,7 @@ function ComparisonCard({ comparison, category = false }: { comparison: Comparis
     <View style={ds.card}>
       <Text accessibilityRole="header" style={ds.title}>{c.comparison}</Text>
       <ComparisonSummary comparison={comparison} category={category} />
+      {comparison.comparable && comparison.partial ? <Text style={ds.meta}>{c.provisionalComparison}</Text> : null}
       <View style={{ gap: space.sm }}>
         {[comparison.current, comparison.previous].map((period, index) => (
           <View key={period.key} style={ds.between}>
@@ -104,6 +105,7 @@ function ComparisonCard({ comparison, category = false }: { comparison: Comparis
       </View>
       <Disclosure title={c.comparisonInfo}>
         <Text style={ds.body}>{c.comparisonHelp}</Text>
+        <Text style={ds.body}>{c.spendingMeaning}</Text>
       </Disclosure>
     </View>
   );
@@ -499,7 +501,7 @@ export function StatsScreen() {
                   }))}
                   selectedKey={selectedCategoryMonth?.key || null}
                   onSelect={setCategoryMonth}
-                  accessibilityLabel={(point) => c.categoryMonth(formatMonth(point.key), formatCop(point.value))}
+                  accessibilityLabel={(point) => `${c.categoryMonth(formatMonth(point.key), formatCop(point.value))}, ${point.incomplete ? c.ongoing : c.completeMonth}`}
                 />
                 {selectedCategoryMonth ? (
                   <View style={[ds.divider, ds.between]} accessibilityLiveRegion="polite">
@@ -589,7 +591,7 @@ export function StatsScreen() {
                       <Money value={spent} size="hero" tone="brand" style={width < 340 || spent >= 10000000 ? styles.smallHero : undefined} />
                       {hasBudget ? (
                         <>
-                          <ProgressBar value={data.usedPct} tone="hero" accessibilityLabel={uiCopy.stats.budgetUsed} />
+                          <BudgetProgress spent={data.month.paid} budget={data.month.budget} accessibilityLabel={uiCopy.stats.budgetUsed} />
                           <View style={ds.between}>
                             <Text style={[ds.meta, { color: colors.onPrimary }]}>
                               {uiCopy.stats.budgetLine(formatCop(data.month.budget))}
@@ -648,7 +650,12 @@ export function StatsScreen() {
                     {data.gap !== 0 ? <Text style={ds.meta}>{uiCopy.stats.gap(formatCop(data.gap))}</Text> : null}
                   </CategorySpend>
                 ) : data.gap !== 0 ? (
-                  <Text style={ds.meta}>{uiCopy.stats.gap(formatCop(data.gap))}</Text>
+                  <View>
+                    <Text style={ds.meta}>{uiCopy.stats.gap(formatCop(data.gap))}</Text>
+                    <Disclosure title={c.categoriesHelp}>
+                      <Text style={ds.body}>{c.categoriesHelpBody}</Text>
+                    </Disclosure>
+                  </View>
                 ) : null}
 
                 {widgets.includes('trend') && data.trips.length > 0 ? (
@@ -658,6 +665,9 @@ export function StatsScreen() {
                         {trendComparison ? (
                           <>
                             <ComparisonSummary comparison={trendComparison} />
+                            {trendComparison.comparable && trendComparison.partial ? (
+                              <Text style={ds.meta}>{c.provisionalComparison}</Text>
+                            ) : null}
                             {trendComparison.comparable ? (
                               <Text style={ds.meta}>
                                 {capital(comparisonRange(trendComparison.current, trendComparison.partial))}
@@ -692,6 +702,7 @@ export function StatsScreen() {
                         ['up', uiCopy.stats.filterUp],
                         ['down', uiCopy.stats.filterDown],
                         ['same', uiCopy.stats.filterSame],
+                        ['insufficient', uiCopy.stats.filterInsufficient],
                       ] as const).map(([id, label]) => {
                         const count = id === 'all' ? data.prices.length : data.prices.filter((row) => row.status === id).length;
                         const on = priceFilter === id;
@@ -903,8 +914,10 @@ export function StatsScreen() {
                 aria-selected={on}
                 style={({ pressed }) => [ds.row, { paddingHorizontal: space.sm }, on && ds.selected, pressed && ds.pressed]}
               >
-                <Text style={[ds.name, ds.flex]}>{capital(formatMonth(key))}</Text>
-                {key === data.currentKey ? <Text style={ds.meta}>{c.ongoing}</Text> : null}
+                <View style={ds.flex}>
+                  <Text style={ds.name}>{capital(formatMonth(key))}</Text>
+                  {key === data.currentKey ? <Text style={ds.meta}>{c.ongoing}</Text> : null}
+                </View>
                 {on ? <Icon name="check" size={20} color={colors.plan} /> : null}
               </Pressable>
             );

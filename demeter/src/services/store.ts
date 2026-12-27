@@ -625,6 +625,7 @@ export async function setCheckout(receiptPatch: {
   photoDataUrl?: string | null;
   ticketTotal?: number | null;
   notes?: string;
+  storeName?: string;
 } = {}) {
   const trip = getActiveTrip();
   if (!trip) throw new Error('Abre un mercado primero');
@@ -634,8 +635,15 @@ export async function setCheckout(receiptPatch: {
     const n = Number(receiptPatch.ticketTotal);
     if (!Number.isFinite(n) || n < 0) throw new Error('Ese total de factura no cuadra');
   }
+  const { storeName, ...receipt } = receiptPatch;
+  if (storeName !== undefined && typeof storeName !== 'string') {
+    throw new Error('Ese nombre de establecimiento no cuadra');
+  }
+  if (storeName !== undefined) {
+    trip.storeName = storeName.replace(/\s+/g, ' ').trim().slice(0, 80) || 'MercApp';
+  }
   trip.status = 'checkout';
-  trip.receipt = { ...(trip.receipt || {}), ...receiptPatch };
+  trip.receipt = { ...(trip.receipt || {}), ...receipt };
   await persist();
   return trip;
 }
