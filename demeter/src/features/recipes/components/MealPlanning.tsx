@@ -180,7 +180,7 @@ export function MealPlanning({
 
   const savedIds = new Set(ctx.planning.savedRecipes.map((r) => r.id));
   const all = [
-    ...generated.filter((g) => !savedIds.has(g.id)),
+    ...generated.filter((g) => !ctx.all.some((r) => r.id === g.id)),
     ...ctx.all,
   ];
   const allowed = all.filter((r) => mealAllowed(ctx.profile, r));
@@ -255,7 +255,7 @@ export function MealPlanning({
     return (
       <SoftCard
         key={base.id}
-        style={[s.card, width >= 768 ? { flexGrow: 1, flexBasis: '46%', maxWidth: '100%' } : null]}
+        style={[s.card, width >= 768 ? { flexGrow: 1, flexBasis: '46%', maxWidth: '100%' } : { width: '100%' }]}
       >
         <Pressable
           onPress={() => openDetail(base)}
@@ -337,7 +337,7 @@ export function MealPlanning({
     return (
       <SoftCard
         key={date}
-        style={[s.card, range === 'week' && width >= 768 ? { flexBasis: '46%', flexGrow: 1 } : null]}
+        style={[s.card, range === 'week' && width >= 768 ? { flexBasis: '46%', flexGrow: 1, maxWidth: '100%' } : { width: '100%' }]}
       >
         <Text style={p.heading} accessibilityRole="header">{c.dayLong(date)}</Text>
         {meals.length ? (
