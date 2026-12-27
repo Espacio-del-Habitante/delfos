@@ -700,7 +700,7 @@ export function StatsScreen() {
                             aria-selected={on}
                             style={({ pressed }) => [ds.chip, styles.filter, on && styles.filterOn, pressed && ds.pressed]}
                           >
-                            <Text style={[ds.chipText, on && { color: colors.onCompare }]}>
+                            <Text style={[ds.chipText, on && { color: colors.onPlan }]}>
                               {on ? '✓ ' : ''}{label} ({count})
                             </Text>
                           </Pressable>
@@ -952,7 +952,7 @@ const styles = StyleSheet.create({
   compareCard: { borderColor: colors.compare, borderRadius: radius.hero },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   filter: { flexGrow: 1, flexBasis: '45%', paddingHorizontal: space.sm },
-  filterOn: { backgroundColor: colors.compare, borderColor: colors.onCompare },
+  filterOn: { backgroundColor: colors.plan, borderColor: colors.plan },
   chipOn: { backgroundColor: colors.plan, borderColor: colors.plan },
   lifetime: { flexDirection: 'row', alignItems: 'center' },
 });

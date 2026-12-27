@@ -53,7 +53,7 @@ Para agregar una ilustración, copia sus archivos a `assets/`, registra las ruta
 
 | Componente | Props y uso |
 |---|---|
-| `Button` | `label`, `onPress`, `variant?`: `primary` (predeterminado), `ghost`, `danger`, `secondary`, `plan`, `compare`; `disabled?`, `loading?`, `accessibilityLabel?`, `style?`, `wrap?`, `icon?: IconName`. El texto se ajusta en varias líneas. |
+| `Button` | `label`, `onPress`, `variant?`: `primary` (predeterminado), `ghost`, `danger`, `secondary`, `plan`, `compare` (violeta); `disabled?`, `loading?`, `accessibilityLabel?`, `style?`, `wrap?`, `icon?: IconName`. El texto se ajusta en varias líneas. |
 | `IconButton` | `onPress`, `accessibilityLabel` obligatorio, `icon?: IconName` o `children`, `selected?`, `disabled?`, `style?`. |
 | `Surface` / `SoftCard` | `children`, `tone?: Tone`, `padded?`, `style?`. Son el mismo componente. Sin `padded` no añade padding, para conservar los usos anteriores. |
 | `Input` | Props de `TextInput` e `inputRef?`. |

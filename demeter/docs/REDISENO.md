@@ -38,3 +38,7 @@ El prototipo del kit de diseño se usó como referencia visual. Se conservó la 
 ## Bordes y separadores
 
 Los campos, separadores y tarjetas usan grises claros definidos en `shared/theme.ts`: `#D8DFDA` para campos y `#ECEFEC` para separadores y tarjetas. Los indicadores de radio, casillas e interruptores usan `#A7B2AB` para que sigan siendo distinguibles. Los estados seleccionados y los errores conservan sus colores.
+
+## Color de los botones
+
+Los botones de acción y los filtros seleccionados que antes eran amarillos usan violeta `#6135C5` con texto blanco. El amarillo se conserva en las tarjetas y detalles de comparación y en algunos gráficos.

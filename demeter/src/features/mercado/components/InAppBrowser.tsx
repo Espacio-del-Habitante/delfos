@@ -214,8 +214,8 @@ const styles = StyleSheet.create({
   hitSnippet: { color: colors.secondary, fontSize: 13, lineHeight: 18, fontFamily: fonts.regular },
   hitActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginTop: space.xs },
   hitApprox: { color: colors.text, fontSize: 18, fontFamily: fonts.extrabold, fontVariant: ['tabular-nums'] },
-  useBtn: { backgroundColor: colors.compare, paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: radius.pill, minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
-  useBtnTxt: { color: colors.onCompare, fontSize: 13, fontFamily: fonts.bold },
-  googleBtn: { marginTop: space.sm, backgroundColor: colors.compare, minHeight: layout.primaryButtonHeight, paddingVertical: space.md, paddingHorizontal: space.lg, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  googleBtnTxt: { color: colors.onCompare, fontFamily: fonts.bold, fontSize: 15 },
+  useBtn: { backgroundColor: colors.plan, paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: radius.pill, minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
+  useBtnTxt: { color: colors.onPlan, fontSize: 13, fontFamily: fonts.bold },
+  googleBtn: { marginTop: space.sm, backgroundColor: colors.plan, minHeight: layout.primaryButtonHeight, paddingVertical: space.md, paddingHorizontal: space.lg, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  googleBtnTxt: { color: colors.onPlan, fontFamily: fonts.bold, fontSize: 15 },
 });

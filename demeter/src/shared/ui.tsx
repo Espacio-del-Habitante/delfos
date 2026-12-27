@@ -76,7 +76,7 @@ export function Button({
   const foreground = off
     ? colors.disabledText
     : variant === 'plan' ? colors.onPlan
-    : variant === 'compare' ? colors.onCompare
+    : variant === 'compare' ? colors.onPlan
     : variant === 'danger' ? colors.errorText
     : variant === 'ghost' || variant === 'secondary' ? colors.primaryDark
     : colors.onPrimary;
@@ -731,7 +731,7 @@ const styles = StyleSheet.create({
   btnMain: { minHeight: layout.primaryButtonHeight, borderRadius: radius.pill },
   btnPrimary: { backgroundColor: colors.primary, ...shadow.primaryButton },
   btnPlan: { backgroundColor: colors.plan, ...shadow.planButton },
-  btnCompare: { backgroundColor: colors.compare },
+  btnCompare: { backgroundColor: colors.plan, ...shadow.planButton },
   btnSecondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary },
   btnGhost: { backgroundColor: colors.transparent, paddingHorizontal: space.sm },
   btnDanger: { backgroundColor: colors.errorBg },
