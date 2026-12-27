@@ -547,7 +547,7 @@ test('PRECIO-MODO', 'Interpretar el valor escrito según el modo de precio selec
 
 test('TECLADO', 'Mantener visibles los campos al abrir el teclado móvil', async (t) => {
   const a = await open(t, { state: b01(), width: 375, height: 667 });
-  await a.page.evaluate(() => {
+  await a.context.addInitScript(() => {
     const viewport = new EventTarget();
     Object.assign(viewport, { height: innerHeight, offsetTop: 0, scale: 1 });
     Object.defineProperty(window, 'visualViewport', { value: viewport, configurable: true });
@@ -556,6 +556,7 @@ test('TECLADO', 'Mantener visibles los campos al abrir el teclado móvil', async
       viewport.dispatchEvent(new Event('resize'));
     };
   });
+  await reload(a);
   await edit(a, 'arroz');
   for (const [label, offset] of [['Nombre del producto', 0], ['Precio total', 0], ['Cantidad (admite decimales)', 100]]) {
     const input = dialog(a).getByLabel(label, { exact: true });
