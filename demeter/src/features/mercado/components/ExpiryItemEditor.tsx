@@ -6,7 +6,8 @@ import { getState, setItemExpiryBatches, subscribe, type CartItem } from '../../
 import { ExpiryEditor } from '../../../shared/ExpiryEditor';
 import { Button } from '../../../shared/ui';
 import { FeaturePage, Notice, planningStyles, useStoreTick } from '../../../shared/planningUi';
-import { colors, space } from '../../../shared/theme';
+import { colors, radius, space, typography } from '../../../shared/theme';
+import { Icon } from '../../../shared/icons';
 import { friendlyError } from '../../../shared/appError';
 import { showAlert } from '../../../shared/alerts';
 import { uiCopy } from '../../../shared/uiCopy';
@@ -67,10 +68,12 @@ export function ExpiryItemEditor({
   }
 
   return (
-    <View style={planningStyles.stack}>
-      <Text style={planningStyles.heading}>{findItem(tripId, itemId)?.name || c.missing}</Text>
-      <ExpiryEditor value={draft} onChange={setDraft} />
-      <Text style={[planningStyles.muted, { color: colors.text }]}>{c.safety}</Text>
+    <View style={{ gap: space.lg }}>
+      <View style={[planningStyles.card, { padding: space.lg, gap: space.md }]}>
+        <Text style={typography.title} accessibilityRole="header">{findItem(tripId, itemId)?.name || c.missing}</Text>
+        <ExpiryEditor value={draft} onChange={setDraft} />
+      </View>
+      <Text style={[planningStyles.muted, { color: colors.secondary }]}>{c.safety}</Text>
       {error ? <Notice text={error} tone="error" /> : null}
       <Button label={saving ? c.saving : c.save} onPress={() => void save()} disabled={saving} wrap />
       <Button label={c.cancel} variant="ghost" onPress={onCancel} disabled={saving} />
@@ -101,7 +104,7 @@ export function HistoryExpiry({ tripId, item }: { tripId: string; item: CartItem
   return (
     <View style={{ gap: space.xs }}>
       {batches.length ? (
-        <Text style={[planningStyles.muted, { color: colors.text }]}>
+        <Text style={[planningStyles.muted, { color: colors.expiry }]}>
           {batches
             .map((b) => `${formatExpiryDate(b.date)} · ${c.statuses[b.status] || c.statuses.untracked}`)
             .join('\n')}
@@ -111,9 +114,24 @@ export function HistoryExpiry({ tripId, item }: { tripId: string; item: CartItem
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={c.historyItem(current.name)}
-        style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}
+        style={({ pressed }) => ({
+          minHeight: 44,
+          minWidth: 44,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          alignSelf: 'flex-start',
+          gap: space.xs,
+          paddingHorizontal: space.md,
+          borderRadius: radius.pill,
+          borderWidth: 1,
+          borderColor: colors.border,
+          backgroundColor: colors.surface,
+          opacity: pressed ? 0.7 : 1,
+        })}
       >
-        <Text style={[planningStyles.label, { color: colors.primaryDark }]}>{c.historyAction}</Text>
+        <Icon name="calendar" size={16} color={colors.expiry} />
+        <Text style={[planningStyles.label, { color: colors.expiry }]}>{c.historyAction}</Text>
       </Pressable>
       <FeaturePage visible={open} title={c.optional} onClose={requestClose}>
         {open ? (

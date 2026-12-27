@@ -6,7 +6,7 @@ import { parseDecimal } from '../domain/food';
 import { uid } from './format';
 import { Button } from './ui';
 import { Choice, Field, planningStyles } from './planningUi';
-import { colors, radius, space } from './theme';
+import { colors, fonts, space, typography } from './theme';
 import { Icon } from './icons';
 import { uiCopy } from './uiCopy';
 
@@ -45,7 +45,7 @@ function BatchFields({
       <View style={planningStyles.between}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <Icon name="calendar" size={18} color={colors.expiry} />
-          <Text style={[planningStyles.label, { color: colors.expiry }]}>{c.batch(n)}</Text>
+          <Text style={s.batchTitle}>{c.batch(n)}</Text>
         </View>
         <Button
           label={c.removeBatch}
@@ -78,7 +78,8 @@ function BatchFields({
           onChange({ ...batch, qty });
         }}
       />
-      <View style={planningStyles.row}>
+      <Text style={planningStyles.label}>{c.status}</Text>
+      <View style={[planningStyles.row, { gap: space.sm }]}>
         {(Object.keys(c.statuses) as ExpiryBatch['status'][]).map((status) => (
           <Choice
             key={status}
@@ -116,7 +117,8 @@ export function ExpiryEditor({
       ))}
       <Button
         label={value.length ? c.addBatch : c.addFirst}
-        variant="ghost"
+        variant="secondary"
+        icon="plus"
         wrap
         onPress={() => onChange([...value, { id: uid('lote'), date: '', qty: null, status: 'available' }])}
       />
@@ -127,14 +129,12 @@ export function ExpiryEditor({
 const s = StyleSheet.create({
   batch: {
     gap: space.md,
-    padding: space.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderLeftWidth: 4,
-    borderLeftColor: colors.expiryAccent,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    paddingTop: space.md,
+    paddingBottom: space.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
     minWidth: 0,
   },
-  hint: { ...planningStyles.muted, color: colors.secondary },
+  batchTitle: { ...typography.body, fontFamily: fonts.bold, color: colors.expiry },
+  hint: { ...typography.body, fontSize: 14, lineHeight: 20, color: colors.secondary },
 });

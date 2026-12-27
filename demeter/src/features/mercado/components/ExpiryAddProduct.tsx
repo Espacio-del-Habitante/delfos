@@ -18,6 +18,7 @@ import { ExpiryEditor } from '../../../shared/ExpiryEditor';
 import { Button } from '../../../shared/ui';
 import { Choice, FeaturePage, Field, Notice, planningStyles } from '../../../shared/planningUi';
 import { uid } from '../../../shared/format';
+import { colors, space, typography } from '../../../shared/theme';
 import { friendlyError } from '../../../shared/appError';
 import { showAlert } from '../../../shared/alerts';
 import { uiCopy } from '../../../shared/uiCopy';
@@ -128,7 +129,9 @@ export function ExpiryAddProduct({
   }
 
   return (
-    <View style={planningStyles.stack}>
+    <View style={{ gap: space.lg }}>
+      <View style={[planningStyles.card, { padding: space.lg, gap: space.md }]}>
+      <Text style={typography.section} accessibilityRole="header">{c.productDetails}</Text>
       <Field label={c.productName} value={name} onChangeText={setName} />
       {existing ? <Notice text={c.duplicate} /> : null}
       <Field label={c.productQty} value={qty} onChangeText={setQty} numeric />
@@ -138,6 +141,7 @@ export function ExpiryAddProduct({
           <Choice
             key={u.id}
             compact
+            tone="expiry"
             label={u.label}
             accessibilityLabel={`${c.productUnit}: ${u.label}`}
             selected={unit === u.id}
@@ -146,9 +150,12 @@ export function ExpiryAddProduct({
         ))}
       </View>
       <Field label={c.price} value={price} onChangeText={setPrice} numeric />
-      <Text style={planningStyles.heading}>{c.optional}</Text>
-      <ExpiryEditor value={batches} onChange={setBatches} />
-      <Text style={planningStyles.muted}>{c.safety}</Text>
+      </View>
+      <View style={[planningStyles.card, { padding: space.lg, gap: space.md }]}>
+        <Text style={typography.section} accessibilityRole="header">{c.optional}</Text>
+        <ExpiryEditor value={batches} onChange={setBatches} />
+        <Text style={planningStyles.muted}>{c.safety}</Text>
+      </View>
       {error ? <Notice text={error} tone="error" /> : null}
       <Button label={saving ? c.saving : c.addToCart} onPress={() => void save()} disabled={saving} wrap />
       <Button label={c.cancel} variant="ghost" onPress={onCancel} disabled={saving} />
@@ -158,8 +165,9 @@ export function ExpiryAddProduct({
 
 export function UnsavedExpiry({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
   return (
-    <View style={planningStyles.card} accessibilityLiveRegion="polite">
-      <Text style={planningStyles.heading}>{c.unsaved}</Text>
+    <View style={[planningStyles.card, { padding: space.lg, gap: space.md, borderColor: colors.expiryAccent }]} accessibilityLiveRegion="polite" accessibilityRole="alert">
+      <Text style={typography.section} accessibilityRole="header">{c.unsaved}</Text>
+      <Text style={planningStyles.body}>{c.discardChanges}</Text>
       <Button label={c.stay} onPress={onStay} />
       <Button label={c.leave} variant="danger" onPress={onLeave} />
     </View>
