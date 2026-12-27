@@ -163,10 +163,12 @@ export function ExpiryPanel({ onExploreRecipes }: { onExploreRecipes?: (food: st
           <Text style={s.name}>
             {item.name} {relative}
           </Text>
-          <Text style={s.meta}>
-            {formatExpiryDate(batch.date)}
-            {batch.qty != null ? ` · ${formatQty(batch.qty, item.unit)}` : ''}
-          </Text>
+          {!openDirect ? (
+            <Text style={s.meta}>
+              {formatExpiryDate(batch.date)}
+              {batch.qty != null ? ` · ${formatQty(batch.qty, item.unit)}` : ''}
+            </Text>
+          ) : null}
           {expired ? <Text style={[s.meta, { color: colors.errorText }]}>{c.expired}</Text> : null}
         </View>
       </Pressable>
@@ -410,26 +412,25 @@ export function ExpiryPanel({ onExploreRecipes }: { onExploreRecipes?: (food: st
 
   return (
     <SoftCard style={s.panel}>
-      <Text style={planningStyles.heading} accessibilityRole="header">
-        {due.length ? c.compactTitle(due.length) : c.title}
-      </Text>
-      {due.length ? <Notice text={c.inApp(due.length)} /> : null}
+      <View style={planningStyles.between}>
+        <Text style={planningStyles.heading} accessibilityRole="header">
+          {due.length ? c.compactTitle(due.length) : c.title}
+        </Text>
+        <Button
+          label={c.manage}
+          variant="ghost"
+          wrap
+          style={{ paddingHorizontal: space.sm }}
+          onPress={() => {
+            setError(null);
+            setDirty(false);
+            setStack([{ view: 'list' }]);
+          }}
+        />
+      </View>
       {due.slice(0, 3).map((e) => row(e, true))}
-      {!due.length ? (
-        <Text style={s.meta}>{available.length ? c.noneSoon : c.empty}</Text>
-      ) : null}
       {!due.length && available.length ? row(available[0], true) : null}
       {web && due.length ? <Text style={s.meta}>{webText}</Text> : null}
-      <Button
-        label={c.manage}
-        variant="ghost"
-        wrap
-        onPress={() => {
-          setError(null);
-          setDirty(false);
-          setStack([{ view: 'list' }]);
-        }}
-      />
       {error && !screen ? <Notice text={error} tone="error" /> : null}
 
       <FeaturePage
@@ -516,11 +517,10 @@ export function ExpiryPanel({ onExploreRecipes }: { onExploreRecipes?: (food: st
 
 const s = StyleSheet.create({
   panel: {
-    padding: space.md,
-    gap: space.sm,
+    padding: space.sm,
+    gap: space.xs,
     width: '100%',
-    maxWidth: 960,
-    alignSelf: 'center',
+    alignSelf: 'stretch',
   },
   row: {
     minHeight: 48,
