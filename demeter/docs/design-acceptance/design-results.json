@@ -1,0 +1,1983 @@
+{
+  "baseUrl": "http://127.0.0.1:8094/",
+  "timezone": "America/Bogota",
+  "initialRun": [
+    {
+      "id": "B01",
+      "status": "PASS"
+    },
+    {
+      "id": "B02",
+      "status": "PASS"
+    },
+    {
+      "id": "B03",
+      "status": "PASS"
+    },
+    {
+      "id": "B04",
+      "status": "PASS"
+    },
+    {
+      "id": "B05",
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: Precio total: abc"
+    },
+    {
+      "id": "B06",
+      "status": "PASS"
+    },
+    {
+      "id": "B07",
+      "status": "PASS"
+    },
+    {
+      "id": "B08",
+      "status": "PASS"
+    },
+    {
+      "id": "B09",
+      "status": "PASS"
+    },
+    {
+      "id": "B10",
+      "status": "PASS"
+    },
+    {
+      "id": "B11",
+      "status": "PASS"
+    },
+    {
+      "id": "B12",
+      "status": "PASS"
+    },
+    {
+      "id": "B13",
+      "status": "PASS"
+    },
+    {
+      "id": "B14",
+      "status": "PASS"
+    },
+    {
+      "id": "B15",
+      "status": "FAIL",
+      "error": "locator.click: Timeout 8000ms exceeded."
+    },
+    {
+      "id": "F01",
+      "status": "FAIL",
+      "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "F02",
+      "status": "FAIL",
+      "error": "locator.scrollIntoViewIfNeeded: Timeout 8000ms exceeded."
+    },
+    {
+      "id": "F03",
+      "status": "PASS"
+    },
+    {
+      "id": "F04",
+      "status": "PASS"
+    },
+    {
+      "id": "F05",
+      "status": "PASS"
+    },
+    {
+      "id": "F06",
+      "status": "FAIL",
+      "error": "Error: No se encontró /No pudimos leer la imagen/. Texto visible: Tu mercado Controla tu compra en curso Vas llevando $53.750 Presupuesto $100.000 Te quedan $46.250 53,75% utilizado Proponer mi mercado Comparar productos Por consumir pronto Agrega una fecha de vencimiento cuando quieras En tu carrito · 3 Añadir Quitar 🥛 yogur 1 unidad · Lácteos $12.000 Quitar 🥩 carne 1 unidad · Proteína $18.750 Quitar 🫘 arroz 1 unidad · Granos $23.000 Cómo va esta compra Ideas para tu mercado Estilo de sugerencias 💪 Fitness 🎉 Divertido 🧪 Excéntrico Según tu perfil Divertido Cerrar compra Añadir Comparar productos Agrega el primer producto Compara presentaciones por su precio total y por el precio de una misma unidad. No pudimos abrir la imagen. Prueba con otra foto o escribe los datos. Tomar otra foto Escribir producto 📷 Tomar foto Fotografía el producto y su precio. 🖼️ Elegir de galería Usa una imagen que ya tengas."
+    },
+    {
+      "id": "F07",
+      "status": "PASS"
+    },
+    {
+      "id": "F08",
+      "status": "FAIL",
+      "error": "Error: No se encontró arroz: 400 g (crudo). Texto visible: Recetas Ideas para cocinar con lo que tienes. ¿Qué cocinamos hoy? Aprovecha los ingredientes de tu mercado. Agrega productos en Mercado para recibir ideas con tu carrito. También puedes explorar las recetas por porciones. ¿Qué cocino? Planear mis comidas Recetas por porciones 2 personas · Vegetariana Estilo de compra: 🎉 Divertido Restricciones: Maní MercApp no puede garantizar la ausencia de trazas. Revisa siempre el empaque y sus etiquetas. La ayuda automática está lista para darte ideas. Recetas y comidas Volver 🍲 Arroz con lentejas de prueba 35 min · 4 porciones Plato de granos. Generada con IA Porciones Ingredientes Cantidades para 4 porciones arroz: 600 g (crudo) Te falta 600 g ≈ 2.190 kcal estimadas lentejas: 300 g (crudo) Te falta 300 g ≈ 1.056 kcal estimadas Preparación 1 Cocina las lentejas. 2 Cocina el arroz y mezcla. Nutrición estimada ≈ 812 kcal por porción ≈ 3.246 kcal estimadas para toda la receta Las calorías son una estimación de los alimentos planeados. No representan un objetivo ni el consumo real. Fuente: USDA FoodData Central, SR Legacy (2018). MercApp no puede garantizar la ausencia de trazas. Revisa siempre el empaque y sus etiquetas. Guardar receta Agregar al plan Agregar faltantes"
+    },
+    {
+      "id": "F09",
+      "status": "FAIL",
+      "error": "locator.click: Timeout 8000ms exceeded."
+    },
+    {
+      "id": "F10",
+      "status": "PASS"
+    }
+  ],
+  "results": [
+    {
+      "id": "B01",
+      "scenario": "Registrar tres productos, verificar presupuesto y persistencia",
+      "status": "PASS",
+      "durationMs": 6037,
+      "notes": [],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/B01-final.jpg"
+      ],
+      "audits": [],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "B02",
+      "scenario": "Registrar carne por kilos y dos cubetas de huevos",
+      "status": "PASS",
+      "durationMs": 5484,
+      "notes": [
+        "La presentación de 30 huevos se conserva en el nombre del producto. Producto: {\"id\":\"item_mxvz2yar_6t3b8\",\"name\":\"huevos x30\",\"qty\":2,\"unit\":\"cubeta\",\"amount\":21000,\"category\":\"proteina\",\"photoDataUrl\":null,\"createdAt\":\"2026-12-20T15:00:02.979Z\",\"unitPrice\":10500,\"packQty\":null,\"packUnit\":null,\"needsReview\":false}",
+        "La interfaz muestra explícitamente 60 huevos: no."
+      ],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/B02-final.jpg"
+      ],
+      "audits": [],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "B03",
+      "scenario": "Convertir 750 gramos desde el precio por kilo",
+      "status": "PASS",
+      "durationMs": 9800,
+      "notes": [],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/B03-final.jpg"
+      ],
+      "audits": [],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "B04",
+      "scenario": "Aclarar precio total o por kilo antes de guardar",
+      "status": "PASS",
+      "durationMs": 7511,
+      "notes": [],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/B04-confirmacion-30000.jpg",
+        "/tmp/qa-design/design-rerun/B04-confirmacion-300000.jpg",
+        "/tmp/qa-design/design-rerun/B04-final.jpg"
+      ],
+      "audits": [],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "B05",
+      "scenario": "Rechazar cantidades y precios inválidos sin cambiar el carrito",
+      "status": "FAIL",
+      "durationMs": 5815,
+      "error": "AssertionError [ERR_ASSERTION]: Precio total: abc\n+ actual - expected\n\n  [\n    {\n+     amount: null,\n-     amount: 23000,\n      category: 'granos',\n      name: 'arroz',\n      qty: 1,\n      unit: 'und'\n    },\n\n    at Object.fn (file:///tmp/mercapp-design-qa/demeter/scripts/e2e-design.mjs:543:12)\n    at async file:///tmp/mercapp-design-qa/demeter/scripts/e2e-design.mjs:1356:7",
+      "notes": [
+        "Cantidad (admite decimales) = -3: Excéntrico Según tu perfil Divertido Cerrar compra Añadir ! Atención Ese precio no cuadra",
+        "Cantidad (admite decimales) = abc: iento (opcional) Foto y buscar precios Comparar precios en tiendas Esa cantidad no cuadra",
+        "Precio total = 0: ilitro litro unidad paquete lata bolsa cubeta botella Precio Por unidad Total $ Escribe el total pagado"
+      ],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/B05-fallo.jpg"
+      ],
+      "audits": [],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "B06",
+      "scenario": "Consultar tres meses cerrados y el acumulado",
+      "status": "FAIL",
+      "durationMs": 3785,
+      "error": "AssertionError [ERR_ASSERTION]: Los porcentajes deben mostrarse con dos decimales\n+ actual - expected\n\n+ [\n+   'diciembre de 2026: se esperaba 71,78 %; se mostró 71,784%',\n+   'enero de 2027: se esperaba 88,73 %; se mostró 88,733%',\n+   'febrero de 2027: se esperaba 70,67 %; se mostró 70,667%'\n+ ]\n- []\n\n    at Object.fn (file:///tmp/mercapp-design-qa/demeter/scripts/e2e-design.mjs:569:10)\n    at async file:///tmp/mercapp-design-qa/demeter/scripts/e2e-design.mjs:1358:7",
+      "notes": [
+        "diciembre de 2026: Estadísticas Personalizar Diciembre de 2026 Todo Gastaste Mes completo $107.676 Presupuesto $150.000 71,784% del presupuesto Disponible $42.324 Compras 1 compra Comparación de gasto No hay compras suficientes en ambos periodos para comparar. Diciembre de 2026 $107.676 Noviembre de 2026 Sin compras Cómo se comparan los periodos ¿En qué gastaste? 1 categoría 🫘 Granos $107.676 100,00 % Cómo se calculan los porcentajes Gasto mensual dic 2026 ene 2027 feb 2027 Diciembre de 2026 1 compra $107.676 Cambios de precio ✓ Todos (4) Subieron (0) Bajaron (0) Sin cambios (0) Ordenar por Mayor subida Mayor baja Nombre 🫘 Diciembre $107.676 por unidad Falta otra compra 🥛 Enero dos $40.400 por unidad Falta otra compra 🥩 Enero uno $92.700 por unidad Falta otra compra 🍎 Febrero $106.000 por unidad Falta otra compra Cómo se comparan los precios ¿Cuánto se ha encarecido tu mercado? 1 mes 3 meses 6 meses ✓ Todo Para comprar lo mismo · diciembre de 2026 → febrero de 2027 Todavía falta historial para comparar Estos meses no tienen productos con precios y unidades comparables. Elige otro mes o espera a registrar nuevas compras. Se compararon 0 de 2 productos entre ambos meses. Cobertura: 0,00 %. Productos excluidos (2) ¿Cómo se calcula? Tu mercado habitual Hacen falta compras de 3 meses completos. Ahora hay 3. ¿Cómo se calcula? Todo el historial $346.776",
+        "enero de 2027: Estadísticas Personalizar Enero de 2027 Todo Gastaste Mes completo $133.100 Presupuesto $150.000 88,733% del presupuesto Disponible $16.900 Compras 2 compras Comparación de gasto ↑ Gastaste $25.424 más +23,61 % Enero de 2027 $133.100 Diciembre de 2026 $107.676 Cómo se comparan los periodos ¿En qué gastaste? 2 categorías 🥩 Proteína $92.700 69,65 % 🥛 Lácteos $40.400 30,35 % Cómo se calculan los porcentajes Gasto mensual dic 2026 ene 2027 feb 2027 Enero de 2027 2 compras $133.100 Cambios de precio ✓ Todos (4) Subieron (0) Bajaron (0) Sin cambios (0) Ordenar por Mayor subida Mayor baja Nombre 🫘 Diciembre $107.676 por unidad Falta otra compra 🥛 Enero dos $40.400 por unidad Falta otra compra 🥩 Enero uno $92.700 por unidad Falta otra compra 🍎 Febrero $106.000 por unidad Falta otra compra Cómo se comparan los precios ¿Cuánto se ha encarecido tu mercado? 1 mes 3 meses 6 meses ✓ Todo Para comprar lo mismo · diciembre de 2026 → febrero de 2027 Todavía falta historial para comparar Estos meses no tienen productos con precios y unidades comparables. Elige otro mes o espera a registrar nuevas compras. Se compararon 0 de 2 productos entre ambos meses. Cobertura: 0,00 %. Productos excluidos (2) ¿Cómo se calcula? Tu mercado habitual Hacen falta compras de 3 meses completos. Ahora hay 3. ¿Cómo se calcula? Todo el historial $346.776",
+        "febrero de 2027: Estadísticas Personalizar Febrero de 2027 Todo Gastaste Mes completo $106.000 Presupuesto $150.000 70,667% del presupuesto Disponible $44.000 Compras 1 compra Comparación de gasto ↓ Gastaste $27.100 menos −20,36 % Febrero de 2027 $106.000 Enero de 2027 $133.100 Cómo se comparan los periodos ¿En qué gastaste? 1 categoría 🍎 Frutas $106.000 100,00 % Cómo se calculan los porcentajes Gasto mensual dic 2026 ene 2027 feb 2027 Febrero de 2027 1 compra $106.000 Cambios de precio ✓ Todos (4) Subieron (0) Bajaron (0) Sin cambios (0) Ordenar por Mayor subida Mayor baja Nombre 🫘 Diciembre $107.676 por unidad Falta otra compra 🥛 Enero dos $40.400 por unidad Falta otra compra 🥩 Enero uno $92.700 por unidad Falta otra compra 🍎 Febrero $106.000 por unidad Falta otra compra Cómo se comparan los precios ¿Cuánto se ha encarecido tu mercado? 1 mes 3 meses 6 meses ✓ Todo Para comprar lo mismo · diciembre de 2026 → febrero de 2027 Todavía falta historial para comparar Estos meses no tienen productos con precios y unidades comparables. Elige otro mes o espera a registrar nuevas compras. Se compararon 0 de 2 productos entre ambos meses. Cobertura: 0,00 %. Productos excluidos (2) ¿Cómo se calcula? Tu mercado habitual Hacen falta compras de 3 meses completos. Ahora hay 3. ¿Cómo se calcula? Todo el historial $346.776"
+      ],
+      "screenshots": [
+        "/tmp/qa-design/design-final-partial/B06-fallo.jpg"
+      ],
+      "audits": [],
+      "pageErrors": [],
+      "run": "design-final-partial"
+    },
+    {
+      "id": "B07",
+      "scenario": "Anular una compra y excluir compras abiertas, de prueba y anuladas",
+      "status": "PASS",
+      "durationMs": 6198,
+      "notes": [
+        "enero de 2027: Estadísticas Personalizar Enero de 2027 Todo Gastaste Mes completo $92.700 Presupuesto $150.000 61,8% del presupuesto Disponible $57.300 Compras 1 compra Comparación de gasto ↓ Gastaste $14.976 menos −13,91 % Enero de 2027 $92.700 Diciembre de 2026 $107.676 Cómo se comparan los periodos ¿En qué gastaste? 1 categoría 🥩 Proteína $92.700 100,00 % Cómo se calculan los porcentajes Gasto mensual dic 2026 ene 2027 feb 2027 Enero de 2027 1 compra $92.700 Cambios de precio ✓ Todos (3) Subieron (0) Bajaron (0) Sin cambios (0) Ordenar por Mayor subida Mayor baja Nombre 🫘 Diciembre $107.676 por unidad Falta otra compra 🥩 Enero uno $92.700 por unidad Falta otra compra 🍎 Febrero $106.000 por unidad Falta otra compra Cómo se comparan los precios ¿Cuánto se ha encarecido tu mercado? 1 mes 3 meses 6 meses ✓ Todo Para comprar lo mismo · diciembre de 2026 → febrero de 2027 Todavía falta historial para comparar Estos meses no tienen productos con precios y unidades comparables. Elige otro mes o espera a registrar nuevas compras. Se compararon 0 de 2 productos entre ambos meses. Cobertura: 0,00 %. Productos excluidos (2) ¿Cómo se calcula? Tu mercado habitual Hacen falta compras de 3 meses completos. Ahora hay 3. ¿Cómo se calcula? Todo el historial $306.376"
+      ],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/B07-final.jpg"
+      ],
+      "audits": [],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "B08",
+      "scenario": "Interactuar con el gráfico mensual y distinguir el mes en curso",
+      "status": "PASS",
+      "durationMs": 4706,
+      "notes": [
+        "diciembre de 2026: Estadísticas Personalizar Diciembre de 2026 Todo Gastaste En curso $136.750 Presupuesto $450.000 30,389% del presupuesto Disponible $313.250 Compras 2 compras Comparación de gasto ↓ Gastaste $68.050 menos −33,23 % 1 al 20 de diciembre de 2026 $136.750 1 al 20 de noviembre de 2026 $204.800 Cómo se comparan los periodos ¿En qué gastaste? 7 categorías 🥩 Proteína $62.250 45,52 % 🫘 Granos $23.000 16,82 % 🥛 Lácteos $21.800 15,94 % 🥬 Verduras $12.300 8,99 % 🍞 Harinas $6.900 5,05 % 🧼 ",
+        "sep: Gasto mensual sept oct nov dic En curso Septiembre de 2026 1 compra $184.600 No hay compras suficientes en ambos periodos para comparar. Ver este mes",
+        "oct: Gasto mensual sept oct nov dic En curso Octubre de 2026 1 compra $215.700 ↑ Gastaste $31.100 más +16,85 % Octubre de 2026 · septiembre de 2026: $184.600 Ver este mes",
+        "nov: Gasto mensual sept oct nov dic En curso Noviembre de 2026 1 compra $204.800 ↓ Gastaste $10.900 menos −5,05 % Noviembre de 2026 · octubre de 2026: $215.700 Ver este mes",
+        "dic: Gasto mensual sept oct nov dic En curso Diciembre de 2026 2 compras · En curso $136.750",
+        "octubre de 2026: Estadísticas Personalizar Octubre de 2026 Todo Gastaste Mes completo $215.700 Presupuesto $450.000 47,933% del presupuesto Disponible $234.300 Compras 1 compra Comparación de gasto ↑ Gastaste $31.100 más +16,85 % Octubre de 2026 $215.700 Septiembre de 2026 $184.600 Cómo se comparan los periodos ¿En qué gastaste? 1 categoría 🥩 Proteína $215.700 100,00 % Cómo se calculan los porcentajes Gasto mensual sept oct nov dic En curso Octubre de 2026 1 compra $215.700 Cambios de precio ✓ T",
+        "noviembre de 2026: Estadísticas Personalizar Noviembre de 2026 Todo Gastaste Mes completo $204.800 Presupuesto $450.000 45,511% del presupuesto Disponible $245.200 Compras 1 compra Comparación de gasto ↓ Gastaste $10.900 menos −5,05 % Noviembre de 2026 $204.800 Octubre de 2026 $215.700 Cómo se comparan los periodos ¿En qué gastaste? 1 categoría 🥩 Proteína $204.800 100,00 % Cómo se calculan los porcentajes Gasto mensual sept oct nov dic En curso Noviembre de 2026 1 compra $204.800 Cambios de prec",
+        "Comparación de diciembre: Comparación de gasto ↓ Gastaste $68.050 menos −33,23 % 1 al 20 de diciembre de 2026 $136.750 1 al 20 de noviembre de 2026 $204.800 Cómo se comparan los periodos"
+      ],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/B08-final.jpg"
+      ],
+      "audits": [],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "B09",
+      "scenario": "Abrir el detalle de proteína del mismo mes",
+      "status": "PASS",
+      "durationMs": 3227,
+      "notes": [],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/B09-final.jpg"
+      ],
+      "audits": [],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "B10",
+      "scenario": "Consultar la serie de precios de huevos y sus fechas",
+      "status": "PASS",
+      "durationMs": 2543,
+      "notes": [
+        "Volver 🥩 Huevos x30 Historial de precio Último precio por cubeta $19.500 ↑ Subió $500 · +2,63% frente a la compra anterior Evolución Precio por cubeta 1 nov 2 nov 3 nov 4 nov Mínimo $18.000 · máximo $19.500 4 de nov de 2026 $19.500 por cubeta Compraste 1 cubeta · total $19.500 · Tienda ficticia D 1 de nov de 2026 Compraste 1 cubeta · total $18.000 · Tienda ficticia A $18.000 Primer registro 2 de nov de 2026 Compraste 1 cubeta · total $19.000 · Tienda ficticia B $19.000 +5,56% 3 de nov de 2026 Co"
+      ],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/B10-final.jpg"
+      ],
+      "audits": [],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "B11",
+      "scenario": "Comparar café de 500 gramos y de un kilo",
+      "status": "PASS",
+      "durationMs": 2494,
+      "notes": [
+        "Volver 🧃 Cafe Historial de precio Último precio por kilo $38.000 ↓ Bajó $2.000 · −5,00% frente a la compra anterior Evolución Precio por kilo 1 nov 4 nov Mínimo $38.000 · máximo $40.000 4 de nov de 2026 $38.000 por kilo Compraste 1 unidad · total $38.000 · Tienda ficticia D 1 de nov de 2026 Compraste 1 unidad · total $20.000 · Tienda ficticia A $40.000 Primer registro 4 de nov de 2026 Compraste 1 unidad · total $38.000 · Tienda ficticia D $38.000 −5,00% Desde el primer registro −5,00% Cómo se co"
+      ],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/B11-final.jpg"
+      ],
+      "audits": [],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "B12",
+      "scenario": "Conciliar el detalle de la compra con una factura mayor",
+      "status": "PASS",
+      "durationMs": 5354,
+      "notes": [],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/B12-final.jpg"
+      ],
+      "audits": [],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "B13",
+      "scenario": "Separar compras a ambos lados de la medianoche de Bogotá",
+      "status": "PASS",
+      "durationMs": 13450,
+      "notes": [
+        "diciembre de 2026: Estadísticas Personalizar Diciembre de 2026 Todo Gastaste Mes completo $1.000 Presupuesto $450.000 0,222% del presupuesto Disponible $449.000 Compras 1 compra Comparación de gasto No hay compras suficientes en ambos periodos para comparar. Diciembre de 2026 $1.000 Noviembre de 2026 Sin compras Cómo se comparan los periodos ¿En qué gastaste? 1 categoría 🧺 Otros $1.000 100,00 % Cómo se calculan los porcentajes Gasto mensual dic 2026 ene 2027 En curso Diciembre de 2026 1 compra $1.000 Cambios de precio ✓ Todos (2) Subieron (0) Bajaron (0) Sin cambios (0) Ordenar por Mayor subida Mayor baja Nombre 🧺 Leche $2.000 por unidad Falta otra compra 🧺 Pan $1.000 por unidad Falta otra compra Cómo se comparan los precios ¿Cuánto se ha encarecido tu mercado? 1 mes 3 meses 6 meses ✓ Todo Para comprar lo mismo · diciembre de 2026 → enero de 2027 (en curso) Todavía falta historial para comparar Estos meses no tienen productos con precios y unidades comparables. Elige otro mes o espera a registrar nuevas compras. Resultado provisional: uno de los meses sigue en curso y puede cambiar con nuevas compras. Se compararon 0 de 2 productos entre ambos meses. Cobertura: 0,00 %. Productos excluidos (2) ¿Cómo se calcula? Tu mercado habitual La muestra todavía es limitada: hay compras en 1 de 3 meses. ¿Cómo se calcula? Todo el historial $3.000",
+        "enero de 2027: Estadísticas Personalizar Enero de 2027 Todo Gastaste En curso $2.000 Presupuesto $450.000 0,444% del presupuesto Disponible $448.000 Compras 1 compra Comparación de gasto No hay compras suficientes en ambos periodos para comparar. 1 al 10 de enero de 2027 $2.000 1 al 10 de diciembre de 2026 Sin compras Cómo se comparan los periodos ¿En qué gastaste? 1 categoría 🧺 Otros $2.000 100,00 % Cómo se calculan los porcentajes Gasto mensual dic 2026 ene 2027 En curso Enero de 2027 1 compra · En curso $2.000 Cambios de precio ✓ Todos (2) Subieron (0) Bajaron (0) Sin cambios (0) Ordenar por Mayor subida Mayor baja Nombre 🧺 Leche $2.000 por unidad Falta otra compra 🧺 Pan $1.000 por unidad Falta otra compra Cómo se comparan los precios ¿Cuánto se ha encarecido tu mercado? 1 mes 3 meses 6 meses ✓ Todo Para comprar lo mismo · diciembre de 2026 → enero de 2027 (en curso) Todavía falta historial para comparar Estos meses no tienen productos con precios y unidades comparables. Elige otro mes o espera a registrar nuevas compras. Resultado provisional: uno de los meses sigue en curso y puede cambiar con nuevas compras. Se compararon 0 de 2 productos entre ambos meses. Cobertura: 0,00 %. Productos excluidos (2) ¿Cómo se calcula? Tu mercado habitual La muestra todavía es limitada: hay compras en 1 de 3 meses. ¿Cómo se calcula? Todo el historial $3.000",
+        "diciembre de 2026: Estadísticas Personalizar Diciembre de 2026 Todo Gastaste En curso $5.000 Presupuesto $450.000 1,111% del presupuesto Disponible $445.000 Compras 1 compra Comparación de gasto No hay compras suficientes en ambos periodos para comparar. 1 al 31 de diciembre de 2026 $5.000 1 al 30 de noviembre de 2026 Sin compras Cómo se comparan los periodos ¿En qué gastaste? 1 categoría 🍞 Harinas $5.000 100,00 % Cómo se calculan los porcentajes Gasto mensual dic En curso Diciembre de 2026 1 compra · En curso $5.000 Cambios de precio ✓ Todos (1) Subieron (0) Bajaron (0) Sin cambios (0) Ordenar por Mayor subida Mayor baja Nombre 🍞 Pan $5.000 por unidad Falta otra compra Cómo se comparan los precios ¿Cuánto se ha encarecido tu mercado? Todavía falta historial para comparar Finaliza compras de los mismos productos en al menos dos meses distintos, con precios reales y unidades comparables. Resultado provisional: uno de los meses sigue en curso y puede cambiar con nuevas compras. ¿Cómo se calcula? Tu mercado habitual Hacen falta compras de 3 meses completos. Ahora hay 0. ¿Cómo se calcula? Todo el historial $5.000",
+        "enero de 2027: Estadísticas Personalizar Enero de 2027 Todo Gastaste En curso $5.000 Presupuesto $450.000 1,111% del presupuesto Disponible $445.000 Compras 1 compra Comparación de gasto No hay compras suficientes en ambos periodos para comparar. 1 de enero de 2027 $5.000 1 de diciembre de 2026 Sin compras Cómo se comparan los periodos ¿En qué gastaste? 1 categoría 🍞 Harinas $5.000 100,00 % Cómo se calculan los porcentajes Gasto mensual ene En curso Enero de 2027 1 compra · En curso $5.000 Cambios de precio ✓ Todos (1) Subieron (0) Bajaron (0) Sin cambios (0) Ordenar por Mayor subida Mayor baja Nombre 🍞 Pan $5.000 por unidad Falta otra compra Cómo se comparan los precios ¿Cuánto se ha encarecido tu mercado? Todavía falta historial para comparar Finaliza compras de los mismos productos en al menos dos meses distintos, con precios reales y unidades comparables. Resultado provisional: uno de los meses sigue en curso y puede cambiar con nuevas compras. ¿Cómo se calcula? Tu mercado habitual Hacen falta compras de 3 meses completos. Ahora hay 0. ¿Cómo se calcula? Todo el historial $5.000"
+      ],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/B13-final.jpg"
+      ],
+      "audits": [],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "B14",
+      "scenario": "Mostrar la canasta habitual solo con tres meses completos",
+      "status": "PASS",
+      "durationMs": 5249,
+      "notes": [
+        "Tu mercado habitual $43.400 Estimación mensual 🥩 Pechuga 1 unidad · en 2 de 3 meses $20.100 🥩 Huevos 1 unidad · en 3 de 3 meses $18.200 🫘 Arroz 1 unidad · en 2 de 3 meses $5.100 ¿Cómo se calcula? Compartir"
+      ],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/B14-final.jpg"
+      ],
+      "audits": [],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "B15",
+      "scenario": "Editar sin conexión, cerrar dos veces y restaurar un respaldo",
+      "status": "PASS",
+      "durationMs": 13999,
+      "notes": [
+        "Alta y edición sin conexión, doble pulsación al cerrar, dos respaldos inválidos y restauración de un respaldo ficticio válido."
+      ],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/B15-respaldo-invalido.jpg",
+        "/tmp/qa-design/design-rerun/B15-final.jpg"
+      ],
+      "audits": [],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "F01",
+      "scenario": "Resumen del presupuesto en cuatro anchos",
+      "status": "PASS",
+      "durationMs": 9382,
+      "notes": [
+        "320px: {\"money\":{\"x\":33,\"y\":185.40625,\"width\":174,\"height\":34,\"bottom\":219.40625,\"right\":207},\"color\":\"rgb(255, 255, 255)\",\"available\":{\"x\":33,\"y\":267.40625,\"width\":174,\"height\":18,\"bottom\":285.40625,\"right\":207},\"progress\":{\"x\":33,\"y\":297.40625,\"width\":254,\"height\":8,\"bottom\":305.40625,\"right\":287}}",
+        "375px: {\"money\":{\"x\":37,\"y\":196.53125,\"width\":189,\"height\":42,\"bottom\":238.53125,\"right\":226},\"color\":\"rgb(255, 255, 255)\",\"available\":{\"x\":37,\"y\":286.53125,\"width\":189,\"height\":18,\"bottom\":304.53125,\"right\":226},\"progress\":{\"x\":37,\"y\":316.53125,\"width\":301,\"height\":8,\"bottom\":324.53125,\"right\":338}}",
+        "390px: {\"money\":{\"x\":37,\"y\":196.53125,\"width\":204,\"height\":42,\"bottom\":238.53125,\"right\":241},\"color\":\"rgb(255, 255, 255)\",\"available\":{\"x\":37,\"y\":286.53125,\"width\":204,\"height\":18,\"bottom\":304.53125,\"right\":241},\"progress\":{\"x\":37,\"y\":316.53125,\"width\":316,\"height\":8,\"bottom\":324.53125,\"right\":353}}",
+        "430px: {\"money\":{\"x\":37,\"y\":196.53125,\"width\":244,\"height\":42,\"bottom\":238.53125,\"right\":281},\"color\":\"rgb(255, 255, 255)\",\"available\":{\"x\":37,\"y\":286.53125,\"width\":244,\"height\":18,\"bottom\":304.53125,\"right\":281},\"progress\":{\"x\":37,\"y\":316.53125,\"width\":356,\"height\":8,\"bottom\":324.53125,\"right\":393}}"
+      ],
+      "screenshots": [
+        "/tmp/qa-design/design-images/F01-320-resumen.jpg",
+        "/tmp/qa-design/design-images/F01-375-resumen.jpg",
+        "/tmp/qa-design/design-images/F01-390-resumen.jpg",
+        "/tmp/qa-design/design-images/F01-430-resumen.jpg"
+      ],
+      "audits": [
+        {
+          "width": 320,
+          "screen": "resumen",
+          "file": "/tmp/qa-design/design-images/F01-320-resumen.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": [
+            {
+              "src": "/assets/?unstable_path=.%2Fassets%2Fbrand/mercapp-logo.webp",
+              "alt": "MercApp",
+              "hidden": false,
+              "loaded": true,
+              "fit": "fill",
+              "width": 136,
+              "height": 48,
+              "naturalWidth": 700,
+              "naturalHeight": 249
+            },
+            {
+              "src": "/assets/?unstable_path=.%2Fassets%2F3d%2Ffeatures/proponer-mercado-256.webp",
+              "alt": "",
+              "hidden": true,
+              "loaded": true,
+              "fit": "fill",
+              "width": 72,
+              "height": 72,
+              "naturalWidth": 256,
+              "naturalHeight": 256
+            },
+            {
+              "src": "/assets/?unstable_path=.%2Fassets%2F3d%2Fonboarding/propuesta-lista-256.webp",
+              "alt": "",
+              "hidden": true,
+              "loaded": true,
+              "fit": "fill",
+              "width": 68,
+              "height": 68,
+              "naturalWidth": 256,
+              "naturalHeight": 256
+            },
+            {
+              "src": "/assets/?unstable_path=.%2Fassets%2F3d%2Ffeatures/comparar-productos-256.webp",
+              "alt": "",
+              "hidden": true,
+              "loaded": true,
+              "fit": "fill",
+              "width": 68,
+              "height": 68,
+              "naturalWidth": 256,
+              "naturalHeight": 256
+            },
+            {
+              "src": "/assets/?unstable_path=.%2Fassets%2F3d%2Ffeatures/vencimientos-256.webp",
+              "alt": "",
+              "hidden": true,
+              "loaded": true,
+              "fit": "fill",
+              "width": 48,
+              "height": 48,
+              "naturalWidth": 256,
+              "naturalHeight": 256
+            }
+          ]
+        },
+        {
+          "width": 375,
+          "screen": "resumen",
+          "file": "/tmp/qa-design/design-images/F01-375-resumen.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": [
+            {
+              "src": "/assets/?unstable_path=.%2Fassets%2Fbrand/mercapp-logo.webp",
+              "alt": "MercApp",
+              "hidden": false,
+              "loaded": true,
+              "fit": "fill",
+              "width": 156,
+              "height": 56,
+              "naturalWidth": 700,
+              "naturalHeight": 249
+            },
+            {
+              "src": "/assets/?unstable_path=.%2Fassets%2F3d%2Ffeatures/proponer-mercado-256.webp",
+              "alt": "",
+              "hidden": true,
+              "loaded": true,
+              "fit": "fill",
+              "width": 104,
+              "height": 104,
+              "naturalWidth": 256,
+              "naturalHeight": 256
+            },
+            {
+              "src": "/assets/?unstable_path=.%2Fassets%2F3d%2Fonboarding/propuesta-lista-256.webp",
+              "alt": "",
+              "hidden": true,
+              "loaded": true,
+              "fit": "fill",
+              "width": 84,
+              "height": 84,
+              "naturalWidth": 256,
+              "naturalHeight": 256
+            },
+            {
+              "src": "/assets/?unstable_path=.%2Fassets%2F3d%2Ffeatures/comparar-productos-256.webp",
+              "alt": "",
+              "hidden": true,
+              "loaded": true,
+              "fit": "fill",
+              "width": 84,
+              "height": 84,
+              "naturalWidth": 256,
+              "naturalHeight": 256
+            },
+            {
+              "src": "/assets/?unstable_path=.%2Fassets%2F3d%2Ffeatures/vencimientos-256.webp",
+              "alt": "",
+              "hidden": true,
+              "loaded": true,
+              "fit": "fill",
+              "width": 48,
+              "height": 48,
+              "naturalWidth": 256,
+              "naturalHeight": 256
+            }
+          ]
+        },
+        {
+          "width": 390,
+          "screen": "resumen",
+          "file": "/tmp/qa-design/design-images/F01-390-resumen.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": [
+            {
+              "src": "/assets/?unstable_path=.%2Fassets%2Fbrand/mercapp-logo.webp",
+              "alt": "MercApp",
+              "hidden": false,
+              "loaded": true,
+              "fit": "fill",
+              "width": 156,
+              "height": 56,
+              "naturalWidth": 700,
+              "naturalHeight": 249
+            },
+            {
+              "src": "/assets/?unstable_path=.%2Fassets%2F3d%2Ffeatures/proponer-mercado-256.webp",
+              "alt": "",
+              "hidden": true,
+              "loaded": true,
+              "fit": "fill",
+              "width": 104,
+              "height": 104,
+              "naturalWidth": 256,
+              "naturalHeight": 256
+            },
+            {
+              "src": "/assets/?unstable_path=.%2Fassets%2F3d%2Fonboarding/propuesta-lista-256.webp",
+              "alt": "",
+              "hidden": true,
+              "loaded": true,
+              "fit": "fill",
+              "width": 84,
+              "height": 84,
+              "naturalWidth": 256,
+              "naturalHeight": 256
+            },
+            {
+              "src": "/assets/?unstable_path=.%2Fassets%2F3d%2Ffeatures/comparar-productos-256.webp",
+              "alt": "",
+              "hidden": true,
+              "loaded": true,
+              "fit": "fill",
+              "width": 84,
+              "height": 84,
+              "naturalWidth": 256,
+              "naturalHeight": 256
+            },
+            {
+              "src": "/assets/?unstable_path=.%2Fassets%2F3d%2Ffeatures/vencimientos-256.webp",
+              "alt": "",
+              "hidden": true,
+              "loaded": true,
+              "fit": "fill",
+              "width": 48,
+              "height": 48,
+              "naturalWidth": 256,
+              "naturalHeight": 256
+            }
+          ]
+        },
+        {
+          "width": 430,
+          "screen": "resumen",
+          "file": "/tmp/qa-design/design-images/F01-430-resumen.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": [
+            {
+              "src": "/assets/?unstable_path=.%2Fassets%2Fbrand/mercapp-logo.webp",
+              "alt": "MercApp",
+              "hidden": false,
+              "loaded": true,
+              "fit": "fill",
+              "width": 156,
+              "height": 56,
+              "naturalWidth": 700,
+              "naturalHeight": 249
+            },
+            {
+              "src": "/assets/?unstable_path=.%2Fassets%2F3d%2Ffeatures/proponer-mercado-256.webp",
+              "alt": "",
+              "hidden": true,
+              "loaded": true,
+              "fit": "fill",
+              "width": 104,
+              "height": 104,
+              "naturalWidth": 256,
+              "naturalHeight": 256
+            },
+            {
+              "src": "/assets/?unstable_path=.%2Fassets%2F3d%2Fonboarding/propuesta-lista-256.webp",
+              "alt": "",
+              "hidden": true,
+              "loaded": true,
+              "fit": "fill",
+              "width": 84,
+              "height": 84,
+              "naturalWidth": 256,
+              "naturalHeight": 256
+            },
+            {
+              "src": "/assets/?unstable_path=.%2Fassets%2F3d%2Ffeatures/comparar-productos-256.webp",
+              "alt": "",
+              "hidden": true,
+              "loaded": true,
+              "fit": "fill",
+              "width": 84,
+              "height": 84,
+              "naturalWidth": 256,
+              "naturalHeight": 256
+            },
+            {
+              "src": "/assets/?unstable_path=.%2Fassets%2F3d%2Ffeatures/vencimientos-256.webp",
+              "alt": "",
+              "hidden": true,
+              "loaded": true,
+              "fit": "fill",
+              "width": 48,
+              "height": 48,
+              "naturalWidth": 256,
+              "naturalHeight": 256
+            }
+          ]
+        }
+      ],
+      "pageErrors": [],
+      "run": "design-images"
+    },
+    {
+      "id": "F02",
+      "scenario": "Navegación flotante, teclado y final de listas en cuatro anchos",
+      "status": "PASS",
+      "durationMs": 29765,
+      "notes": [
+        "320px navegación: {\"text\":\"\",\"left\":17,\"right\":303,\"bottomGap\":12,\"tabs\":[{\"name\":\"Mercado\",\"selected\":\"true\",\"width\":49,\"height\":49,\"background\":\"rgb(8, 118, 70)\"},{\"name\":\"Recetas\",\"selected\":\"false\",\"width\":49,\"height\":49,\"background\":\"rgba(0, 0, 0, 0)\"},{\"name\":\"Historial\",\"selected\":\"false\",\"width\":49,\"height\":49,\"background\":\"rgba(0, 0, 0, 0)\"},{\"name\":\"Estadísticas\",\"selected\":\"false\",\"width\":49,\"height\":49,\"background\":\"rgba(0, 0, 0, 0)\"},{\"name\":\"Ajustes\",\"selected\":\"false\",\"width\":49,\"height\":49,\"background\":\"rgba(0, 0, 0, 0)\"}]}",
+        "320px áreas seguras emuladas (superior 44, inferior 34): {\"bottomGap\":46,\"logoTop\":52}",
+        "375px navegación: {\"text\":\"\",\"left\":17,\"right\":358,\"bottomGap\":12,\"tabs\":[{\"name\":\"Mercado\",\"selected\":\"true\",\"width\":49,\"height\":49,\"background\":\"rgb(8, 118, 70)\"},{\"name\":\"Recetas\",\"selected\":\"false\",\"width\":49,\"height\":49,\"background\":\"rgba(0, 0, 0, 0)\"},{\"name\":\"Historial\",\"selected\":\"false\",\"width\":49,\"height\":49,\"background\":\"rgba(0, 0, 0, 0)\"},{\"name\":\"Estadísticas\",\"selected\":\"false\",\"width\":49,\"height\":49,\"background\":\"rgba(0, 0, 0, 0)\"},{\"name\":\"Ajustes\",\"selected\":\"false\",\"width\":49,\"height\":49,\"background\":\"rgba(0, 0, 0, 0)\"}]}",
+        "375px áreas seguras emuladas (superior 44, inferior 34): {\"bottomGap\":46,\"logoTop\":52}",
+        "390px navegación: {\"text\":\"\",\"left\":17,\"right\":373,\"bottomGap\":12,\"tabs\":[{\"name\":\"Mercado\",\"selected\":\"true\",\"width\":49,\"height\":49,\"background\":\"rgb(8, 118, 70)\"},{\"name\":\"Recetas\",\"selected\":\"false\",\"width\":49,\"height\":49,\"background\":\"rgba(0, 0, 0, 0)\"},{\"name\":\"Historial\",\"selected\":\"false\",\"width\":49,\"height\":49,\"background\":\"rgba(0, 0, 0, 0)\"},{\"name\":\"Estadísticas\",\"selected\":\"false\",\"width\":49,\"height\":49,\"background\":\"rgba(0, 0, 0, 0)\"},{\"name\":\"Ajustes\",\"selected\":\"false\",\"width\":49,\"height\":49,\"background\":\"rgba(0, 0, 0, 0)\"}]}",
+        "390px áreas seguras emuladas (superior 44, inferior 34): {\"bottomGap\":46,\"logoTop\":52}",
+        "430px navegación: {\"text\":\"\",\"left\":17,\"right\":413,\"bottomGap\":12,\"tabs\":[{\"name\":\"Mercado\",\"selected\":\"true\",\"width\":49,\"height\":49,\"background\":\"rgb(8, 118, 70)\"},{\"name\":\"Recetas\",\"selected\":\"false\",\"width\":49,\"height\":49,\"background\":\"rgba(0, 0, 0, 0)\"},{\"name\":\"Historial\",\"selected\":\"false\",\"width\":49,\"height\":49,\"background\":\"rgba(0, 0, 0, 0)\"},{\"name\":\"Estadísticas\",\"selected\":\"false\",\"width\":49,\"height\":49,\"background\":\"rgba(0, 0, 0, 0)\"},{\"name\":\"Ajustes\",\"selected\":\"false\",\"width\":49,\"height\":49,\"background\":\"rgba(0, 0, 0, 0)\"}]}",
+        "430px áreas seguras emuladas (superior 44, inferior 34): {\"bottomGap\":46,\"logoTop\":52}"
+      ],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/F02-320-final-carrito.jpg",
+        "/tmp/qa-design/design-rerun/F02-320-teclado.jpg",
+        "/tmp/qa-design/design-rerun/F02-320-area-segura.jpg",
+        "/tmp/qa-design/design-rerun/F02-375-final-carrito.jpg",
+        "/tmp/qa-design/design-rerun/F02-375-teclado.jpg",
+        "/tmp/qa-design/design-rerun/F02-375-area-segura.jpg",
+        "/tmp/qa-design/design-rerun/F02-390-final-carrito.jpg",
+        "/tmp/qa-design/design-rerun/F02-390-teclado.jpg",
+        "/tmp/qa-design/design-rerun/F02-390-area-segura.jpg",
+        "/tmp/qa-design/design-rerun/F02-430-final-carrito.jpg",
+        "/tmp/qa-design/design-rerun/F02-430-teclado.jpg",
+        "/tmp/qa-design/design-rerun/F02-430-area-segura.jpg"
+      ],
+      "audits": [],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "F03",
+      "scenario": "Volver y editar el cuestionario y agregar dos de tres sugerencias",
+      "status": "PASS",
+      "durationMs": 8674,
+      "notes": [],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/F03-320-restricciones.jpg",
+        "/tmp/qa-design/design-rerun/F03-320-propuesta.jpg",
+        "/tmp/qa-design/design-rerun/F03-final.jpg"
+      ],
+      "audits": [
+        {
+          "width": 320,
+          "screen": "restricciones",
+          "file": "/tmp/qa-design/design-rerun/F03-320-restricciones.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 320,
+          "screen": "propuesta",
+          "file": "/tmp/qa-design/design-rerun/F03-320-propuesta.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        }
+      ],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "F04",
+      "scenario": "Navegar de mes a categoría y producto y volver al mismo periodo",
+      "status": "PASS",
+      "durationMs": 22072,
+      "notes": [
+        "noviembre de 2026: Estadísticas Personalizar Noviembre de 2026 Todo Gastaste Mes completo $204.800 Presupuesto $450.000 45,511% del presupuesto Disponible $245.200 Compras 1 compra Comparación de gasto ↓ Gastaste $10.900 menos −5,05 % Noviembre de 2026 $204.800 Octubre de 2026 $215.700 Cómo se comparan los periodos ¿En qué gastaste? 1 categoría 🥩 Proteína $204.800 100,00 % Cómo se calculan los porcentajes Gasto mensual sept oct nov dic En curso Noviembre de 2026 1 compra $204.800 Cambios de precio ✓ Todos (12) Subieron (0) Bajaron (0) Sin cambios (0) Ordenar por Mayor subida Mayor baja Nombre 🫘 Arroz $23.000 por unidad Falta otra compra 🍎 Banano $4.500 por unidad Falta otra compra 🥩 Carne $18.750 por unidad Falta otra compra 🥩 Huevos $19.500 por unidad Falta otra compra 🧼 Jabon $6.000 por unidad Falta otra compra 🥛 Leche $21.800 por unidad Falta otra compra 🥩 Noviembre $204.800 por unidad Falta otra compra 🥩 Octubre $215.700 por unidad Falta otra compra 🍞 Pan $6.900 por unidad Falta otra compra 🥩 Pechuga $24.000 por unidad Falta otra compra 🥩 Septiembre $184.600 por unidad Falta otra compra 🥬 Tomate $12.300 por unidad Falta otra compra Cómo se comparan los precios ¿Cuánto se ha encarecido tu mercado? 1 mes 3 meses 6 meses ✓ Todo Para comprar lo mismo · septiembre de 2026 → diciembre de 2026 (en curso) Todavía falta historial para comparar Estos meses no tienen productos con precios y unidades comparables. Elige otro mes o espera a registrar nuevas compras. Resultado provisional: uno de los meses sigue en curso y puede cambiar con nuevas compras. Se compararon 0 de 10 productos entre ambos meses. Cobertura: 0,00 %. Productos excluidos (10) ¿Cómo se calcula? Tu mercado habitual Hacen falta compras de 3 meses completos. Ahora hay 3. ¿Cómo se calcula? Todo el historial $741.850",
+        "noviembre de 2026: Estadísticas Personalizar Noviembre de 2026 Todo Gastaste Mes completo $204.800 Presupuesto $450.000 45,511% del presupuesto Disponible $245.200 Compras 1 compra Comparación de gasto ↓ Gastaste $10.900 menos −5,05 % Noviembre de 2026 $204.800 Octubre de 2026 $215.700 Cómo se comparan los periodos ¿En qué gastaste? 1 categoría 🥩 Proteína $204.800 100,00 % Cómo se calculan los porcentajes Gasto mensual sept oct nov dic En curso Noviembre de 2026 1 compra $204.800 Cambios de precio ✓ Todos (12) Subieron (0) Bajaron (0) Sin cambios (0) Ordenar por Mayor subida Mayor baja Nombre 🫘 Arroz $23.000 por unidad Falta otra compra 🍎 Banano $4.500 por unidad Falta otra compra 🥩 Carne $18.750 por unidad Falta otra compra 🥩 Huevos $19.500 por unidad Falta otra compra 🧼 Jabon $6.000 por unidad Falta otra compra 🥛 Leche $21.800 por unidad Falta otra compra 🥩 Noviembre $204.800 por unidad Falta otra compra 🥩 Octubre $215.700 por unidad Falta otra compra 🍞 Pan $6.900 por unidad Falta otra compra 🥩 Pechuga $24.000 por unidad Falta otra compra 🥩 Septiembre $184.600 por unidad Falta otra compra 🥬 Tomate $12.300 por unidad Falta otra compra Cómo se comparan los precios ¿Cuánto se ha encarecido tu mercado? 1 mes 3 meses 6 meses ✓ Todo Para comprar lo mismo · septiembre de 2026 → diciembre de 2026 (en curso) Todavía falta historial para comparar Estos meses no tienen productos con precios y unidades comparables. Elige otro mes o espera a registrar nuevas compras. Resultado provisional: uno de los meses sigue en curso y puede cambiar con nuevas compras. Se compararon 0 de 10 productos entre ambos meses. Cobertura: 0,00 %. Productos excluidos (10) ¿Cómo se calcula? Tu mercado habitual Hacen falta compras de 3 meses completos. Ahora hay 3. ¿Cómo se calcula? Todo el historial $741.850",
+        "noviembre de 2026: Estadísticas Personalizar Noviembre de 2026 Todo Gastaste Mes completo $204.800 Presupuesto $450.000 45,511% del presupuesto Disponible $245.200 Compras 1 compra Comparación de gasto ↓ Gastaste $10.900 menos −5,05 % Noviembre de 2026 $204.800 Octubre de 2026 $215.700 Cómo se comparan los periodos ¿En qué gastaste? 1 categoría 🥩 Proteína $204.800 100,00 % Cómo se calculan los porcentajes Gasto mensual sept oct nov dic En curso Noviembre de 2026 1 compra $204.800 Cambios de precio ✓ Todos (12) Subieron (0) Bajaron (0) Sin cambios (0) Ordenar por Mayor subida Mayor baja Nombre 🫘 Arroz $23.000 por unidad Falta otra compra 🍎 Banano $4.500 por unidad Falta otra compra 🥩 Carne $18.750 por unidad Falta otra compra 🥩 Huevos $19.500 por unidad Falta otra compra 🧼 Jabon $6.000 por unidad Falta otra compra 🥛 Leche $21.800 por unidad Falta otra compra 🥩 Noviembre $204.800 por unidad Falta otra compra 🥩 Octubre $215.700 por unidad Falta otra compra 🍞 Pan $6.900 por unidad Falta otra compra 🥩 Pechuga $24.000 por unidad Falta otra compra 🥩 Septiembre $184.600 por unidad Falta otra compra 🥬 Tomate $12.300 por unidad Falta otra compra Cómo se comparan los precios ¿Cuánto se ha encarecido tu mercado? 1 mes 3 meses 6 meses ✓ Todo Para comprar lo mismo · septiembre de 2026 → diciembre de 2026 (en curso) Todavía falta historial para comparar Estos meses no tienen productos con precios y unidades comparables. Elige otro mes o espera a registrar nuevas compras. Resultado provisional: uno de los meses sigue en curso y puede cambiar con nuevas compras. Se compararon 0 de 10 productos entre ambos meses. Cobertura: 0,00 %. Productos excluidos (10) ¿Cómo se calcula? Tu mercado habitual Hacen falta compras de 3 meses completos. Ahora hay 3. ¿Cómo se calcula? Todo el historial $741.850",
+        "noviembre de 2026: Estadísticas Personalizar Noviembre de 2026 Todo Gastaste Mes completo $204.800 Presupuesto $450.000 45,511% del presupuesto Disponible $245.200 Compras 1 compra Comparación de gasto ↓ Gastaste $10.900 menos −5,05 % Noviembre de 2026 $204.800 Octubre de 2026 $215.700 Cómo se comparan los periodos ¿En qué gastaste? 1 categoría 🥩 Proteína $204.800 100,00 % Cómo se calculan los porcentajes Gasto mensual sept oct nov dic En curso Noviembre de 2026 1 compra $204.800 Cambios de precio ✓ Todos (12) Subieron (0) Bajaron (0) Sin cambios (0) Ordenar por Mayor subida Mayor baja Nombre 🫘 Arroz $23.000 por unidad Falta otra compra 🍎 Banano $4.500 por unidad Falta otra compra 🥩 Carne $18.750 por unidad Falta otra compra 🥩 Huevos $19.500 por unidad Falta otra compra 🧼 Jabon $6.000 por unidad Falta otra compra 🥛 Leche $21.800 por unidad Falta otra compra 🥩 Noviembre $204.800 por unidad Falta otra compra 🥩 Octubre $215.700 por unidad Falta otra compra 🍞 Pan $6.900 por unidad Falta otra compra 🥩 Pechuga $24.000 por unidad Falta otra compra 🥩 Septiembre $184.600 por unidad Falta otra compra 🥬 Tomate $12.300 por unidad Falta otra compra Cómo se comparan los precios ¿Cuánto se ha encarecido tu mercado? 1 mes 3 meses 6 meses ✓ Todo Para comprar lo mismo · septiembre de 2026 → diciembre de 2026 (en curso) Todavía falta historial para comparar Estos meses no tienen productos con precios y unidades comparables. Elige otro mes o espera a registrar nuevas compras. Resultado provisional: uno de los meses sigue en curso y puede cambiar con nuevas compras. Se compararon 0 de 10 productos entre ambos meses. Cobertura: 0,00 %. Productos excluidos (10) ¿Cómo se calcula? Tu mercado habitual Hacen falta compras de 3 meses completos. Ahora hay 3. ¿Cómo se calcula? Todo el historial $741.850"
+      ],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/F04-320-categoria.jpg",
+        "/tmp/qa-design/design-rerun/F04-320-grafico.jpg",
+        "/tmp/qa-design/design-rerun/F04-375-categoria.jpg",
+        "/tmp/qa-design/design-rerun/F04-375-grafico.jpg",
+        "/tmp/qa-design/design-rerun/F04-390-categoria.jpg",
+        "/tmp/qa-design/design-rerun/F04-390-grafico.jpg",
+        "/tmp/qa-design/design-rerun/F04-430-categoria.jpg",
+        "/tmp/qa-design/design-rerun/F04-430-grafico.jpg"
+      ],
+      "audits": [
+        {
+          "width": 320,
+          "screen": "categoria",
+          "file": "/tmp/qa-design/design-rerun/F04-320-categoria.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 320,
+          "screen": "grafico",
+          "file": "/tmp/qa-design/design-rerun/F04-320-grafico.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 375,
+          "screen": "categoria",
+          "file": "/tmp/qa-design/design-rerun/F04-375-categoria.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 375,
+          "screen": "grafico",
+          "file": "/tmp/qa-design/design-rerun/F04-375-grafico.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 390,
+          "screen": "categoria",
+          "file": "/tmp/qa-design/design-rerun/F04-390-categoria.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 390,
+          "screen": "grafico",
+          "file": "/tmp/qa-design/design-rerun/F04-390-grafico.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 430,
+          "screen": "categoria",
+          "file": "/tmp/qa-design/design-rerun/F04-430-categoria.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 430,
+          "screen": "grafico",
+          "file": "/tmp/qa-design/design-rerun/F04-430-grafico.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        }
+      ],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "F05",
+      "scenario": "Filtrar y ordenar cambios de precio",
+      "status": "PASS",
+      "durationMs": 4949,
+      "notes": [],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/F05-320-filtros.jpg",
+        "/tmp/qa-design/design-rerun/F05-final.jpg"
+      ],
+      "audits": [
+        {
+          "width": 320,
+          "screen": "filtros",
+          "file": "/tmp/qa-design/design-rerun/F05-320-filtros.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        }
+      ],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "F06",
+      "scenario": "Revisar fotografías simuladas y recuperarse de imágenes inválidas",
+      "status": "PASS",
+      "durationMs": 5826,
+      "notes": [
+        "En web la cámara usa un selector de archivos; se probó su cancelación. El permiso nativo de cámara requiere un dispositivo."
+      ],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/F06-imagen-invalida.jpg",
+        "/tmp/qa-design/design-rerun/F06-320-revision-foto.jpg",
+        "/tmp/qa-design/design-rerun/F06-320-ocr-invalido.jpg",
+        "/tmp/qa-design/design-rerun/F06-320-comparacion.jpg",
+        "/tmp/qa-design/design-rerun/F06-final.jpg"
+      ],
+      "audits": [
+        {
+          "width": 320,
+          "screen": "revision-foto",
+          "file": "/tmp/qa-design/design-rerun/F06-320-revision-foto.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 320,
+          "screen": "ocr-invalido",
+          "file": "/tmp/qa-design/design-rerun/F06-320-ocr-invalido.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 320,
+          "screen": "comparacion",
+          "file": "/tmp/qa-design/design-rerun/F06-320-comparacion.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        }
+      ],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "F07",
+      "scenario": "Registrar vencimientos pasados, de hoy y futuros sin avisos amarillos",
+      "status": "PASS",
+      "durationMs": 20957,
+      "notes": [],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/F07-320-vencimientos.jpg",
+        "/tmp/qa-design/design-rerun/F07-375-vencimientos.jpg",
+        "/tmp/qa-design/design-rerun/F07-390-vencimientos.jpg",
+        "/tmp/qa-design/design-rerun/F07-430-vencimientos.jpg"
+      ],
+      "audits": [
+        {
+          "width": 320,
+          "screen": "vencimientos",
+          "file": "/tmp/qa-design/design-rerun/F07-320-vencimientos.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 375,
+          "screen": "vencimientos",
+          "file": "/tmp/qa-design/design-rerun/F07-375-vencimientos.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 390,
+          "screen": "vencimientos",
+          "file": "/tmp/qa-design/design-rerun/F07-390-vencimientos.jpg",
+          "overflow": false,
+          "clipped": [
+            {
+              "text": "La fecha no garantiza la seguridad del alimento. Revisa el empaque y cómo lo conservaste. No consumas alimentos vencidos.",
+              "reason": "recorte horizontal"
+            }
+          ],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 430,
+          "screen": "vencimientos",
+          "file": "/tmp/qa-design/design-rerun/F07-430-vencimientos.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        }
+      ],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "F08",
+      "scenario": "Editar porciones y consultar preferencias desde recetas y ajustes",
+      "status": "PASS",
+      "durationMs": 9287,
+      "notes": [
+        "Porciones inválidas: Recetas y comidas Volver 🍲 Arroz con lentejas de prueba 35 min · 4 porciones Plato de granos. Generada con IA Porciones Escribe un número entero de porciones entre 1 y 100. Ingredientes Cantidades para 4 porciones arroz: 600 g (crudo) Te falta 600 g ≈ 2.190 kcal estimadas lentejas: 300 g (crudo) Te falta 300 g ≈ 1.056 kcal estimadas Preparación 1 Cocina las lentejas. 2 Cocina el arroz y mezcla. Nutrición estimada ≈ 812 kcal por porción ≈ 3.246 kcal estimadas para toda la receta Las calorías son una estimación de los alimentos planeados. No representan un objetivo ni el consumo real. Fuente: USDA FoodData Central, SR Legacy (2018). MercApp no puede garantizar la ausencia de trazas. Revisa si"
+      ],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/F08-320-receta.jpg",
+        "/tmp/qa-design/design-rerun/F08-320-perfil.jpg",
+        "/tmp/qa-design/design-rerun/F08-final.jpg"
+      ],
+      "audits": [
+        {
+          "width": 320,
+          "screen": "receta",
+          "file": "/tmp/qa-design/design-rerun/F08-320-receta.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 320,
+          "screen": "perfil",
+          "file": "/tmp/qa-design/design-rerun/F08-320-perfil.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        }
+      ],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "F09",
+      "scenario": "Revisar textos, imágenes y diseño de todas las secciones en cuatro anchos",
+      "status": "PASS",
+      "durationMs": 135092,
+      "notes": [],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/F09-320-mercado.jpg",
+        "/tmp/qa-design/design-rerun/F09-320-recetas.jpg",
+        "/tmp/qa-design/design-rerun/F09-320-historial.jpg",
+        "/tmp/qa-design/design-rerun/F09-320-estadisticas.jpg",
+        "/tmp/qa-design/design-rerun/F09-320-ajustes.jpg",
+        "/tmp/qa-design/design-rerun/F09-320-detalle-historial.jpg",
+        "/tmp/qa-design/design-rerun/F09-320-editar.jpg",
+        "/tmp/qa-design/design-rerun/F09-320-cierre.jpg",
+        "/tmp/qa-design/design-rerun/F09-320-cargando.jpg",
+        "/tmp/qa-design/design-rerun/F09-320-error-ia.jpg",
+        "/tmp/qa-design/design-rerun/F09-320-recorrido.jpg",
+        "/tmp/qa-design/design-rerun/F09-320-recorrido-navegacion.jpg",
+        "/tmp/qa-design/design-rerun/F09-320-usuario-nuevo.jpg",
+        "/tmp/qa-design/design-rerun/F09-375-mercado.jpg",
+        "/tmp/qa-design/design-rerun/F09-375-recetas.jpg",
+        "/tmp/qa-design/design-rerun/F09-375-historial.jpg",
+        "/tmp/qa-design/design-rerun/F09-375-estadisticas.jpg",
+        "/tmp/qa-design/design-rerun/F09-375-ajustes.jpg",
+        "/tmp/qa-design/design-rerun/F09-375-detalle-historial.jpg",
+        "/tmp/qa-design/design-rerun/F09-375-editar.jpg",
+        "/tmp/qa-design/design-rerun/F09-375-cierre.jpg",
+        "/tmp/qa-design/design-rerun/F09-375-cargando.jpg",
+        "/tmp/qa-design/design-rerun/F09-375-error-ia.jpg",
+        "/tmp/qa-design/design-rerun/F09-375-recorrido.jpg",
+        "/tmp/qa-design/design-rerun/F09-375-recorrido-navegacion.jpg",
+        "/tmp/qa-design/design-rerun/F09-375-usuario-nuevo.jpg",
+        "/tmp/qa-design/design-rerun/F09-390-mercado.jpg",
+        "/tmp/qa-design/design-rerun/F09-390-recetas.jpg",
+        "/tmp/qa-design/design-rerun/F09-390-historial.jpg",
+        "/tmp/qa-design/design-rerun/F09-390-estadisticas.jpg",
+        "/tmp/qa-design/design-rerun/F09-390-ajustes.jpg",
+        "/tmp/qa-design/design-rerun/F09-390-detalle-historial.jpg",
+        "/tmp/qa-design/design-rerun/F09-390-editar.jpg",
+        "/tmp/qa-design/design-rerun/F09-390-cierre.jpg",
+        "/tmp/qa-design/design-rerun/F09-390-cargando.jpg",
+        "/tmp/qa-design/design-rerun/F09-390-error-ia.jpg",
+        "/tmp/qa-design/design-rerun/F09-390-recorrido.jpg",
+        "/tmp/qa-design/design-rerun/F09-390-recorrido-navegacion.jpg",
+        "/tmp/qa-design/design-rerun/F09-390-usuario-nuevo.jpg",
+        "/tmp/qa-design/design-rerun/F09-430-mercado.jpg",
+        "/tmp/qa-design/design-rerun/F09-430-recetas.jpg",
+        "/tmp/qa-design/design-rerun/F09-430-historial.jpg",
+        "/tmp/qa-design/design-rerun/F09-430-estadisticas.jpg",
+        "/tmp/qa-design/design-rerun/F09-430-ajustes.jpg",
+        "/tmp/qa-design/design-rerun/F09-430-detalle-historial.jpg",
+        "/tmp/qa-design/design-rerun/F09-430-editar.jpg",
+        "/tmp/qa-design/design-rerun/F09-430-cierre.jpg",
+        "/tmp/qa-design/design-rerun/F09-430-cargando.jpg",
+        "/tmp/qa-design/design-rerun/F09-430-error-ia.jpg",
+        "/tmp/qa-design/design-rerun/F09-430-recorrido.jpg",
+        "/tmp/qa-design/design-rerun/F09-430-recorrido-navegacion.jpg",
+        "/tmp/qa-design/design-rerun/F09-430-usuario-nuevo.jpg"
+      ],
+      "audits": [
+        {
+          "width": 320,
+          "screen": "mercado",
+          "file": "/tmp/qa-design/design-rerun/F09-320-mercado.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 320,
+          "screen": "recetas",
+          "file": "/tmp/qa-design/design-rerun/F09-320-recetas.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 320,
+          "screen": "historial",
+          "file": "/tmp/qa-design/design-rerun/F09-320-historial.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 320,
+          "screen": "estadisticas",
+          "file": "/tmp/qa-design/design-rerun/F09-320-estadisticas.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 320,
+          "screen": "ajustes",
+          "file": "/tmp/qa-design/design-rerun/F09-320-ajustes.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 320,
+          "screen": "detalle-historial",
+          "file": "/tmp/qa-design/design-rerun/F09-320-detalle-historial.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 320,
+          "screen": "editar",
+          "file": "/tmp/qa-design/design-rerun/F09-320-editar.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 320,
+          "screen": "cierre",
+          "file": "/tmp/qa-design/design-rerun/F09-320-cierre.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 320,
+          "screen": "cargando",
+          "file": "/tmp/qa-design/design-rerun/F09-320-cargando.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 320,
+          "screen": "error-ia",
+          "file": "/tmp/qa-design/design-rerun/F09-320-error-ia.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 320,
+          "screen": "recorrido",
+          "file": "/tmp/qa-design/design-rerun/F09-320-recorrido.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 320,
+          "screen": "recorrido-navegacion",
+          "file": "/tmp/qa-design/design-rerun/F09-320-recorrido-navegacion.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 320,
+          "screen": "usuario-nuevo",
+          "file": "/tmp/qa-design/design-rerun/F09-320-usuario-nuevo.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 375,
+          "screen": "mercado",
+          "file": "/tmp/qa-design/design-rerun/F09-375-mercado.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 375,
+          "screen": "recetas",
+          "file": "/tmp/qa-design/design-rerun/F09-375-recetas.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 375,
+          "screen": "historial",
+          "file": "/tmp/qa-design/design-rerun/F09-375-historial.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 375,
+          "screen": "estadisticas",
+          "file": "/tmp/qa-design/design-rerun/F09-375-estadisticas.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 375,
+          "screen": "ajustes",
+          "file": "/tmp/qa-design/design-rerun/F09-375-ajustes.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 375,
+          "screen": "detalle-historial",
+          "file": "/tmp/qa-design/design-rerun/F09-375-detalle-historial.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 375,
+          "screen": "editar",
+          "file": "/tmp/qa-design/design-rerun/F09-375-editar.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 375,
+          "screen": "cierre",
+          "file": "/tmp/qa-design/design-rerun/F09-375-cierre.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 375,
+          "screen": "cargando",
+          "file": "/tmp/qa-design/design-rerun/F09-375-cargando.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 375,
+          "screen": "error-ia",
+          "file": "/tmp/qa-design/design-rerun/F09-375-error-ia.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 375,
+          "screen": "recorrido",
+          "file": "/tmp/qa-design/design-rerun/F09-375-recorrido.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 375,
+          "screen": "recorrido-navegacion",
+          "file": "/tmp/qa-design/design-rerun/F09-375-recorrido-navegacion.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 375,
+          "screen": "usuario-nuevo",
+          "file": "/tmp/qa-design/design-rerun/F09-375-usuario-nuevo.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 390,
+          "screen": "mercado",
+          "file": "/tmp/qa-design/design-rerun/F09-390-mercado.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 390,
+          "screen": "recetas",
+          "file": "/tmp/qa-design/design-rerun/F09-390-recetas.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 390,
+          "screen": "historial",
+          "file": "/tmp/qa-design/design-rerun/F09-390-historial.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 390,
+          "screen": "estadisticas",
+          "file": "/tmp/qa-design/design-rerun/F09-390-estadisticas.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 390,
+          "screen": "ajustes",
+          "file": "/tmp/qa-design/design-rerun/F09-390-ajustes.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 390,
+          "screen": "detalle-historial",
+          "file": "/tmp/qa-design/design-rerun/F09-390-detalle-historial.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 390,
+          "screen": "editar",
+          "file": "/tmp/qa-design/design-rerun/F09-390-editar.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 390,
+          "screen": "cierre",
+          "file": "/tmp/qa-design/design-rerun/F09-390-cierre.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 390,
+          "screen": "cargando",
+          "file": "/tmp/qa-design/design-rerun/F09-390-cargando.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 390,
+          "screen": "error-ia",
+          "file": "/tmp/qa-design/design-rerun/F09-390-error-ia.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 390,
+          "screen": "recorrido",
+          "file": "/tmp/qa-design/design-rerun/F09-390-recorrido.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 390,
+          "screen": "recorrido-navegacion",
+          "file": "/tmp/qa-design/design-rerun/F09-390-recorrido-navegacion.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 390,
+          "screen": "usuario-nuevo",
+          "file": "/tmp/qa-design/design-rerun/F09-390-usuario-nuevo.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 430,
+          "screen": "mercado",
+          "file": "/tmp/qa-design/design-rerun/F09-430-mercado.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 430,
+          "screen": "recetas",
+          "file": "/tmp/qa-design/design-rerun/F09-430-recetas.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 430,
+          "screen": "historial",
+          "file": "/tmp/qa-design/design-rerun/F09-430-historial.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 430,
+          "screen": "estadisticas",
+          "file": "/tmp/qa-design/design-rerun/F09-430-estadisticas.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 430,
+          "screen": "ajustes",
+          "file": "/tmp/qa-design/design-rerun/F09-430-ajustes.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 430,
+          "screen": "detalle-historial",
+          "file": "/tmp/qa-design/design-rerun/F09-430-detalle-historial.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 430,
+          "screen": "editar",
+          "file": "/tmp/qa-design/design-rerun/F09-430-editar.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 430,
+          "screen": "cierre",
+          "file": "/tmp/qa-design/design-rerun/F09-430-cierre.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 430,
+          "screen": "cargando",
+          "file": "/tmp/qa-design/design-rerun/F09-430-cargando.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 430,
+          "screen": "error-ia",
+          "file": "/tmp/qa-design/design-rerun/F09-430-error-ia.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 430,
+          "screen": "recorrido",
+          "file": "/tmp/qa-design/design-rerun/F09-430-recorrido.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 430,
+          "screen": "recorrido-navegacion",
+          "file": "/tmp/qa-design/design-rerun/F09-430-recorrido-navegacion.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 430,
+          "screen": "usuario-nuevo",
+          "file": "/tmp/qa-design/design-rerun/F09-430-usuario-nuevo.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        }
+      ],
+      "pageErrors": [],
+      "run": "design-rerun"
+    },
+    {
+      "id": "F10",
+      "scenario": "Contraste, controles táctiles, accesibilidad y movimiento reducido",
+      "status": "PASS",
+      "durationMs": 20475,
+      "notes": [
+        "Transformaciones observadas al abrir el diálogo con movimiento reducido: 0"
+      ],
+      "screenshots": [
+        "/tmp/qa-design/design-rerun/F10-320-estadisticas.jpg",
+        "/tmp/qa-design/design-rerun/F10-320-precio.jpg",
+        "/tmp/qa-design/design-rerun/F10-320-propuesta.jpg",
+        "/tmp/qa-design/design-rerun/F10-375-estadisticas.jpg",
+        "/tmp/qa-design/design-rerun/F10-375-precio.jpg",
+        "/tmp/qa-design/design-rerun/F10-375-propuesta.jpg",
+        "/tmp/qa-design/design-rerun/F10-390-estadisticas.jpg",
+        "/tmp/qa-design/design-rerun/F10-390-precio.jpg",
+        "/tmp/qa-design/design-rerun/F10-390-propuesta.jpg",
+        "/tmp/qa-design/design-rerun/F10-430-estadisticas.jpg",
+        "/tmp/qa-design/design-rerun/F10-430-precio.jpg",
+        "/tmp/qa-design/design-rerun/F10-430-propuesta.jpg",
+        "/tmp/qa-design/design-rerun/F10-final.jpg"
+      ],
+      "audits": [
+        {
+          "width": 320,
+          "screen": "estadisticas",
+          "file": "/tmp/qa-design/design-rerun/F10-320-estadisticas.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 320,
+          "screen": "precio",
+          "file": "/tmp/qa-design/design-rerun/F10-320-precio.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 320,
+          "screen": "propuesta",
+          "file": "/tmp/qa-design/design-rerun/F10-320-propuesta.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 375,
+          "screen": "estadisticas",
+          "file": "/tmp/qa-design/design-rerun/F10-375-estadisticas.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 375,
+          "screen": "precio",
+          "file": "/tmp/qa-design/design-rerun/F10-375-precio.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 375,
+          "screen": "propuesta",
+          "file": "/tmp/qa-design/design-rerun/F10-375-propuesta.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 390,
+          "screen": "estadisticas",
+          "file": "/tmp/qa-design/design-rerun/F10-390-estadisticas.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 390,
+          "screen": "precio",
+          "file": "/tmp/qa-design/design-rerun/F10-390-precio.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 390,
+          "screen": "propuesta",
+          "file": "/tmp/qa-design/design-rerun/F10-390-propuesta.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 430,
+          "screen": "estadisticas",
+          "file": "/tmp/qa-design/design-rerun/F10-430-estadisticas.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 430,
+          "screen": "precio",
+          "file": "/tmp/qa-design/design-rerun/F10-430-precio.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        },
+        {
+          "width": 430,
+          "screen": "propuesta",
+          "file": "/tmp/qa-design/design-rerun/F10-430-propuesta.jpg",
+          "overflow": false,
+          "clipped": [],
+          "contrast": [],
+          "smallTargets": [],
+          "unnamed": [],
+          "overlaps": [],
+          "technical": [],
+          "images": []
+        }
+      ],
+      "pageErrors": [],
+      "run": "design-rerun"
+    }
+  ]
+}
