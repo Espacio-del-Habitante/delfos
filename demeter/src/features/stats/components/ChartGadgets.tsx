@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import Svg, { Circle, Line } from 'react-native-svg';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, radius, space, type } from '../../../shared/theme';
 import { formatCop, formatPct } from '../../../shared/format';
@@ -273,3 +275,141 @@ export function PriceHistoryChart({
     </View>
   );
 }
+
+export type InflationChartPoint = {
+  key: string;
+  month: string;
+  year: string;
+  value: number | null;
+  valueLabel: string;
+  caption: string;
+  ongoing: boolean;
+  accessibilityLabel: string;
+};
+
+export function InflationChart({
+  points,
+  selectedKey,
+  onSelect,
+}: {
+  points: InflationChartPoint[];
+  selectedKey: string | null;
+  onSelect: (key: string) => void;
+}) {
+  const [width, setWidth] = useState(0);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const columnWidth = Math.max(108, width / Math.max(points.length, 1));
+  const totalWidth = columnWidth * points.length;
+  const values = points.flatMap((point) => (point.value == null ? [] : [point.value]));
+  const max = Math.max(...values, 1);
+  const height = 112;
+  const x = (index: number) => columnWidth * index + columnWidth / 2;
+  const y = (value: number) => height - 8 - (value / max) * (height - 20);
+  const firstKey = points[0]?.key;
+
+  useEffect(() => {
+    if (width > 0) scroll.current?.scrollToEnd({ animated: false });
+  }, [width, firstKey, points.length]);
+
+  return (
+    <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={{ width: '100%' }}>
+      <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator contentContainerStyle={{ minWidth: '100%' }}>
+        <View style={{ width: totalWidth }}>
+          <View style={{ height }}>
+            <Svg width={totalWidth} height={height} pointerEvents="none">
+              <Line x1={0} x2={totalWidth} y1={y(0)} y2={y(0)} stroke={colors.border} strokeWidth={1} />
+              <Line x1={0} x2={totalWidth} y1={y(max)} y2={y(max)} stroke={colors.border} strokeWidth={1} />
+              {points.slice(1).map((point, i) => {
+                const previous = points[i];
+                if (point.value == null || previous.value == null) return null;
+                return (
+                  <Line
+                    key={`line-${point.key}`}
+                    x1={x(i)}
+                    y1={y(previous.value)}
+                    x2={x(i + 1)}
+                    y2={y(point.value)}
+                    stroke={colors.primary}
+                    strokeWidth={2.5}
+                    strokeDasharray={point.ongoing ? '5 4' : undefined}
+                  />
+                );
+              })}
+              {points.map((point, i) =>
+                point.value == null ? null : (
+                  <Circle
+                    key={`point-${point.key}`}
+                    cx={x(i)}
+                    cy={y(point.value)}
+                    r={point.key === selectedKey ? 6 : 4}
+                    fill={point.ongoing ? colors.surface : colors.primary}
+                    stroke={colors.primaryDark}
+                    strokeWidth={2}
+                  />
+                ),
+              )}
+            </Svg>
+          </View>
+          <View style={{ flexDirection: 'row', position: 'absolute', top: 0, left: 0, height }}>
+            {points.map((point) => (
+              <Pressable
+                key={point.key}
+                onPress={() => onSelect(point.key)}
+                onFocus={() => onSelect(point.key)}
+                accessible={false}
+                importantForAccessibility="no-hide-descendants"
+                accessibilityElementsHidden
+                focusable={false}
+                style={{ width: columnWidth, height }}
+              />
+            ))}
+          </View>
+          <View style={{ flexDirection: 'row' }}>
+            {points.map((point) => {
+              const on = point.key === selectedKey;
+              return (
+                <Pressable
+                  key={point.key}
+                  onPress={() => onSelect(point.key)}
+                  onFocus={() => onSelect(point.key)}
+                  accessibilityRole="button"
+                  accessibilityLabel={point.accessibilityLabel}
+                  accessibilityState={{ selected: on }}
+                  aria-selected={on}
+                  style={({ pressed }) => [
+                    inflationStyles.point,
+                    { width: columnWidth },
+                    on && inflationStyles.selected,
+                    pressed && { opacity: 0.75 },
+                  ]}
+                >
+                  <Text style={inflationStyles.value}>{point.valueLabel}</Text>
+                  <Text style={inflationStyles.label}>{point.month}</Text>
+                  <Text style={inflationStyles.label}>{point.year}</Text>
+                  {point.ongoing ? <Text style={inflationStyles.label}>{uiCopy.inflation.ongoing}</Text> : null}
+                  <Text style={inflationStyles.label}>{point.caption}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const inflationStyles = StyleSheet.create({
+  point: {
+    minHeight: 44,
+    alignItems: 'center',
+    paddingVertical: space.xs,
+    paddingHorizontal: 4,
+    gap: 2,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  selected: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  value: { ...type.label, color: colors.primaryDark, textAlign: 'center' },
+  label: { ...type.body, fontSize: 12, lineHeight: 16, textAlign: 'center' },
+});
