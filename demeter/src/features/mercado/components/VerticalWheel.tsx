@@ -10,9 +10,9 @@ import {
   type NativeScrollEvent,
   type StyleProp,
   type ViewStyle,
-  type TextStyle,
 } from 'react-native';
-import { colors } from '../../../shared/theme';
+import { colors, fonts, radius } from '../../../shared/theme';
+import { useReducedMotion } from '../../../shared/modalMotion';
 
 const ITEM_H = 48;
 const VISIBLE = 3;
@@ -53,6 +53,7 @@ export function VerticalWheel<T>({
   hideCenterLabel = false,
   centerSlot,
 }: Props<T>) {
+  const reduced = useReducedMotion();
   const ref = useRef<ScrollHandle | null>(null);
   const wrapRef = useRef<View | null>(null);
   const onChangeRef = useRef(onChangeIndex);
@@ -223,8 +224,8 @@ export function VerticalWheel<T>({
     return items.map((item, i) => {
       const dist = Math.abs(i - center);
       const isCenter = dist < 0.35;
-      const opacity = hideCenterLabel && isCenter ? 0 : isCenter ? 1 : dist < 1.15 ? 0.38 : 0.16;
-      const scale = isCenter ? 1 : 0.88;
+      const opacity = hideCenterLabel && isCenter ? 0 : 1;
+      const scale = isCenter || reduced ? 1 : 0.94;
       const blurry = !isCenter;
       return (
         <Pressable
@@ -233,12 +234,12 @@ export function VerticalWheel<T>({
           style={styles.row}
           accessibilityRole="button"
           accessibilityLabel={labelOf(item, i)}
+          accessibilityState={{ selected: i === index }}
         >
           <Text
             style={[
               styles.label,
               blurry && styles.labelDim,
-              blurry && webBlur,
               { opacity, transform: [{ scale }] },
             ]}
             numberOfLines={1}
@@ -287,8 +288,6 @@ export function VerticalWheel<T>({
   );
 }
 
-const webBlur = IS_WEB ? ({ filter: 'blur(1.4px)' } as TextStyle) : null;
-
 const webWrap = IS_WEB
   ? ({
       touchAction: 'none',
@@ -302,8 +301,8 @@ const styles = StyleSheet.create({
   wrap: {
     height: ITEM_H * VISIBLE,
     overflow: 'hidden',
-    borderRadius: 16,
-    backgroundColor: 'transparent',
+    borderRadius: radius.md,
+    backgroundColor: colors.bg,
   },
   webTrack: {
     position: 'absolute',
@@ -317,10 +316,10 @@ const styles = StyleSheet.create({
     right: 0,
     top: ITEM_H,
     height: ITEM_H,
-    backgroundColor: 'transparent',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    backgroundColor: colors.transparent,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: colors.borderStrong,
     zIndex: 1,
   },
   row: {
@@ -330,15 +329,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   label: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '700',
-    fontFamily: 'Inter_700Bold',
+    fontFamily: fonts.bold,
     color: colors.text,
     textAlign: 'center',
   },
   labelDim: {
     fontWeight: '500',
-    fontFamily: 'Inter_400Regular',
+    fontFamily: fonts.medium,
     color: colors.muted,
   },
   centerOverlay: {

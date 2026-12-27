@@ -123,6 +123,8 @@ export const proposalCopy = {
   select: (name: string) => `Seleccionar ${name}`,
   selected: 'Seleccionado',
   unselected: 'Seleccionar',
+  recommendations: 'Elige tus productos',
+  selectionHint: 'Agrega solo lo que necesites.',
   selectAll: 'Seleccionar todos',
   clearSelection: 'Quitar selección',
   quantity: (name: string, unit: string) => `Cantidad de ${name} en ${unit}`,

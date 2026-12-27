@@ -11,6 +11,7 @@ import type { TooltipProps } from '@wrack/react-native-tour-guide';
 import { colors, fonts, layout, radius, shadow, space, typography } from '../../shared/theme';
 import { BrandLogo, Illustration, type IllustrationName } from '../../shared/assets';
 import { useReducedMotion } from '../../shared/modalMotion';
+import { onboardingCopy } from '../../shared/copy/onboarding';
 
 const CARD_W = 312;
 const CARD_W_NARROW = 268;
@@ -88,7 +89,7 @@ export function MercappTooltip({
   // y sesgada para sentarse bajo el branding, no al centro de la pantalla.
   const nearLeft = targetMidX < W * 0.4;
   const nearRight = targetMidX > W * 0.6;
-  const width = nearLeft || nearRight ? CARD_W_NARROW : CARD_W;
+  const width = Math.min(nearLeft || nearRight ? CARD_W_NARROW + 28 : CARD_W, W - 24);
   const anchor = nearLeft ? 0.28 : nearRight ? 0.72 : 0.5;
   let cardLeft = targetMidX - width * anchor;
   cardLeft = Math.max(12, Math.min(cardLeft, W - width - 12));
@@ -113,10 +114,10 @@ export function MercappTooltip({
   const stepNum = Math.min(totalSteps, Math.max(1, currentStep + 1));
   const isLast = isLastStep || stepNum >= totalSteps;
   const nextLabel = isLast
-    ? config?.doneButtonText || 'Listo'
-    : config?.nextButtonText || 'Siguiente';
-  const prevLabel = config?.prevButtonText || 'Atrás';
-  const skipLabel = config?.skipButtonText || 'Omitir';
+    ? config?.doneButtonText || onboardingCopy.finished
+    : config?.nextButtonText || onboardingCopy.next;
+  const prevLabel = config?.prevButtonText || onboardingCopy.prev;
+  const skipLabel = config?.skipButtonText || onboardingCopy.skip;
   const progress = stepNum / Math.max(totalSteps, 1);
 
   function onCardLayout(e: LayoutChangeEvent) {
@@ -170,7 +171,7 @@ export function MercappTooltip({
           <View style={[styles.fill, { width: `${Math.max(progress * 100, 8)}%` as `${number}%` }]} />
         </View>
         <Text style={styles.counter}>
-          {stepNum} de {totalSteps}
+          {onboardingCopy.progress(stepNum, totalSteps)}
         </Text>
 
         <View style={styles.actions}>

@@ -8,11 +8,17 @@ import {
   ActivityIndicator,
   Image,
   ScrollView,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MotionModal } from '../../../shared/modalMotion';
-import { colors, radius, space, field, type, card } from '../../../shared/theme';
-import { formatCop } from '../../../shared/format';
+import { MotionModal, useReducedMotion } from '../../../shared/modalMotion';
+import { IconButton, Money, Surface } from '../../../shared/ui';
+import { Illustration } from '../../../shared/assets';
+import { mercadoFormsCopy as f } from '../../../shared/copy/mercadoForms';
+import { useKeyboardInset } from '../../../shared/keyboardInset';
+import { colors, fonts, layout, motion, radius, shadow, space, field, typography } from '../../../shared/theme';
+import { formatCop, formatPlural } from '../../../shared/format';
 import {
   closeTrip,
   getState,
@@ -22,7 +28,6 @@ import {
   type Trip,
 } from '../../../services/store';
 import { pickProductPhoto } from '../../../services/pickPhoto';
-import { floatingDockBottom } from '../../../shared/BottomNav';
 import { friendlyError } from '../../../shared/appError';
 import { featureEnabled } from '../../../shared/featureFlags';
 import { ticketCartDiff, ticketGapRisky } from '../../../domain/checkoutGuard';
@@ -37,6 +42,8 @@ type Props = {
 /** Solo cierra y guarda en el teléfono. Sync va aparte (lote de pendientes). */
 export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
   const insets = useSafeAreaInsets();
+  const keyboardInset = useKeyboardInset();
+  const reduced = useReducedMotion();
   const cart = tripTotal(trip);
   const [ticket, setTicket] = useState('');
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
@@ -67,7 +74,7 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
 
   async function finish() {
     if (!trip.items?.length) {
-      setErr('El carrito está vacío. Agrega un producto primero.');
+      setErr(f.checkoutEmpty);
       return;
     }
     if (busy) return;
@@ -84,12 +91,12 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
       await startTrip({ budget: getState().settings.budgetDefault });
       onDone(
         featureEnabled('delfosSync')
-          ? 'Compra guardada. Puedes enviarla a Delfos desde Historial o Ajustes.'
-          : 'Compra guardada en este teléfono',
+          ? f.checkoutSavedSync
+          : f.checkoutSaved,
       );
       onClose();
     } catch (e: unknown) {
-      setErr(friendlyError(e, 'No pudimos cerrar la compra. Inténtalo de nuevo.'));
+      setErr(friendlyError(e, f.checkoutError));
     } finally {
       setBusy(false);
     }
@@ -97,85 +104,84 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
 
   return (
     <MotionModal visible={visible} onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Cerrar" />
-        <View
-          style={[
-            styles.sheet,
-            {
-              marginBottom: floatingDockBottom(insets.bottom),
-              maxHeight: '78%',
-              paddingBottom: space.md,
-            },
-          ]}
-        >
+      <KeyboardAvoidingView
+        style={[styles.overlay, { paddingBottom: keyboardInset }]}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={f.close} />
+        <View style={[styles.sheet, { paddingBottom: space.lg + insets.bottom }]} accessibilityViewIsModal>
+          <View style={styles.grabber} />
+          <View style={styles.header}>
+            <Text style={[typography.section, { flex: 1 }]} accessibilityRole="header">{f.checkoutTitle}</Text>
+            <IconButton icon="close" accessibilityLabel={f.close} onPress={onClose} />
+          </View>
           <ScrollView
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ gap: 10, paddingBottom: 4 }}
+            contentContainerStyle={{ gap: space.md, paddingBottom: space.xs }}
           >
-            <Text style={styles.title}>Cerrar la compra</Text>
-            <Text style={styles.muted}>
-              Llevas {formatCop(cart)} · {trip.items.length} producto
-              {trip.items.length === 1 ? '' : 's'}
-            </Text>
-            {!trip.items.length ? (
-              <Text style={styles.err}>El carrito está vacío. Agrega un producto antes de cerrar.</Text>
-            ) : null}
+            <Surface tone="brand" style={styles.summary}>
+              <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
+                <Text style={[typography.label, { color: colors.onPrimary }]}>{f.cartTotal}</Text>
+                <Money value={cart} size="hero" tone="brand" style={formatCop(cart).length > 9 ? { fontSize: 28, lineHeight: 34 } : undefined} />
+                <Text style={[typography.body, { color: colors.onPrimary }]}>{formatPlural(trip.items.length, 'producto', 'productos')}</Text>
+              </View>
+              <Illustration name="historial" size={72} />
+            </Surface>
+            {!trip.items.length ? <Text style={styles.err}>{f.checkoutEmptyBefore}</Text> : null}
 
-            <Text style={styles.label}>Foto de la factura</Text>
-            <View style={styles.photoRow}>
-              <Pressable
-                onPress={() => void onPickPhoto()}
-                style={({ pressed }) => [styles.photoBtn, pressed && { opacity: 0.9 }]}
-                accessibilityRole="button"
-                accessibilityLabel="Tomar o elegir foto de la factura"
-              >
-                <Text style={styles.photoBtnTxt}>
-                  {photoDataUrl ? 'Cambiar foto' : 'Sacar o elegir foto'}
-                </Text>
-              </Pressable>
-              {photoDataUrl ? (
-                <Image source={{ uri: photoDataUrl }} style={styles.photoThumb} />
-              ) : null}
+            <View style={{ gap: space.sm }}>
+              <Text style={styles.label}>{f.receiptTotal}</Text>
+              <TextInput
+                style={styles.input}
+                value={ticket}
+                onChangeText={(t) => setTicket(t.replace(/[^\d]/g, ''))}
+                keyboardType="number-pad"
+                placeholder={f.receiptPlaceholder}
+                placeholderTextColor={colors.muted}
+                accessibilityLabel={f.receiptTotal}
+                returnKeyType="done"
+              />
             </View>
-
-            <Text style={styles.label}>Total de la factura (opcional)</Text>
-            <TextInput
-              style={styles.input}
-              value={ticket}
-              onChangeText={(t) => setTicket(t.replace(/[^\d]/g, ''))}
-              keyboardType="number-pad"
-              placeholder="Lo que marcó la caja"
-              placeholderTextColor={colors.muted}
-            />
             {diff != null && (
               <Text style={[styles.muted, (risky || diff !== 0) && styles.diffWarn]}>
-                Lo detallado suma {formatCop(cart)}. La factura dice {formatCop(ticketN || 0)}. La diferencia es{' '}
-                {formatCop(diff)}.
+                {f.difference(formatCop(cart), formatCop(ticketN || 0), formatCop(diff))}
               </Text>
             )}
+
+            <View style={{ gap: space.sm }}>
+              <Text style={styles.label}>{f.receiptPhoto}</Text>
+              <View style={styles.photoRow}>
+                <Pressable
+                  onPress={() => void onPickPhoto()}
+                  style={({ pressed }) => [styles.photoBtn, pressed && { opacity: 0.9 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={f.takePhotoLabel}
+                >
+                  <Text style={styles.photoBtnTxt}>
+                    {photoDataUrl ? f.changePhoto : f.takePhoto}
+                  </Text>
+                </Pressable>
+                {photoDataUrl ? (
+                  <Image source={{ uri: photoDataUrl }} style={styles.photoThumb} />
+                ) : null}
+              </View>
+            </View>
 
             {risky && (
               <View style={styles.gapBox} accessibilityLiveRegion="polite">
                 <Text style={styles.gapTitle}>
-                  {gapAck ? '¿Cerrar con esta diferencia?' : 'Revisa antes de cerrar'}
+                  ! {gapAck ? f.confirmDifference : f.reviewDifference}
                 </Text>
                 <Text style={styles.gapBody}>
-                  La factura dice {formatCop(ticketN || 0)} y lo detallado suma {formatCop(cart)}.
-                  {diff != null && diff < 0
-                    ? ' La factura quedó por debajo de lo que registraste. Esa diferencia no se reparte entre productos.'
-                    : ' Suele pasar si falta un producto, si la cantidad quedó mal (por ejemplo 1530 kilos) o si un paquete de 2 quedó con el precio de uno.'}
+                  {f.receiptComparison(formatCop(ticketN || 0), formatCop(cart))}
+                  {diff != null && diff < 0 ? f.receiptLower : f.receiptHigher}
                 </Text>
-                {!gapAck ? (
-                  <Text style={styles.gapHint}>
-                    Si ya lo revisaste, toca otra vez “Listo, cerrar compra”.
-                  </Text>
-                ) : null}
+                {!gapAck ? <Text style={styles.gapHint}>{f.confirmAgain}</Text> : null}
               </View>
             )}
 
-            {err && <Text style={styles.err}>{err}</Text>}
+            {err && <Text style={styles.err} accessibilityLiveRegion="polite">{err}</Text>}
 
             <Pressable
               disabled={busy || !trip.items.length}
@@ -183,100 +189,82 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
               style={({ pressed }) => [
                 styles.btnPrimary,
                 risky && gapAck && styles.btnWarn,
-                !trip.items.length || busy ? { opacity: 0.5 } : null,
-                pressed && trip.items.length ? { transform: [{ scale: 0.97 }] } : null,
+                !trip.items.length || busy ? { backgroundColor: colors.disabledSurface } : null,
+                pressed && trip.items.length && !reduced ? { transform: [{ scale: motion.pressScale }] } : null,
               ]}
               accessibilityRole="button"
               accessibilityLabel={
                 risky && gapAck
-                  ? 'Cerrar de todas formas con la diferencia'
+                  ? f.closeAnywayLabel
                   : risky
-                    ? 'Hay una diferencia grande. Confirma otra vez para cerrar'
-                    : 'Cerrar y guardar la compra'
+                    ? f.closeDifferenceLabel
+                    : f.closeSaveLabel
               }
               accessibilityState={{ disabled: busy || !trip.items.length }}
             >
               {busy ? (
-                <ActivityIndicator color={colors.surface} />
+                <ActivityIndicator color={colors.disabledText} />
               ) : (
-                <Text style={styles.btnPrimaryTxt}>
-                  {risky && gapAck ? 'Cerrar de todas formas' : 'Listo, cerrar compra'}
+                <Text style={[styles.btnPrimaryTxt, !trip.items.length && { color: colors.disabledText }]}>
+                  {risky && gapAck ? f.closeAnyway : f.closeSave}
                 </Text>
               )}
             </Pressable>
 
             {risky ? (
-              <Pressable onPress={onClose} style={styles.cancel}>
-                <Text style={styles.cancelTxt}>Seguir revisando el carrito</Text>
+              <Pressable onPress={onClose} style={styles.cancel} accessibilityRole="button">
+                <Text style={styles.cancelTxt}>{f.continueReviewing}</Text>
               </Pressable>
             ) : null}
 
-            {featureEnabled('delfosSync') ? (
-              <Text style={styles.hint}>
-                Enviar a Delfos es un paso aparte. Puedes juntar varios meses y mandarlos desde Historial o Ajustes.
-              </Text>
-            ) : (
-              <Text style={styles.hint}>
-                Queda guardado en este teléfono. Listo para el próximo mercado.
-              </Text>
-            )}
+            <Text style={styles.hint}>
+              {featureEnabled('delfosSync') ? f.syncHint : f.localHint}
+            </Text>
 
-            <Pressable onPress={onClose} style={styles.cancel}>
-              <Text style={styles.cancelTxt}>Seguir comprando</Text>
+            <Pressable onPress={onClose} style={styles.cancel} accessibilityRole="button">
+              <Text style={styles.cancelTxt}>{f.continueShopping}</Text>
             </Pressable>
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </MotionModal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: colors.overlay,
-  },
+  overlay: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.overlay },
   sheet: {
-    ...card(),
-    marginHorizontal: space.md,
-    padding: space.lg,
+    width: '100%',
+    maxWidth: layout.contentMaxWidth,
+    maxHeight: '92%',
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.hero,
+    borderTopRightRadius: radius.hero,
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
+    ...shadow.floatingNav,
   },
-  title: { ...type.title, fontSize: 20 },
-  muted: { ...type.label },
-  diffWarn: { color: colors.danger, fontFamily: 'Inter_600SemiBold' },
-  label: { ...type.label, marginTop: 4 },
-  input: { ...field(), paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.text },
-  photoRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  photoBtn: {
-    flex: 1,
-    ...field(),
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    alignItems: 'center',
-  },
-  photoBtnTxt: { fontFamily: 'Inter_600SemiBold', color: colors.primary, fontSize: 14 },
-  photoThumb: { width: 52, height: 52, borderRadius: 12, backgroundColor: colors.bg },
-  gapBox: {
-    backgroundColor: colors.errorBg,
-    borderRadius: radius.sm,
-    padding: 12,
-    gap: 4,
-  },
-  gapTitle: { fontFamily: 'Inter_700Bold', fontSize: 14, color: colors.danger },
-  gapBody: { ...type.label, color: colors.text },
-  gapHint: { ...type.label, marginTop: 2 },
-  err: { color: colors.danger, fontFamily: 'Inter_600SemiBold', fontSize: 13 },
-  btnPrimary: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginTop: 6,
-  },
+  grabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: radius.pill, backgroundColor: colors.handle, marginBottom: space.sm },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingBottom: space.md },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
+  muted: { ...typography.body, fontSize: 13, lineHeight: 19, color: colors.secondary },
+  diffWarn: { color: colors.danger, fontFamily: fonts.semibold },
+  label: { ...typography.label, color: colors.text },
+  input: { ...field(), minHeight: 48, paddingHorizontal: space.lg, paddingVertical: space.md, fontSize: 18, fontFamily: fonts.semibold, color: colors.text, fontVariant: ['tabular-nums'] },
+  photoRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  photoBtn: { ...field(), flex: 1, minHeight: 48, paddingVertical: space.md, paddingHorizontal: space.lg, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  photoBtnTxt: { fontFamily: fonts.semibold, color: colors.text, fontSize: 14, textAlign: 'center' },
+  photoThumb: { width: 52, height: 52, borderRadius: radius.sm, backgroundColor: colors.bg },
+  gapBox: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.expiryAccent, borderRadius: radius.md, padding: space.md, gap: space.xs },
+  gapTitle: { fontFamily: fonts.bold, fontSize: 14, color: colors.danger },
+  gapBody: { ...typography.body, fontSize: 13, lineHeight: 19 },
+  gapHint: { ...typography.caption, marginTop: 2 },
+  err: { color: colors.danger, fontFamily: fonts.semibold, fontSize: 13 },
+  btnPrimary: { backgroundColor: colors.primary, borderRadius: radius.pill, minHeight: layout.primaryButtonHeight, paddingVertical: space.md, paddingHorizontal: space.lg, alignItems: 'center', justifyContent: 'center', marginTop: space.xs },
   btnWarn: { backgroundColor: colors.danger },
-  btnPrimaryTxt: { color: colors.surface, fontFamily: 'Inter_700Bold', fontSize: 15 },
-  hint: { ...type.label, textAlign: 'center' },
-  cancel: { alignItems: 'center', paddingVertical: 8 },
-  cancelTxt: { color: colors.muted, fontFamily: 'Inter_600SemiBold' },
+  btnPrimaryTxt: { color: colors.onPrimary, fontFamily: fonts.bold, fontSize: 15, textAlign: 'center' },
+  hint: { ...typography.caption, textAlign: 'center' },
+  cancel: { alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingVertical: space.sm, borderRadius: radius.pill },
+  cancelTxt: { color: colors.secondary, fontFamily: fonts.semibold, fontSize: 14, textAlign: 'center' },
 });

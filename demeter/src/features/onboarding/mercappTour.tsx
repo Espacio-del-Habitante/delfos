@@ -3,6 +3,7 @@ import { createTheme } from '@wrack/react-native-tour-guide';
 import type { BottomNavId } from '../../shared/BottomNav';
 import { colors, radius } from '../../shared/theme';
 import { MercappTooltip } from './MercappTooltip';
+import { onboardingCopy } from '../../shared/copy/onboarding';
 
 /** v3: flecha del tooltip + card centrada en el logo. */
 export const MERCAPP_TOUR_ID = 'mercapp-welcome-v3';
@@ -21,7 +22,7 @@ export const mercappTourTheme = createTheme({
   spotlightStyles: {
     overlayColor: colors.text,
     overlayOpacity: 0.78,
-    enablePulse: true,
+    enablePulse: false,
     pulseColor: colors.brandSecondary,
     pulseWidth: 2,
     pulseDuration: 1600,
@@ -40,10 +41,10 @@ export const mercappTourConfig = {
   showStepCounter: false,
   tooltipWidth: 312,
   tooltipOffset: 18,
-  nextButtonText: 'Siguiente',
-  prevButtonText: 'Atrás',
-  skipButtonText: 'Omitir',
-  doneButtonText: '¡Vamos!',
+  nextButtonText: onboardingCopy.next,
+  prevButtonText: onboardingCopy.prev,
+  skipButtonText: onboardingCopy.skip,
+  doneButtonText: onboardingCopy.done,
   renderTooltip: (props: Parameters<typeof MercappTooltip>[0]) => (
     <MercappTooltip {...props} />
   ),
@@ -54,8 +55,8 @@ export function buildMercappTourSteps(go: (tab: BottomNavId) => void): TourStep[
     {
       id: 'welcome',
       targetId: 'tour-brand',
-      title: 'Hola',
-      description: 'Esto es MercApp: tu asistente de mercado. Te muestro lo esencial en un minutito.',
+      title: onboardingCopy.steps.welcome.title,
+      description: onboardingCopy.steps.welcome.description,
       targetStyle: { borderRadius: 16 },
       tooltipPosition: 'bottom',
       before: async () => {
@@ -66,16 +67,16 @@ export function buildMercappTourSteps(go: (tab: BottomNavId) => void): TourStep[
     {
       id: 'carrito',
       targetId: 'tour-start',
-      title: 'El carrito',
-      description: 'Toca Empezar y anota con el micrófono o el teclado. El total se actualiza solo.',
+      title: onboardingCopy.steps.carrito.title,
+      description: onboardingCopy.steps.carrito.description,
       targetStyle: { borderRadius: 999 },
       tooltipPosition: 'bottom',
     },
     {
       id: 'nav-recetas',
       targetId: 'tour-nav-recetas',
-      title: 'Recetas',
-      description: 'Con lo del carrito te sugerimos qué cocinar, cuando tú lo pidas.',
+      title: onboardingCopy.steps['nav-recetas'].title,
+      description: onboardingCopy.steps['nav-recetas'].description,
       targetStyle: { borderRadius: 22 },
       tooltipPosition: 'top',
       before: async () => {
@@ -86,8 +87,8 @@ export function buildMercappTourSteps(go: (tab: BottomNavId) => void): TourStep[
     {
       id: 'nav-historial',
       targetId: 'tour-nav-historial',
-      title: 'Historial',
-      description: 'Cada compra que cierras queda aquí, lista para revisarla cuando quieras.',
+      title: onboardingCopy.steps['nav-historial'].title,
+      description: onboardingCopy.steps['nav-historial'].description,
       targetStyle: { borderRadius: 22 },
       tooltipPosition: 'top',
       before: async () => {
@@ -98,8 +99,8 @@ export function buildMercappTourSteps(go: (tab: BottomNavId) => void): TourStep[
     {
       id: 'nav-stats',
       targetId: 'tour-nav-stats',
-      title: 'Estadísticas',
-      description: 'Mira en qué se te va la plata: carnes, harinas y lo demás.',
+      title: onboardingCopy.steps['nav-stats'].title,
+      description: onboardingCopy.steps['nav-stats'].description,
       targetStyle: { borderRadius: 22 },
       tooltipPosition: 'top',
       before: async () => {
@@ -110,16 +111,16 @@ export function buildMercappTourSteps(go: (tab: BottomNavId) => void): TourStep[
     {
       id: 'gadgets',
       targetId: 'tour-gadgets',
-      title: 'Personalizar',
-      description: 'Elige qué quieres ver: en qué gastaste, el gasto del mes o tu mercado habitual.',
+      title: onboardingCopy.steps.gadgets.title,
+      description: onboardingCopy.steps.gadgets.description,
       targetStyle: { borderRadius: 999 },
       tooltipPosition: 'bottom',
     },
     {
       id: 'nav-ajustes',
       targetId: 'tour-nav-ajustes',
-      title: 'Ajustes',
-      description: 'Presupuesto, tipo de compra, ayuda automática y copia de seguridad. Tus datos se quedan en el teléfono.',
+      title: onboardingCopy.steps['nav-ajustes'].title,
+      description: onboardingCopy.steps['nav-ajustes'].description,
       targetStyle: { borderRadius: 22 },
       tooltipPosition: 'top',
       before: async () => {
@@ -130,8 +131,8 @@ export function buildMercappTourSteps(go: (tab: BottomNavId) => void): TourStep[
     {
       id: 'done',
       targetId: 'tour-brand',
-      title: 'Listo',
-      description: 'Prueba dictar “pollo 25 mil”. Si te pasas del presupuesto, te avisamos sin juicio.',
+      title: onboardingCopy.steps.done.title,
+      description: onboardingCopy.steps.done.description,
       targetStyle: { borderRadius: 16 },
       tooltipPosition: 'bottom',
       before: async () => {
