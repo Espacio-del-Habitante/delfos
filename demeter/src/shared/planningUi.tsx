@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -22,16 +22,24 @@ export function FeaturePage({
   onClose,
   children,
   footer,
+  onBack,
+  scrollKey,
 }: {
   visible: boolean;
   title: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  onBack?: () => void;
+  scrollKey?: string;
 }) {
   const insets = useSafeAreaInsets();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (scrollKey !== undefined) scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [scrollKey]);
   return (
-    <MotionModal visible={visible} kind="page" onRequestClose={onClose}>
+    <MotionModal visible={visible} kind="page" onRequestClose={onBack || onClose}>
       <KeyboardAvoidingView
         style={s.root}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -45,6 +53,7 @@ export function FeaturePage({
             </IconButton>
           </View>
           <ScrollView
+            ref={scroll}
             style={{ flex: 1 }}
             contentContainerStyle={s.content}
             keyboardShouldPersistTaps="handled"
