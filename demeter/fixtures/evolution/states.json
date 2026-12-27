@@ -453,5 +453,123 @@
       }
     ],
     "products": {}
+  },
+  "missingComparablePrice": {
+    "settings": {
+      "budgetDefault": 200000,
+      "monthlyBudget": 450000,
+      "currency": "COP",
+      "ai": {
+        "cloud_enabled": false,
+        "provider": "local",
+        "text_model": "llama3.2",
+        "vision_model": "llava",
+        "base_url": "http://127.0.0.1:11434",
+        "api_key": ""
+      },
+      "statsWidgets": [
+        "donut",
+        "trend",
+        "ideal",
+        "prices"
+      ],
+      "customCategories": [],
+      "shopProfile": "divertido"
+    },
+    "activeTripId": null,
+    "trips": [
+      {
+        "id": "base",
+        "createdAt": "2026-10-10T15:00:00.000Z",
+        "closedAt": "2026-10-10T15:00:00.000Z",
+        "storeName": "Tienda de prueba",
+        "budget": 200000,
+        "status": "closed",
+        "items": [
+          {
+            "id": "base_0",
+            "name": "huevos",
+            "qty": 2,
+            "unit": "cubeta",
+            "amount": 36000,
+            "category": "proteina",
+            "createdAt": "2026-10-10T15:00:00.000Z",
+            "unitPrice": 18000.0,
+            "needsReview": false
+          },
+          {
+            "id": "base_1",
+            "name": "pechuga de pollo",
+            "qty": 1.5,
+            "unit": "kg",
+            "amount": 33000,
+            "category": "proteina",
+            "createdAt": "2026-10-10T15:00:00.000Z",
+            "unitPrice": 22000.0,
+            "needsReview": false
+          },
+          {
+            "id": "base_milk",
+            "name": "leche",
+            "qty": 2,
+            "unit": "lt",
+            "amount": 9000,
+            "category": "lacteos",
+            "createdAt": "2026-10-10T15:00:00.000Z",
+            "unitPrice": 4500,
+            "needsReview": false
+          }
+        ],
+        "receipt": null,
+        "sync": null
+      },
+      {
+        "id": "current",
+        "createdAt": "2026-11-10T15:00:00.000Z",
+        "closedAt": "2026-11-10T15:00:00.000Z",
+        "storeName": "Tienda de prueba",
+        "budget": 200000,
+        "status": "closed",
+        "items": [
+          {
+            "id": "current_0",
+            "name": "huevos",
+            "qty": 2,
+            "unit": "cubeta",
+            "amount": 39000,
+            "category": "proteina",
+            "createdAt": "2026-11-10T15:00:00.000Z",
+            "unitPrice": 19500.0,
+            "needsReview": false
+          },
+          {
+            "id": "current_1",
+            "name": "pechuga de pollo",
+            "qty": 1.5,
+            "unit": "kg",
+            "amount": 36000,
+            "category": "proteina",
+            "createdAt": "2026-11-10T15:00:00.000Z",
+            "unitPrice": 24000.0,
+            "needsReview": false
+          },
+          {
+            "id": "current_milk",
+            "name": "leche",
+            "qty": 2,
+            "unit": "lt",
+            "amount": null,
+            "category": "lacteos",
+            "createdAt": "2026-11-10T15:00:00.000Z",
+            "unitPrice": null,
+            "needsReview": false,
+            "estimatedAmount": 12000
+          }
+        ],
+        "receipt": null,
+        "sync": null
+      }
+    ],
+    "products": {}
   }
 }
