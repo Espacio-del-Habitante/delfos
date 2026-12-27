@@ -1,5 +1,5 @@
 import { CATEGORIES } from './categories';
-import { isCurrentMonthBogota, monthKeyBogota, previousMonthKey } from './dates';
+import { bogotaYmd, isCurrentMonthBogota, monthKeyBogota, previousMonthKey } from './dates';
 import { roundCop } from './money';
 import { convertQty } from './units';
 
@@ -63,6 +63,7 @@ export type ProductLike = {
     date?: string;
     packQty?: number | null;
     packUnit?: string | null;
+    tripId?: string | null;
   }>;
 };
 
@@ -150,7 +151,7 @@ export function categoryBars(
         label: meta.label,
         emoji: meta.emoji,
         amount,
-        pct: Math.round((amount / sum) * 100),
+        pct: (amount / sum) * 100,
       };
     })
     .filter((r) => r.amount > 0)
@@ -462,6 +463,64 @@ export function monthOverMonth(trips: TripLike[], monthKeyValue: string, now: Da
   };
 }
 
+/** Meses completos, o los mismos días transcurridos cuando el mes sigue en curso. */
+export function equivalentMonthComparison(
+  trips: TripLike[],
+  month: string,
+  now: Date = new Date(),
+  categoryId?: string,
+) {
+  const previousKey = previousMonthKey(month);
+  if (!previousKey) return null;
+  const currentMonth = monthKeyBogota(now) || '';
+  const partial = month === currentMonth;
+  const daysIn = (key: string) => {
+    const [year, m] = key.split('-').map(Number);
+    return new Date(Date.UTC(year, m, 0)).getUTCDate();
+  };
+  const today = bogotaYmd(now)?.day || 1;
+
+  const collect = (key: string) => {
+    const endDay = partial ? Math.min(today, daysIn(key)) : daysIn(key);
+    const rows = trips.filter((trip) => {
+      if (!isStatsTrip(trip)) return false;
+      const date = bogotaYmd(trip.closedAt || trip.createdAt || undefined);
+      return Boolean(
+        date &&
+        `${date.year}-${String(date.month).padStart(2, '0')}` === key &&
+        date.day <= endDay,
+      );
+    });
+    const amount = categoryId == null
+      ? spentTotal(rows)
+      : rows.reduce(
+          (sum, trip) =>
+            sum + (trip.items || [])
+              .filter((item) => (item.category || 'otros') === categoryId && Number(item.amount) > 0)
+              .reduce((s, item) => s + Number(item.amount), 0),
+          0,
+        );
+    return { key, endDay, amount, purchases: rows.length };
+  };
+
+  const current = collect(month);
+  const previous = collect(previousKey);
+  const comparable =
+    month <= currentMonth &&
+    current.purchases > 0 &&
+    previous.purchases > 0 &&
+    (categoryId == null || (current.amount > 0 && previous.amount > 0));
+  const diff = current.amount - previous.amount;
+  return {
+    current,
+    previous,
+    partial,
+    comparable,
+    diff,
+    pct: comparable && previous.amount > 0 ? (diff / previous.amount) * 100 : null,
+  };
+}
+
 export type MonthSpendPoint = {
   key: string;
   label: string;
@@ -501,7 +560,14 @@ export type PriceChangeRow = {
   deltaPct: number | null;
   overallPct: number | null;
   status: PriceStatus;
-  history: Array<{ unitPrice: number; date?: string }>;
+  history: Array<{
+    unitPrice: number;
+    date?: string;
+    qty?: number;
+    unit?: string;
+    amount?: number | null;
+    tripId?: string | null;
+  }>;
 };
 
 function priceSeries(product: ProductLike) {
@@ -509,9 +575,20 @@ function priceSeries(product: ProductLike) {
   return ordered
     .map((point) => {
       const comparable = comparableUnitPrice(point);
-      return comparable ? { ...comparable, date: point.date } : null;
+      return comparable
+        ? {
+            ...comparable,
+            date: point.date,
+            purchase: {
+              qty: point.qty,
+              unit: point.unit || 'und',
+              amount: point.amount != null ? Number(point.amount) : Number(point.unitPrice) * Number(point.qty),
+              tripId: point.tripId,
+            },
+          }
+        : null;
     })
-    .filter((point): point is { unit: string; price: number; date: string | undefined } => point != null);
+    .filter((point): point is NonNullable<typeof point> => point != null);
 }
 
 /** Filas de precio. Un solo dato no se confunde con un precio estable. */
@@ -529,7 +606,7 @@ export function priceChangeRows(products: Record<string, ProductLike>): PriceCha
     if (!series.length) continue;
     const unit = series[series.length - 1].unit;
     const same = series.filter((point) => point.unit === unit);
-    const history = same.map((point) => ({ unitPrice: point.price, date: point.date }));
+    const history = same.map((point) => ({ unitPrice: point.price, date: point.date, ...point.purchase }));
     const last = history[history.length - 1];
     if (history.length < 2) {
       rows.push({
