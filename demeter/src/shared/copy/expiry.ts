@@ -121,7 +121,7 @@ export const expiryCopy = {
   compactExpired: (count: number) => `${count} alimentos ya vencieron`,
   compactMore: (summary: string, more: number) => `${summary} · ${more} más por vencer`,
   compactEmpty: 'Agrega una fecha de vencimiento cuando quieras',
-  foodRelative: (relative: string) => relative.charAt(0).toUpperCase() + relative.slice(1),
+  detailRelative: (relative: string) => `Este alimento ${relative}`,
   expiredShort: 'Vencido. No lo consumas.',
   listIntro: 'Organiza tus alimentos según la fecha que registraste.',
   soon: 'Próximos a vencer',

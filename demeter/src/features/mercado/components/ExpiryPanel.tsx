@@ -197,10 +197,11 @@ export function ExpiryPanel({
             {categoryMeta(item.category || '', state.settings.customCategories).emoji}
           </Text>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Text style={s.name}>{item.name}</Text>
-            <Text style={active ? s.expiry : s.meta}>
-              {active ? c.foodRelative(relative) : `✓ ${status}`}
+            <Text style={s.name}>
+              {item.name}
+              {active ? <Text style={s.expiry}>{'\n'}{relative}</Text> : null}
             </Text>
+            {!active ? <Text style={s.meta}>✓ {status}</Text> : null}
             <Text style={s.meta}>
               {multiple ? `${c.batch(batchNumber)} · ` : ''}
               {formatExpiryDate(batch.date)}
@@ -326,7 +327,7 @@ export function ExpiryPanel({
             <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
               <Text style={typography.title} accessibilityRole="header">{item.name}</Text>
               <Text style={batch.status === 'available' ? s.expiry : s.meta}>
-                {batch.status === 'available' ? c.foodRelative(expiryText(batch.date, now)) : c.statuses[batch.status]}
+                {batch.status === 'available' ? c.detailRelative(expiryText(batch.date, now)) : c.statuses[batch.status]}
               </Text>
             </View>
           </View>
