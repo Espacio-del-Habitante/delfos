@@ -704,7 +704,9 @@ test('E09', 'Comparar 500 g con 1 kg', async (t) => {
   await click(a, 'Agregar otro producto');
   await manualProduct(a, 'C', { name: 'Arroz', price: 6000, content: 250, unit: 'g', packCount: 4, basis: 'per_unit' });
   await manualProduct(a, 'D', { name: 'Arroz', price: 6000, content: 1000, unit: 'g', packCount: 4, basis: 'total' });
-  await showComparison(a, 4);
+  // Al agregar productos desde el resultado, la comparación se actualiza automáticamente.
+  await see(a, 'D · Arroz', dialog(a));
+  await see(a, 'Resultado de la comparación', dialog(a));
   const body = await text(a, dialog(a));
   const c = body.slice(body.indexOf('C · Arroz', body.indexOf('Menor precio total')), body.indexOf('D · Arroz', body.indexOf('Menor precio total')));
   const d = body.slice(body.indexOf('D · Arroz', body.indexOf('Menor precio total')));
@@ -1036,11 +1038,11 @@ test('E21', 'Dos lotes con fechas y recordatorios independientes', async (t) => 
 test('E22', 'Consumir alimento y cancelar su recordatorio', async (t) => {
   const a = await open(t, { clock: EXPIRY_CLOCK });
   await openExpiry(a);
-  await addExpiryProduct(a, { dates: ['13/01/2027', '13/01/2027'] });
+  await addExpiryProduct(a, { dates: ['12/01/2027', '13/01/2027', '20/01/2027'] });
   await enableReminders(a);
   await until(async () => (await activeNotifications(a)).length === 2);
   const first = (await batches(a))[0];
-  await expiryDetail(a, '13/01/2027');
+  await expiryDetail(a, '12/01/2027');
   await click(a, 'Ya lo consumí');
   await until(async () => (await batches(a)).filter((b) => b.status === 'consumed').length === 1);
   const after = await batches(a);
@@ -1049,13 +1051,18 @@ test('E22', 'Consumir alimento y cancelar su recordatorio', async (t) => {
   await until(async () => (await activeNotifications(a)).length === 1, 'No se cerró la notificación del lote consumido');
   await expiryDetail(a, '13/01/2027');
   await click(a, 'Ya lo consumí');
+  await until(async () => (await batches(a)).filter((b) => b.status === 'consumed').length === 2);
+  // Consumir también un lote cuyo recordatorio todavía no ha llegado.
+  await expiryDetail(a, '20/01/2027');
+  await see(a, 'Recordatorio: 17/01/2027, 9:00 a. m.');
+  await click(a, 'Ya lo consumí');
   await until(async () => (await batches(a)).every((b) => b.status === 'consumed'));
   await until(async () => (await activeNotifications(a)).length === 0);
   await see(a, 'No tienes alimentos disponibles con fecha de vencimiento.', dialog(a));
   assert.equal(await control(a, /^Ver leche, vencimiento/).count(), 0);
   await shot(t);
-  await setTime(a, '2027-01-12T10:00:00-05:00');
-  assert.equal((await notificationLog(a)).length, 2, 'Se repitió una notificación cancelada');
+  await setTime(a, '2027-01-17T10:00:00-05:00');
+  assert.equal((await notificationLog(a)).length, 2, 'Se mostró una notificación de un alimento consumido');
   await see(a, 'Por consumir pronto');
   await absent(a, /Por consumir pronto ·/);
   assert.equal(await control(a, /^Ver leche, vencimiento/).count(), 0);
@@ -1200,7 +1207,7 @@ test('E26', 'Funciones locales sin conexión', async (t) => {
   await openCompare(a);
   await upload(a, 'coffee-a.png', llm.coffeeA);
   await see(a, /No pudimos leer la foto/, undefined, 15000);
-  await click(a, 'Escribir producto');
+  await control(a, 'Escribir producto', 'button', dialog(a)).first().click();
   await field(a, 'Nombre, producto A').fill('Café');
   await field(a, 'Precio total del empaque (COP), producto A').fill('10000');
   await field(a, 'Contenido neto, producto A').fill('500');
