@@ -662,7 +662,7 @@ try {
     await go(page, 'Estadísticas');
     await page.getByText('Cambios de precio').scrollIntoViewIfNeeded().catch(() => {});
     const text = await bodyText(page);
-    const ok = text.includes(cop(40000)) && text.includes(cop(38000)) && (text.includes('-5%') || text.includes('-5,00%') || text.includes('−5%'));
+    const ok = text.includes(cop(40000)) && text.includes(cop(38000)) && (text.includes('-5%') || text.includes('-5,00%') || text.includes('−5%') || text.includes('−5,00%'));
     record({
       id: 'E2E-16',
       scenario: 'Comparación entre presentaciones',
