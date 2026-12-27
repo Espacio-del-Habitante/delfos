@@ -23,7 +23,6 @@ export const proposalCopy = {
   customDiet: 'Tus preferencias de alimentación',
   customDietPlaceholder: 'Ej.: me gusta el arroz, sin cebolla',
   customDietHint: 'Escribe los alimentos que prefieres. Para excluir alguno, escribe «sin» antes de su nombre.',
-  fitnessHint: 'Tu perfil Fitness orienta la opción inicial hacia alimentos ricos en proteína.',
   restrictions: {
     allergies: 'Alergias declaradas',
     intolerances: 'Intolerancias',

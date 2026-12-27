@@ -13,7 +13,7 @@ import {
   positiveNumber,
   type FoodGroup,
 } from './food';
-import { defaultFoodProfile, foodConflict, validateProfile, type FoodProfile, type ProposalItem } from './planning';
+import { customFoodRules as customRules, defaultFoodProfile, foodConflict, foodSingulars as singulars, validateProfile, type FoodProfile, type ProposalItem } from './planning';
 import type { TripLike } from './stats';
 
 /** Cantidades orientativas por persona y semana. c: económico, e: fácil, p: proteína. */
@@ -80,15 +80,6 @@ export type MarketFood = {
 
 const DISCRETE = new Set(['und', 'paq', 'lata', 'bolsa', 'cubeta', 'botella']);
 
-function singulars(term: string): string[] {
-  const t = foldFood(term);
-  const out = new Set([t, foodKey(t)]);
-  if (t.endsWith('ces')) out.add(`${t.slice(0, -3)}z`);
-  if (t.endsWith('es')) out.add(t.slice(0, -2));
-  if (t.endsWith('s')) out.add(t.slice(0, -1));
-  return [...out].filter(Boolean).map(foodKey);
-}
-
 const CATALOG_KEYS = new Map(CATALOG.map((f) => [foodKey(f[0]), f]));
 
 export function proposalKey(name: string): string {
@@ -106,56 +97,12 @@ export function proposalGroup(item: Pick<ProposalItem, 'name' | 'category'>): Fo
   return group;
 }
 
-export function initialMarketProfile(shopProfile?: string): FoodProfile {
-  const profile = defaultFoodProfile();
-  if (shopProfile === 'fitness') profile.diet = 'proteina';
-  return profile;
-}
-
-function restrictionTerms(term: string): string[] {
-  let t = foldFood(term)
-    .replace(/^(?:alergia|alergico|alergica|intolerancia|intolerante)\s+(?:a\s+(?:la|los|las|el)\s+|a\s+|al\s+)/, '')
-    .replace(/^(?:el|la|los|las)\s+/, '');
-  if (['leche de vaca', 'proteina de la leche', 'proteina lactea', 'proteinas de la leche'].includes(t)) t = 'leche';
-  if (['nueces de arbol', 'frutos secos de arbol'].includes(t)) t = 'frutos secos';
-  if (t === 'frutos de mar') t = 'mariscos';
-  const variants = singulars(t);
-  // Conserva el término original y añade su forma singular para cubrir plurales.
-  return [...new Set([foldFood(term), ...variants])].filter(Boolean);
-}
-
-function customRules(profile: FoodProfile) {
-  if (profile.diet !== 'personalizada') return { excluded: [] as string[], preferred: '' };
-  const text = foldFood(profile.customDiet);
-  const excluded: string[] = [];
-  const preferred = text.replace(
-    /(?:^|[^a-z])(?:sin|evitar|evito|no como|no consumo|no me gustan|no me gusta|alergia a|alergia al|alergico a|alergica a|alergico al|alergica al)\s+([^,;.\n]+)/g,
-    (_match, phrase: string) => {
-      for (const part of phrase.split(/\s+(?:y|ni|e)\s+/)) {
-        const p = part.trim();
-        if (p) excluded.push(p);
-      }
-      return ' ';
-    },
-  );
-  return { excluded, preferred };
+export function initialMarketProfile(): FoodProfile {
+  return defaultFoodProfile();
 }
 
 export function marketFoodConflict(profile: FoodProfile | null | undefined, name: string) {
-  if (!profile) return null;
-  const key = proposalKey(name);
-  const custom = customRules(profile);
-  const expand = (terms: string[]) => [...new Set(terms.flatMap(restrictionTerms))];
-  const declared = profile.restrictions === 'declared';
-  const normalized: FoodProfile = {
-    ...profile,
-    restrictions: declared || custom.excluded.length ? 'declared' : profile.restrictions,
-    allergies: declared ? expand(profile.allergies) : [],
-    intolerances: declared ? expand(profile.intolerances) : [],
-    avoids: expand([...(declared ? profile.avoids : []), ...custom.excluded]),
-    dislikes: declared ? expand(profile.dislikes) : [],
-  };
-  return foodConflict(normalized, [name, key]);
+  return foodConflict(profile, [name, proposalKey(name)]);
 }
 
 function closedHistory(trips: TripLike[]) {
@@ -365,7 +312,8 @@ export function parseMarketProposal(raw: string, profile: FoodProfile, trips: Tr
     const item = rawItem as Record<string, unknown>;
     if (typeof item.name !== 'string' || !item.name.trim() || item.name.length > 100) return null;
     const key = proposalKey(item.name);
-    if (marketFoodConflict(profile, item.name)) return null;
+    // Los alimentos incompatibles se excluyen; los demás productos válidos se conservan.
+    if (marketFoodConflict(profile, item.name)) continue;
     const food = available.get(key);
     if (!food) return null;
     if (seen.has(key)) return null;
@@ -386,7 +334,7 @@ export function parseMarketProposal(raw: string, profile: FoodProfile, trips: Tr
     // Solo copia campos permitidos: cualquier precio del modelo se descarta.
     out.push(makeItem(food, item.qty, unit));
   }
-  return out;
+  return out.length ? out : null;
 }
 
 export function validMarketProfile(value: unknown): FoodProfile | null {

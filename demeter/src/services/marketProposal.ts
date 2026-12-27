@@ -89,16 +89,12 @@ export async function generateMarketProposal(
         const history = available.filter((f) => f.frequency > 0)
           .sort((a, b) => b.frequency - a.frequency)
           .map((f) => f.name);
-        const prompt = `${buildMarketProposalPrompt({
+        const prompt = buildMarketProposalPrompt({
           profile: profileForAi(profile),
           history,
           available: available.map((f) => f.name),
-        })}
-Elige únicamente productos de esta lista y conserva su nombre, unidad y categoría:
-${JSON.stringify(available.map(({ name, qty, unit, category }) => ({ name, qty, unit, category })))}
-Las cantidades anteriores son orientativas; puedes ajustarlas sin superar cuatro veces esa cantidad.
-Para und, paq, lata, bolsa, cubeta y botella usa cantidades enteras.
-Si el estilo es habitual, prioriza los productos del historial.`;
+          catalog: available.map(({ name, qty, unit, category }) => ({ name, qty, unit, category })),
+        });
 
         let timer: ReturnType<typeof setTimeout> | undefined;
         let raw: string;

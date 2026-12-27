@@ -20,7 +20,7 @@ import {
   parseProposalQuantity,
   type MarketProposalError,
 } from '../../../services/marketProposal';
-import { getActiveTrip, getPlanning, getShopProfile, getState, initStore, subscribe, updateActiveTripBudget } from '../../../services/store';
+import { getActiveTrip, getPlanning, getState, initStore, subscribe, updateActiveTripBudget } from '../../../services/store';
 import { formatCop, formatUnit } from '../../../shared/format';
 import {
   Choice,
@@ -153,7 +153,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
   const [step, setStep] = useState(0);
   const [single, setSingle] = useState(false);
   const [fresh, setFresh] = useState(true);
-  const [draft, setDraft] = useState<Draft>(() => toDraft(initialMarketProfile(getShopProfile()), true));
+  const [draft, setDraft] = useState<Draft>(() => toDraft(initialMarketProfile(), true));
   const [baseline, setBaseline] = useState('');
   const [error, setError] = useState('');
   const [failure, setFailure] = useState<{ error: MarketProposalError; local: ProposalItem[] } | null>(null);
@@ -176,7 +176,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
   const trips = getState().trips;
 
   function startFresh() {
-    const d = toDraft(initialMarketProfile(getShopProfile()), true);
+    const d = toDraft(initialMarketProfile(), true);
     setDraft(d);
     setBaseline(JSON.stringify(d));
     setFresh(true);
@@ -378,7 +378,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
 
   function skip() {
     // Al modificar, omitir conserva la respuesta guardada, incluidas las alergias.
-    const source = !fresh && saved ? saved : initialMarketProfile(getShopProfile());
+    const source = !fresh && saved ? saved : initialMarketProfile();
     const base = toDraft(source, !(!fresh && saved));
     const d = { ...draft };
     if (step === 2) {
@@ -570,7 +570,6 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
 
         {step === 2 ? (
           <>
-            {getShopProfile() === 'fitness' && fresh ? <Text style={styles.hint}>{c.fitnessHint}</Text> : null}
             <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel={c.questions[2]}>
               {DIETS.map((diet) => (
                 <View key={diet.id} style={cellStyle(width < 360)}>

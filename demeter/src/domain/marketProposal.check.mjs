@@ -16,9 +16,7 @@ import {
 import { FOOD_GROUPS } from './food.ts';
 
 const base = defaultFoodProfile();
-assert.equal(initialMarketProfile('fitness').diet, 'proteina');
-assert.equal(initialMarketProfile('divertido').diet, 'variada');
-assert.equal(initialMarketProfile('excentrico').diet, 'variada');
+assert.equal(initialMarketProfile().diet, 'variada');
 
 const one = localMarketProposal(base, []);
 assert.ok(one.length >= 6);
@@ -95,6 +93,7 @@ for (const bad of [
 
 assert.equal(parse([rice, { ...rice, name: 'Arroz blanco' }]), null);
 assert.equal(parse([eggs], vegan), null);
+assert.deepEqual(parse([rice, eggs, { name: 'maní', qty: 100, unit: 'g', category: 'snacks' }], vegan).map((i) => i.name), ['Arroz']);
 assert.equal(parse([]), null);
 assert.equal(parseMarketProposal('no es json', base, trips), null);
 assert.equal(parseMarketProposal('[]', base, trips), null);

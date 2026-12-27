@@ -1,4 +1,4 @@
-import { foldFood, hasFoodWord, normalizeUnit, positiveNumber } from './food';
+import { foldFood, foodKey, hasFoodWord, normalizeUnit, positiveNumber } from './food';
 import { CATEGORIES } from './categories';
 
 export type DietId = 'variada' | 'vegetariana' | 'vegana' | 'proteina' | 'facil' | 'personalizada';
@@ -290,9 +290,60 @@ function stripPlantDairy(text: string) {
 
 export type FoodConflict = { kind: 'allergy' | 'intolerance' | 'diet' | 'avoid' | 'dislike'; term: string };
 
+export function foodSingulars(term: string): string[] {
+  const t = foldFood(term);
+  const out = new Set([t, foodKey(t)]);
+  if (t.endsWith('ces')) out.add(`${t.slice(0, -3)}z`);
+  if (t.endsWith('es')) out.add(t.slice(0, -2));
+  if (t.endsWith('s')) out.add(t.slice(0, -1));
+  return [...out].filter(Boolean).map(foodKey);
+}
+
+function restrictionTerms(term: string): string[] {
+  let t = foldFood(term)
+    .replace(/^(?:alergia|alergico|alergica|intolerancia|intolerante)\s+(?:a\s+(?:la|los|las|el)\s+|a\s+|al\s+)/, '')
+    .replace(/^(?:el|la|los|las)\s+/, '');
+  if (['leche de vaca', 'proteina de la leche', 'proteina lactea', 'proteinas de la leche'].includes(t)) t = 'leche';
+  if (['nueces de arbol', 'frutos secos de arbol'].includes(t)) t = 'frutos secos';
+  if (t === 'frutos de mar') t = 'mariscos';
+  const variants = foodSingulars(t);
+  // Conserva el término original y añade su forma singular para cubrir plurales.
+  return [...new Set([foldFood(term), ...variants])].filter(Boolean);
+}
+
+export function customFoodRules(profile: FoodProfile) {
+  if (profile.diet !== 'personalizada') return { excluded: [] as string[], preferred: '' };
+  const text = foldFood(profile.customDiet);
+  const excluded: string[] = [];
+  const preferred = text.replace(
+    /(?:^|[^a-z])(?:sin|evitar|evito|no como|no consumo|no me gustan|no me gusta|alergia a|alergia al|alergico a|alergica a|alergico al|alergica al)\s+([^,;.\n]+)/g,
+    (_match, phrase: string) => {
+      for (const part of phrase.split(/\s+(?:y|ni|e)\s+/)) {
+        const p = part.trim();
+        if (p) excluded.push(p);
+      }
+      return ' ';
+    },
+  );
+  return { excluded, preferred };
+}
+
 /** Revisa nombre, ingredientes y, para recetas, instrucciones. */
 export function foodConflict(profile: FoodProfile | null | undefined, texts: string[]): FoodConflict | null {
   if (!profile) return null;
+  const rules = customFoodRules(profile);
+  if (profile.restrictions === 'declared' || rules.excluded.length) {
+    const declared = profile.restrictions === 'declared';
+    const expand = (terms: string[]) => [...new Set(terms.flatMap(restrictionTerms))];
+    profile = {
+      ...profile,
+      restrictions: 'declared',
+      allergies: declared ? expand(profile.allergies) : [],
+      intolerances: declared ? expand(profile.intolerances) : [],
+      avoids: expand([...(declared ? profile.avoids : []), ...rules.excluded]),
+      dislikes: declared ? expand(profile.dislikes) : [],
+    };
+  }
   const raw = foldFood(texts.filter(Boolean).join(' . '));
   const check = (terms: string[], kind: FoodConflict['kind']): FoodConflict | null => {
     for (const term of terms) {

@@ -1,4 +1,4 @@
-import { bogotaDateOnly } from './dates';
+import { localDate } from './expiry';
 import {
   convertFoodQty,
   foldFood,
@@ -209,7 +209,7 @@ export function addDays(date: string, days: number) {
 }
 
 export function mealToday() {
-  return bogotaDateOnly(new Date())!;
+  return localDate(new Date());
 }
 
 export function weekDates(start: string) {
@@ -243,7 +243,8 @@ export function availableFoods(
     const active = trip.id === activeTripId && trip.status !== 'closed';
     const closed = trip.status === 'closed' && !trip.excludeFromStats;
     if (!active && !closed) continue;
-    const purchased = bogotaDateOnly(trip.closedAt || trip.createdAt);
+    const purchaseDate = new Date(trip.closedAt || trip.createdAt);
+    const purchased = Number.isNaN(purchaseDate.getTime()) ? null : localDate(purchaseDate);
     const recent = active || (!!purchased && purchased >= cutoff && purchased <= today);
     for (const item of trip.items) {
       if (item.category === 'aseo' || item.needsReview) continue;
