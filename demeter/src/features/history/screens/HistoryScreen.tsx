@@ -35,6 +35,7 @@ import { featureEnabled } from '../../../shared/featureFlags';
 import { textMatches, tripMatchesSearch } from '../../../shared/searchText';
 import { tripShareMessage } from '../../../domain/shareDetail';
 import { uiCopy } from '../../../shared/uiCopy';
+import { HistoryExpiry } from '../../mercado/components/ExpiryItemEditor';
 
 type Props = { onNewTrip?: () => void };
 
@@ -423,6 +424,7 @@ function TripDetail({
                 <Text style={styles.muted}>
                   {formatQty(item.qty, item.unit)} · {meta.label}
                 </Text>
+                <HistoryExpiry tripId={t.id} item={item} />
               </View>
               <Text style={[styles.itemAmt, item.amount == null && styles.itemAmtMissing]}>
                 {item.amount == null ? 'sin precio' : formatCop(item.amount)}
