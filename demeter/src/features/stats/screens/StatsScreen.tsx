@@ -743,9 +743,14 @@ export function StatsScreen() {
                             {emoji(row.category)}
                             <View style={[ds.flex, { gap: 2 }]}>
                               <Text style={ds.name}>{capital(row.name)}</Text>
-                              <Text style={ds.amountLeft}>
-                                {uiCopy.stats.pricePer(formatCop(row.unitPrice), formatUnit(row.unit))}
-                              </Text>
+                              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.xs }}>
+                                <Text style={ds.amountLeft}>
+                                  {uiCopy.stats.pricePer(formatCop(row.unitPrice), formatUnit(row.unit))}
+                                </Text>
+                                {row.previousPrice != null ? (
+                                  <Text style={ds.meta}>{uiCopy.stats.priceBefore(formatCop(row.previousPrice))}</Text>
+                                ) : null}
+                              </View>
                               <Text style={[ds.meta, { color: changeColor(row.delta) }]}>
                                 {row.status === 'insufficient'
                                   ? uiCopy.stats.priceInsufficient
