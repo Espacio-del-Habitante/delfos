@@ -493,6 +493,12 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
             accessibilityState={{ checked: ai.cloud_enabled }}
             aria-checked={ai.cloud_enabled}
             onPress={() => patchAi({ cloud_enabled: !ai.cloud_enabled })}
+            onKeyDown={(e) => {
+              if (Platform.OS === 'web' && (e.key === ' ' || e.nativeEvent?.key === ' ')) {
+                e.preventDefault();
+                if (!e.repeat) patchAi({ cloud_enabled: !ai.cloud_enabled });
+              }
+            }}
           >
             <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
               <Text style={[styles.label, { marginBottom: 0 }]}>{t.cloud}</Text>
