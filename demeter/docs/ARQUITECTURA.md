@@ -127,3 +127,7 @@ cd demeter && npm run check
 ```
 
 Cubre dominio, store, formato, tema, alertas, prompts de IA y `tsc --noEmit`. La lista viva está en `package.json`.
+
+## Planificación y aprovechamiento de alimentos
+
+Mercado incluye «Proponer mi mercado», «Comparar productos» y «Por consumir pronto». Estadísticas incluye la inflación personal y Recetas incluye «Planear mis comidas». La persistencia agrega el campo opcional `planning` y campos opcionales en los productos, compatibles con backups anteriores. Detalle y pruebas: `docs/PLANIFICACION.md`.
