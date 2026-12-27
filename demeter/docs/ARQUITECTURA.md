@@ -40,7 +40,7 @@ Más detalle: `docs/ARCHITECTURE.md`, `docs/SYSTEM_DESIGN.md`, `docs/AI_ARCHITEC
 
 ## Navegación y safe-area
 
-- Bottom nav: superficie redondeada con icono y etiqueta, `navDockBottom(insets.bottom)`. Tokens visuales en `shared/theme.ts`.
+- Bottom nav: cápsula flotante con iconos y etiquetas accesibles, `navDockBottom(insets.bottom)`. Tokens visuales en `shared/theme.ts`.
 - FABs / composer: `floatingDockBottom` = tope de píldora + gap.
 - Listas: `contentBottomPad` para no quedar bajo el dock.
 

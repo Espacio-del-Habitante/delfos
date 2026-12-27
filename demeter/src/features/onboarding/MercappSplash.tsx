@@ -209,9 +209,6 @@ export function MercappSplash({ onDone }: Props) {
       accessibilityViewIsModal
       accessibilityLabel={uiCopy.common.loadingBrand}
     >
-      <View style={styles.glowBlob} />
-      <View style={styles.glowBlobSoft} />
-
       <View style={styles.stage}>
         <Animated.View
           style={[
@@ -341,22 +338,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.bg,
-  },
-  glowBlob: {
-    position: 'absolute',
-    width: 280,
-    height: 280,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primarySoft,
-    top: '28%',
-  },
-  glowBlobSoft: {
-    position: 'absolute',
-    width: 420,
-    height: 420,
-    borderRadius: radius.pill,
-    backgroundColor: colors.planSoft,
-    bottom: '8%',
   },
   stage: {
     alignItems: 'center',

@@ -114,7 +114,6 @@ export function Button({
           variant === 'ghost' && styles.btnGhostTxt,
           wrap && { textAlign: 'center' },
         ]}
-        numberOfLines={wrap ? undefined : 1}
       >
         {label}
       </Text>
@@ -542,7 +541,11 @@ export function BudgetSummary({
               {usage.over
                 ? `! ${uiCopy.common.over(formatCop(usage.excess))}`
                 : uiCopy.common.available(formatCop(usage.remaining))}
-              {' · '}{formatPercent(usage.usedPct)}
+            </Text>
+          ) : null}
+          {hasBudget ? (
+            <Text style={[typography.caption, { color: colors.onPrimaryMuted, fontVariant: ['tabular-nums'] }]}>
+              {formatPercent(usage.usedPct)}
             </Text>
           ) : null}
         </View>

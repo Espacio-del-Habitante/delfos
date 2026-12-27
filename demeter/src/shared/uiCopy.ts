@@ -17,7 +17,7 @@ export const uiCopy = {
     loadingBrand: 'MercApp cargando',
     available: (amount: string) => `${amount} disponibles`,
     over: (amount: string) => `Exceso de ${amount}`,
-    budget: (amount: string) => `Presupuesto ${amount}`,
+    budget: (amount: string) => `Presupuesto\u00a0${amount}`,
     noBudget: 'Sin presupuesto',
     priceUp: 'Subió',
     priceDown: 'Bajó',
