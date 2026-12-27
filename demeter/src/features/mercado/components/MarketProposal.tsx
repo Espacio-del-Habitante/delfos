@@ -611,6 +611,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
                       {key === 'allergies' ? <Notice text={uiCopy.planning.allergyWarning} tone="warn" /> : null}
                       <Field
                         label={c.restrictions[key]}
+                        accessibilityLabel={c.restrictionInput(c.restrictions[key])}
                         value={draft.foods[key]}
                         onChangeText={(text) => patch({ foods: { ...draft.foods, [key]: text } })}
                         placeholder={c.restrictionPlaceholder}
@@ -756,17 +757,19 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
               onPress={() => void leaveResults(() => editProfile(0))} />
           </View>
           <View style={styles.grid}>
-            <View style={[styles.metric, { flexBasis: width < 360 ? '100%' : '44%' }]}>
+            <View style={[styles.metric, { flexBasis: width < 600 ? '100%' : '44%' }]}>
               <Text style={p.muted}>{totals.pending ? c.partial(totals.pending) : c.total}</Text>
               <Text style={styles.total}>{totals.pending === items.length && items.length > 0 ? c.pending : formatCop(totals.known)}</Text>
             </View>
             {saved.budget != null ? (
-              <View style={[styles.metric, { flexBasis: width < 360 ? '100%' : '44%' }]}>
+              <View style={[styles.metric, { flexBasis: width < 600 ? '100%' : '44%' }]}>
                 <BudgetIndicator
                   text={totals.known > saved.budget
                     ? c.over(formatCop(totals.known - saved.budget))
-                    : c.within(formatCop(saved.budget))}
-                  tone={totals.known > saved.budget ? 'over' : 'ok'}
+                    : totals.pending > 0
+                      ? c.budgetValue(formatCop(saved.budget))
+                      : c.within(formatCop(saved.budget))}
+                  tone={totals.known > saved.budget ? 'over' : totals.pending > 0 ? 'none' : 'ok'}
                 />
               </View>
             ) : null}

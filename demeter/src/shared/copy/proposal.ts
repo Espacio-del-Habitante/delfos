@@ -29,6 +29,7 @@ export const proposalCopy = {
     avoids: 'Ingredientes que no consumo',
     dislikes: 'Alimentos que no me gustan',
   },
+  restrictionInput: (label: string) => `${label}: escribe los alimentos`,
   restrictionDescriptions: {
     allergies: 'Restricción estricta: excluimos estos alimentos y sus derivados.',
     intolerances: 'Excluimos los alimentos que no toleras.',
@@ -133,7 +134,7 @@ export const proposalCopy = {
   pending: 'Precio pendiente',
   add: 'Agregar al carrito',
   addOne: (name: string) => `Agregar ${name} al carrito`,
-  addSelected: (n: number) => n ? `Agregar ${n} al carrito` : 'Elige al menos un producto',
+  addSelected: (n: number) => n ? `Agregar ${n} al carrito` : 'Selecciona un producto',
   inCart: 'Ya está en tu carrito',
   added: (n: number, skipped: number) => {
     const text = `Agregué ${n} ${n === 1 ? 'producto' : 'productos'} al carrito`;

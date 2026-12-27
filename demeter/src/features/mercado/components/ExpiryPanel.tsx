@@ -46,12 +46,23 @@ type Screen =
   | { view: 'select' }
   | { view: 'add' };
 
-export function ExpiryPanel({ onExploreRecipes }: { onExploreRecipes?: (food: string) => void }) {
+export function useExpiryNavigation() {
+  const [stack, setStack] = useState<Screen[]>([]);
+  const [showAll, setShowAll] = useState(false);
+  return { stack, setStack, showAll, setShowAll };
+}
+
+export function ExpiryPanel({
+  onExploreRecipes,
+  navigation,
+}: {
+  onExploreRecipes?: (food: string) => void;
+  navigation: ReturnType<typeof useExpiryNavigation>;
+}) {
   useStoreTick(subscribe);
   useStoreTick(subscribeExpiryReminderStatus);
   const [now, setNow] = useState(() => new Date());
-  const [stack, setStack] = useState<Screen[]>([]);
-  const [showAll, setShowAll] = useState(false);
+  const { stack, setStack, showAll, setShowAll } = navigation;
   const [query, setQuery] = useState('');
   const [dirty, setDirty] = useState(false);
   const [pending, setPending] = useState<(() => void) | null>(null);
@@ -140,6 +151,8 @@ export function ExpiryPanel({ onExploreRecipes }: { onExploreRecipes?: (food: st
     const { trip, item, batch } = entry;
     const relative = expiryText(batch.date, now);
     const expired = daysUntilExpiry(batch.date, now) < 0;
+    const multiple = (item.expiryBatches || []).length > 1;
+    const batchNumber = (item.expiryBatches || []).findIndex((b) => b.id === batch.id) + 1;
     return (
       <Pressable
         key={entry.key}
@@ -153,7 +166,7 @@ export function ExpiryPanel({ onExploreRecipes }: { onExploreRecipes?: (food: st
           } else push(next);
         }}
         accessibilityRole="button"
-        accessibilityLabel={c.open(item.name, formatExpiryDate(batch.date), relative)}
+        accessibilityLabel={c.open(item.name, formatExpiryDate(batch.date), relative) + (multiple ? `, ${c.batch(batchNumber)}` : '')}
         style={({ pressed }) => [s.row, expired && { backgroundColor: colors.errorBg }, pressed && { opacity: 0.8 }]}
       >
         <Text style={s.emoji} accessibilityElementsHidden importantForAccessibility="no">
@@ -165,6 +178,7 @@ export function ExpiryPanel({ onExploreRecipes }: { onExploreRecipes?: (food: st
           </Text>
           {!openDirect ? (
             <Text style={s.meta}>
+              {multiple ? `${c.batch(batchNumber)} · ` : ''}
               {formatExpiryDate(batch.date)}
               {batch.qty != null ? ` · ${formatQty(batch.qty, item.unit)}` : ''}
             </Text>

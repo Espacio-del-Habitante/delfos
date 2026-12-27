@@ -111,6 +111,12 @@ export function Choice({
   return (
     <Pressable
       onPress={onPress}
+      onKeyDown={(e: any) => {
+        if (Platform.OS === 'web' && (e.key === ' ' || e.nativeEvent?.key === ' ')) {
+          e.preventDefault();
+          if (!disabled && !e.repeat && !e.nativeEvent?.repeat) onPress();
+        }
+      }}
       disabled={disabled}
       accessibilityRole={multiple ? 'checkbox' : 'radio'}
       accessibilityLabel={accessibilityLabel || label}

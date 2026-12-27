@@ -77,7 +77,7 @@ import {
 } from '../../../services/speech';
 import { ItemEditSheet } from '../components/ItemEditSheet';
 import { ExpiryAddSheet } from '../components/ExpiryAddProduct';
-import { ExpiryPanel } from '../components/ExpiryPanel';
+import { ExpiryPanel, useExpiryNavigation } from '../components/ExpiryPanel';
 import { MarketProposal } from '../components/MarketProposal';
 import { CompareProducts } from '../components/CompareProducts';
 import { ScrollView } from 'react-native';
@@ -151,6 +151,7 @@ const headerGlyph = StyleSheet.create({
 type Props = { onOpenSettings?: () => void; onExploreRecipes?: (food: string) => void };
 
 export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
+  const expiryNavigation = useExpiryNavigation();
   const [planningView, setPlanningView] = useState<'proposal' | 'compare' | null>(null);
   const insets = useSafeAreaInsets();
   const keyboardInset = useKeyboardInset();
@@ -785,7 +786,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
           wrap
         />
       </View>
-      {!trackQuery.trim() ? <ExpiryPanel onExploreRecipes={onExploreRecipes} /> : null}
+      {!trackQuery.trim() ? <ExpiryPanel navigation={expiryNavigation} onExploreRecipes={onExploreRecipes} /> : null}
     </View>
   );
 

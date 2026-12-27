@@ -133,7 +133,7 @@ export const compareCopy = {
   selected: 'Seleccionado',
   selectAction: 'Seleccionar',
   addCart: 'Agregar al carrito',
-  choose: 'Elige al menos un producto',
+  choose: 'Selecciona un producto',
   saving: 'Guardando…',
   inCart: 'Ya está en tu carrito',
   added: 'Agregado al carrito',
