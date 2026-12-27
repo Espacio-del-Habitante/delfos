@@ -79,4 +79,74 @@ const saved = JSON.parse(await AsyncStorage.getItem('demeter_mercado_v1'));
 assert.equal(saved.planning.profile.people, 2);
 assert.equal(saved.settings.ai.api_key || '', '');
 
+
+// Cantidades de lotes vinculadas a la compra y compatibilidad con respaldos anteriores.
+{
+  const eggTrip = await store.startTrip({ budget: 100000 });
+  const split = [
+    { id: 'egg1', date: '2027-01-13', qty: 1, status: 'available' },
+    { id: 'egg2', date: '2027-01-20', qty: 1, status: 'available' },
+  ];
+  const baseEggs = { name: 'Huevos', qty: 2, unit: 'cubeta', amount: 40000, category: 'proteina', packQty: 30, packUnit: 'und' };
+  await assert.rejects(() => store.addItem({ ...baseEggs, expiryBatches: [{ ...split[0], qty: 30 }] }));
+  const { item: egg } = await store.addItem({ ...baseEggs, expiryBatches: split });
+  assert.equal(egg.unit, 'cubeta');
+  assert.equal(egg.packQty, 30);
+  await assert.rejects(() => store.setItemExpiryBatches(eggTrip.id, egg.id, [split[0], { ...split[1], qty: 2 }]));
+  await assert.rejects(() => store.updateItem(egg.id, { qty: 1 }));
+  assert.equal(egg.qty, 2);
+
+  await store.consumeItemExpiryBatch(eggTrip.id, egg.id, 'egg1', 0.5);
+  await assert.rejects(() => store.consumeItemExpiryBatch(eggTrip.id, egg.id, 'egg1', 1));
+  await assert.rejects(() => store.updateItem(egg.id, {
+    expiryBatches: [{ ...egg.expiryBatches[0], qty: 0.25 }, egg.expiryBatches[1]],
+  }));
+  assert.equal(egg.expiryBatches[0].consumedQty, 0.5);
+  const partialBackup = store.exportBackupObject();
+  await store.restoreFromBackupObject(partialBackup);
+  const restoredEgg = store.getState().trips.find((t) => t.id === eggTrip.id).items.find((i) => i.id === egg.id);
+  assert.equal(restoredEgg.expiryBatches[0].consumedQty, 0.5);
+  await store.consumeItemExpiryBatch(eggTrip.id, egg.id, 'egg1');
+  assert.equal(restoredEgg.expiryBatches[0].status, 'consumed');
+  await assert.rejects(() => store.consumeItemExpiryBatch(eggTrip.id, egg.id, 'egg1'));
+
+  const { item: rice2 } = await store.addItem({
+    name: 'Arroz conversión', qty: 2, unit: 'kg', amount: null, category: 'granos',
+    expiryBatches: [{ id: 'r', date: '2027-02-01', qty: 1.5, status: 'available' }],
+  });
+  await store.consumeItemExpiryBatch(eggTrip.id, rice2.id, 'r', 0.5);
+  await store.updateItem(rice2.id, { qty: 2000, unit: 'g' });
+  assert.equal(rice2.expiryBatches[0].qty, 1500);
+  assert.equal(rice2.expiryBatches[0].consumedQty, 500);
+
+  const legacyBackup = store.exportBackupObject();
+  const legacyEgg = legacyBackup.state.trips.find((t) => t.id === eggTrip.id).items.find((i) => i.id === egg.id);
+  legacyEgg.expiryBatches = [
+    { id: 'old1', date: '2026-01-13', qty: 30, status: 'available', unit: 'botella' },
+    { id: 'old2', date: '2027-01-20', qty: 30, status: 'available' },
+  ];
+  await store.restoreFromBackupObject(legacyBackup);
+  const oldEgg = () => store.getState().trips.find((t) => t.id === eggTrip.id).items.find((i) => i.id === egg.id);
+  assert.deepEqual(oldEgg().expiryBatches, legacyEgg.expiryBatches);
+  await store.updateItem(egg.id, { amount: 42000 });
+  await store.consumeItemExpiryBatch(eggTrip.id, egg.id, 'old1', 1);
+  assert.equal(oldEgg().expiryBatches[0].qty, 30);
+  assert.equal(oldEgg().expiryBatches[0].unit, 'botella');
+  await assert.rejects(() => store.setItemExpiryBatches(eggTrip.id, egg.id, [
+    ...oldEgg().expiryBatches,
+    { id: 'old3', date: '2027-02-01', qty: 1, status: 'available' },
+  ]));
+  await store.consumeItemExpiryBatch(eggTrip.id, egg.id, 'old2');
+  assert.equal(oldEgg().expiryBatches.length, 2);
+  await store.setItemExpiryBatches(eggTrip.id, egg.id, [
+    { ...oldEgg().expiryBatches[0], qty: 1 },
+    { ...oldEgg().expiryBatches[1], qty: 1 },
+  ]);
+  assert.deepEqual(oldEgg().expiryBatches.map((b) => b.qty), [1, 1]);
+  assert.deepEqual(
+    JSON.parse(await AsyncStorage.getItem('demeter_mercado_v1')).trips.find((t) => t.id === eggTrip.id).items.find((i) => i.id === egg.id).expiryBatches,
+    oldEgg().expiryBatches,
+  );
+}
+
 console.log('planning.integration check ok');

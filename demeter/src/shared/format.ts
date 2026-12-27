@@ -94,6 +94,10 @@ export function formatQty(qty: number | null | undefined, unit?: string) {
   return `${label} ${formatUnit(u, q)}`;
 }
 
+export function formatEggQty(qty: number) {
+  return `${formatCompareNumber(qty)} ${qty === 1 ? 'huevo' : 'huevos'}`;
+}
+
 export function uid(prefix = 'id') {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 }

@@ -41,7 +41,8 @@ import {
 import { VerticalWheel } from './VerticalWheel';
 import { InAppBrowser } from './InAppBrowser';
 import { ExpiryEditor } from '../../../shared/ExpiryEditor';
-import { normalizeExpiryBatches } from '../../../domain/expiry';
+import { parseDecimal } from '../../../domain/food';
+import { convertExpiryBatches, normalizeExpiryBatches, validateExpiryPurchase } from '../../../domain/expiry';
 import type { ExpiryBatch } from '../../../domain/planning';
 import { uiCopy } from '../../../shared/uiCopy';
 
@@ -464,6 +465,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
       // und↔paq / masa↔volumen: conservamos precio unitario y recalculamos total.
       syncTotalFromRate(qty, unitRateRef.current);
     }
+    setExpiryBatches((batches) => convertExpiryBatches(batches, unit, next));
     setUnit(next);
   }
 
@@ -514,14 +516,20 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     }
     let checkedExpiry: ExpiryBatch[] | undefined;
     const expiryChanged = JSON.stringify(expiryBatches) !== JSON.stringify(item!.expiryBatches || []);
-    if (expiryChanged || expiryBatches.length > 0) {
-      try {
-        checkedExpiry = normalizeExpiryBatches(expiryBatches);
-      } catch (e) {
-        setExpiryOpen(true);
-        setSaveHint(e instanceof Error ? e.message : uiCopy.expiry.invalidBatch);
-        return;
+    try {
+      if (expiryChanged) checkedExpiry = normalizeExpiryBatches(expiryBatches);
+      const nextBatches = checkedExpiry ?? expiryBatches;
+      if (nextBatches.length) {
+        validateExpiryPurchase(
+          { qty: q, unit },
+          nextBatches,
+          { purchase: item!, batches: item!.expiryBatches },
+        );
       }
+    } catch (e) {
+      setExpiryOpen(true);
+      setSaveHint(e instanceof Error ? e.message : uiCopy.expiry.invalidBatch);
+      return;
     }
     onSave({
       ...(checkedExpiry !== undefined ? { expiryBatches: checkedExpiry } : {}),
@@ -825,7 +833,19 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                   </Text>
                   <Icon name={expiryOpen ? 'chevron-up' : 'chevron-down'} size={20} />
                 </Pressable>
-                {expiryOpen ? <ExpiryEditor value={expiryBatches} onChange={setExpiryBatches} /> : null}
+                {expiryOpen ? (
+                  <ExpiryEditor
+                    value={expiryBatches}
+                    onChange={setExpiryBatches}
+                    purchase={{
+                      name,
+                      qty: parseDecimal(qtyText) ?? 0,
+                      unit,
+                      packQty: shownItem.packQty,
+                      packUnit: shownItem.packUnit,
+                    }}
+                  />
+                ) : null}
               </View>
 
               <View style={styles.photoRow}>

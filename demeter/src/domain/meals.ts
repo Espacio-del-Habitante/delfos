@@ -272,8 +272,10 @@ export function availableFoods(
         // Los demás lotes parciales se descuentan de forma conservadora.
         const partial = batches.filter((b) => b.qty != null);
         const blocked = partial
-          .filter((b) => b.status === 'consumed' || b.status === 'discarded' || b.date < today)
-          .reduce((sum, b) => sum + Number(b.qty), 0);
+          .reduce((sum, b) => {
+            if (b.status === 'consumed' || b.status === 'discarded' || b.date < today) return sum + Number(b.qty);
+            return sum + Math.min(Number(b.qty), Math.max(0, Number(b.consumedQty) || 0));
+          }, 0);
         push(Math.max(0, 1 - blocked / Number(item.qty)), expiry);
         continue;
       }
@@ -281,7 +283,10 @@ export function availableFoods(
         const qty = Math.max(0, Number(b.qty) || 0);
         const fraction = Math.min(qty, Math.max(0, Number(item.qty) - assigned)) / Number(item.qty);
         assigned += qty;
-        if (b.status === 'available' || b.status === 'untracked') push(fraction, b.date);
+        if (b.status === 'available' || b.status === 'untracked') {
+          const consumed = Math.min(qty, Math.max(0, Number(b.consumedQty) || 0));
+          push(qty > 0 ? fraction * ((qty - consumed) / qty) : fraction, b.date);
+        }
       }
       if (recent && assigned < Number(item.qty)) {
         push(1 - assigned / Number(item.qty), null);
