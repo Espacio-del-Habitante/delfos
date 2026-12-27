@@ -52,7 +52,6 @@ export function useKeyboardInset() {
 
 /** Espacio visible para una hoja; Safari puede desplazar toda la vista al abrir el teclado. */
 export function useKeyboardViewport() {
-  const native = useNativeKeyboard(Platform.OS === 'android');
   const [area, setArea] = useState<Area | null>(null);
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined' || !window.visualViewport) return;
