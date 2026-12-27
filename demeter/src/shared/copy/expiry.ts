@@ -112,6 +112,31 @@ export const expiryCopy = {
   allTracked: 'Ver todos los que sigo',
   onlySoon: 'Ver próximos a vencer',
   compactTitle: (n: number) => `Por consumir pronto · ${n}`,
+  compactSummary: (count: number, n: number) => {
+    const relative = expiryCopy.relative(n);
+    if (count === 1) return `1 alimento ${relative}`;
+    const plural = n < 0 ? relative.replace('venció', 'vencieron') : relative.replace('vence', 'vencen');
+    return `${count} alimentos ${plural}`;
+  },
+  compactExpired: (count: number) => `${count} alimentos ya vencieron`,
+  compactMore: (summary: string, more: number) => `${summary} · ${more} más por vencer`,
+  compactEmpty: 'Agrega una fecha de vencimiento cuando quieras',
+  detailRelative: (relative: string) => `Este alimento ${relative}`,
+  expiredShort: 'Vencido. No lo consumas.',
+  listIntro: 'Organiza tus alimentos según la fecha que registraste.',
+  soon: 'Próximos a vencer',
+  all: 'Alimentos que sigues',
+  archive: (n: number) => `Consumidos y archivados (${n})`,
+  archiveOpen: (name: string, status: string, date: string) => `Ver ${status.toLowerCase()}: ${name}, ${date}`,
+  consumeLabel: (name: string, batch?: number) => `Marcar ${name} como consumido${batch ? `, lote ${batch}` : ''}`,
+  consumeShort: 'Consumido',
+  restore: 'Volver a marcar como disponible',
+  archivedHint: 'Este alimento no genera recordatorios.',
+  permissionHint: 'Solo pediremos permiso para enviar notificaciones cuando actives los recordatorios. Los alimentos sin fecha no generan avisos.',
+  reminderEnabled: 'Recordatorios activados.',
+  webDeniedHelp: 'Para recibir notificaciones, permite el acceso en la configuración del navegador.',
+  productDetails: 'Datos del producto',
+  status: 'Estado del lote',
   summary: (n: number) => (n === 0 ? 'Sin fecha de vencimiento' : n === 1 ? '1 lote registrado' : `${n} lotes registrados`),
   reminderAt: (date: string) => `Recordatorio: ${date}, 9:00 a. m.`,
   reminderPast: 'El momento del aviso anticipado ya pasó. Revisa los recordatorios dentro de MercApp.',

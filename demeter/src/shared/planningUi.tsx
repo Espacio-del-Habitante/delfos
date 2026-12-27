@@ -248,7 +248,7 @@ export function Field({
       <Text style={planningStyles.label} nativeID={id}>{label}</Text>
       <Input
         inputRef={inputRef}
-        accessibilityLabelledBy={id}
+        accessibilityLabelledBy={accessibilityLabel && accessibilityLabel !== label ? undefined : id}
         accessibilityHint={error || hint}
         value={value}
         onChangeText={onChangeText}
