@@ -1,3 +1,4 @@
+import { ProductIcon } from '../../../shared/ProductIcon';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { AccessibilityInfo, Image, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import {
@@ -152,7 +153,8 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
     setEditor(entry);
     setReturnTo(back);
     setSubmitted(false);
-    setMore(false);
+    // En las fotos se muestran todos los datos detectados para poder corregirlos.
+    setMore(entry.fromPhoto);
     go('edit');
   }
 
@@ -186,6 +188,7 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
         if (editor) {
           const merged = mergeProductExtraction(editor.draft, extracted);
           setMessage(merged.conflict ? c.complementaryConflict : c.complementaryDone);
+          setMore(true);
         }
       } else {
         openEditor(
@@ -341,12 +344,17 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
   }
 
   const editorValidation = editor ? validateCompareDraft(editor.id, editor.draft, editor.conversion) : null;
+  // La vista previa no depende de que el usuario ya haya escrito el nombre.
+  const preview = editor
+    ? validateCompareDraft(editor.id, { ...editor.draft, name: 'producto', brand: '' }, editor.conversion).product
+    : null;
 
   function saveEditor() {
     if (!editor || busyRef.current) return;
     setSubmitted(true);
     if (!editorValidation?.product) {
-      if (editorValidation?.issues.brand) setMore(true);
+      const issues = editorValidation?.issues || {};
+      if (issues.brand || issues.packCount || issues.contentBasis) setMore(true);
       return;
     }
     const exists = entries.some((e) => e.id === editor.id);
@@ -781,43 +789,15 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
                 </View>
               ) : null}
 
-              <View style={ps.divider}>
-                <Text style={ps.heading}>{c.presentationTitle}</Text>
-              </View>
-              <View style={width >= 375 ? s.pair : ps.stack}>
-                <View style={width >= 375 ? s.flex : undefined}>
-                  <Field
-                    label={c.content}
-                    accessibilityLabel={c.fieldLabel(c.content, editor.label)}
-                    value={d.content}
-                    numeric
-                    placeholder={c.contentHint}
-                    onChangeText={(v) => change('content', v)}
-                    error={fieldError('content')}
-                  />
-                </View>
-                <View style={width >= 375 ? s.flex : undefined}>
-                  <Field
-                    label={c.packCount}
-                    accessibilityLabel={c.fieldLabel(c.packCount, editor.label)}
-                    value={d.packCount}
-                    numeric
-                    onChangeText={(v) => change('packCount', v)}
-                    error={fieldError('packCount')}
-                  />
-                </View>
-              </View>
-              <Text style={ps.muted}>{c.packHint}</Text>
-              {!d.packCount.trim() ? (
-                <Button
-                  wrap
-                  variant="ghost"
-                  label={c.oneUnit}
-                  accessibilityLabel={c.fieldLabel(c.oneUnit, editor.label)}
-                  onPress={() => change('packCount', '1')}
-                />
-              ) : null}
-
+              <Field
+                label={c.content}
+                accessibilityLabel={c.fieldLabel(c.content, editor.label)}
+                value={d.content}
+                numeric
+                placeholder={c.contentHint}
+                onChangeText={(v) => change('content', v)}
+                error={fieldError('content')}
+              />
               <Text style={ps.label}>{c.unit}</Text>
               <View style={ps.row} accessibilityRole="radiogroup" accessibilityLabel={c.fieldLabel(c.unit, editor.label)}>
                 {UNITS.map((u) => (
@@ -834,36 +814,23 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
               {fieldError('unit') ? <Text style={ps.error}>{fieldError('unit')}</Text> : null}
               {d.unit === 'lb' ? <Text style={ps.muted}>{c.pound}</Text> : null}
 
-              <Text style={ps.label}>{c.basis}</Text>
-              <View style={ps.row} accessibilityRole="radiogroup" accessibilityLabel={c.fieldLabel(c.basis, editor.label)}>
-                {(['per_unit', 'total'] as const).map((basis) => (
-                  <Choice
-                    key={basis}
-                    compact
-                    label={`${d.contentBasis === basis ? '✓ ' : ''}${basis === 'per_unit' ? c.perUnit : c.total}`}
-                    accessibilityLabel={c.fieldLabel(basis === 'per_unit' ? c.perUnit : c.total, editor.label)}
-                    selected={d.contentBasis === basis}
-                    onPress={() => change('contentBasis', basis)}
-                  />
-                ))}
+              <View style={s.preview} accessibilityLiveRegion="polite" testID="compare-preview">
+                <Text style={[ps.label, { color: colors.onCompare }]}>{c.preview}</Text>
+                {preview ? (
+                  <>
+                    <Text style={[ps.amount, { color: colors.onCompare }]}>
+                      {c.per(formatCopDecimal(preview.unitPrice), unitName(preview.normalizedUnit))}
+                    </Text>
+                    {preview.packCount > 1 ? (
+                      <Text style={[ps.body, { color: colors.onCompare }]}>
+                        {c.totalContent}: {formatCompareQty(preview.totalContent, preview.unit)}
+                      </Text>
+                    ) : null}
+                  </>
+                ) : (
+                  <Text style={[ps.body, { color: colors.onCompare }]}>{c.previewEmpty}</Text>
+                )}
               </View>
-              {fieldError('contentBasis') ? <Text style={ps.error}>{fieldError('contentBasis')}</Text> : null}
-              <Text style={ps.muted}>{c.basisHelp}</Text>
-
-              {editorValidation?.product ? (
-                <View style={s.preview}>
-                  <Text style={ps.label}>{c.totalContent}</Text>
-                  <Text style={ps.amount}>
-                    {formatCompareQty(editorValidation.product.totalContent, editorValidation.product.unit)}
-                  </Text>
-                  <Text style={ps.body}>
-                    {c.per(
-                      formatCopDecimal(editorValidation.product.unitPrice),
-                      unitName(editorValidation.product.normalizedUnit),
-                    )}
-                  </Text>
-                </View>
-              ) : null}
 
               <Pressable
                 accessibilityRole="button"
@@ -871,43 +838,86 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
                 accessibilityState={{ expanded: more }}
                 aria-expanded={more}
                 onPress={() => setMore(!more)}
-                style={s.toggle}
+                style={[s.toggle, ps.between]}
               >
                 <Text style={[ps.label, { color: colors.primaryDark }]}>{more ? c.less : c.more}</Text>
+                <Icon name={more ? 'chevron-up' : 'chevron-down'} size={20} />
               </Pressable>
-              {more ? (
-                <Field
-                  label={c.brand}
-                  accessibilityLabel={c.fieldLabel(c.brand, editor.label)}
-                  value={d.brand}
-                  onChangeText={(v) => change('brand', v)}
-                  error={fieldError('brand')}
-                />
-              ) : d.brand ? (
-                <Text style={ps.body}>{c.brand}: {d.brand}</Text>
+              {!more && (d.brand || (d.packCount && d.packCount !== '1')) ? (
+                <Text style={ps.muted}>
+                  {[
+                    d.brand ? `${c.brand}: ${d.brand}` : '',
+                    d.packCount && d.packCount !== '1' ? `${c.packCount}: ${d.packCount}` : '',
+                  ].filter(Boolean).join(' · ')}
+                </Text>
               ) : null}
-            </View>
+              {more ? (
+                <View style={ps.stack}>
+                  <Field
+                    label={c.brand}
+                    accessibilityLabel={c.fieldLabel(c.brand, editor.label)}
+                    value={d.brand}
+                    onChangeText={(v) => change('brand', v)}
+                    error={fieldError('brand')}
+                  />
+                  <Field
+                    label={c.packCount}
+                    accessibilityLabel={c.fieldLabel(c.packCount, editor.label)}
+                    value={d.packCount}
+                    numeric
+                    onChangeText={(v) => change('packCount', v)}
+                    error={fieldError('packCount')}
+                  />
+                  <Text style={ps.muted}>{c.packHint}</Text>
+                  {!d.packCount.trim() ? (
+                    <Button
+                      wrap
+                      variant="ghost"
+                      label={c.oneUnit}
+                      accessibilityLabel={c.fieldLabel(c.oneUnit, editor.label)}
+                      onPress={() => change('packCount', '1')}
+                    />
+                  ) : null}
 
-            <View style={ps.divider}>
-              <Text style={ps.label}>{c.complementary}</Text>
-              <View style={ps.row}>
-                <Button
-                  wrap
-                  variant="ghost"
-                  label={c.camera}
-                  accessibilityLabel={c.complementaryCamera}
-                  disabled={locked}
-                  onPress={() => void takePhoto('camera', true)}
-                />
-                <Button
-                  wrap
-                  variant="ghost"
-                  label={c.gallery}
-                  accessibilityLabel={c.complementaryGallery}
-                  disabled={locked}
-                  onPress={() => void takePhoto('gallery', true)}
-                />
-              </View>
+                  <Text style={ps.label}>{c.basis}</Text>
+                  <View style={ps.row} accessibilityRole="radiogroup" accessibilityLabel={c.fieldLabel(c.basis, editor.label)}>
+                    {(['per_unit', 'total'] as const).map((basis) => (
+                      <Choice
+                        key={basis}
+                        compact
+                        label={`${d.contentBasis === basis ? '✓ ' : ''}${basis === 'per_unit' ? c.perUnit : c.total}`}
+                        accessibilityLabel={c.fieldLabel(basis === 'per_unit' ? c.perUnit : c.total, editor.label)}
+                        selected={d.contentBasis === basis}
+                        onPress={() => change('contentBasis', basis)}
+                      />
+                    ))}
+                  </View>
+                  {fieldError('contentBasis') ? <Text style={ps.error}>{fieldError('contentBasis')}</Text> : null}
+                  <Text style={ps.muted}>{c.basisHelp}</Text>
+
+                  <View style={[ps.divider, ps.stack]}>
+                    <Text style={ps.label}>{c.complementary}</Text>
+                    <View style={ps.row}>
+                      <Button
+                        wrap
+                        variant="ghost"
+                        label={c.camera}
+                        accessibilityLabel={c.complementaryCamera}
+                        disabled={locked}
+                        onPress={() => void takePhoto('camera', true)}
+                      />
+                      <Button
+                        wrap
+                        variant="ghost"
+                        label={c.gallery}
+                        accessibilityLabel={c.complementaryGallery}
+                        disabled={locked}
+                        onPress={() => void takePhoto('gallery', true)}
+                      />
+                    </View>
+                  </View>
+                </View>
+              ) : null}
             </View>
           </SoftCard>
         </>
@@ -923,9 +933,7 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
             return (
               <SoftCard key={entry.id} style={s.listItem}>
                 <View style={[ps.row, { flexWrap: 'nowrap' }]}>
-                  {entry.photo ? (
-                    <Image source={{ uri: entry.photo }} style={s.thumb} resizeMode="contain" accessibilityLabel={c.photoAlt(entry.label)} />
-                  ) : null}
+                  <ProductIcon name={p.name} photo={entry.photo} size={entry.photo ? 56 : 32} />
                   <View style={s.flex}>
                     <Text style={[ps.heading, s.break]}>{c.product(entry.label, p.name)}</Text>
                     {p.brand ? <Text style={[ps.muted, s.break]}>{p.brand}</Text> : null}
@@ -1004,6 +1012,20 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
               </>
             );
           })() : null}
+          {result.status === 'incompatible' && products.length > 1 ? (() => {
+            const minimum = Math.min(...products.map((p) => p.price));
+            const lowest = products.filter((p) => p.price === minimum);
+            return (
+              <SoftCard style={[s.card, s.lowestTotal]}>
+                <Text style={ps.label}>{c.lowestTotal}</Text>
+                <Text style={ps.amount}>{formatCopDecimal(minimum)}</Text>
+                <Text style={[ps.muted, s.break]}>
+                  {lowest.map((p) => c.product(labelOf(p.id), p.name)).join(', ')}
+                  {lowest.length > 1 ? ` · ${c.tie}` : ''}
+                </Text>
+              </SoftCard>
+            );
+          })() : null}
           {result.status === 'ok' && result.differentProducts ? <Notice text={c.differentProducts} /> : null}
 
           <View style={[s.grid, desktop && s.table]}>
@@ -1024,9 +1046,7 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
                   ]}
                 >
                   <View style={[ps.row, { flexWrap: 'nowrap' }]}>
-                    {entry.photo ? (
-                      <Image source={{ uri: entry.photo }} style={s.thumb} resizeMode="contain" accessibilityLabel={c.photoAlt(entry.label)} />
-                    ) : null}
+                    <ProductIcon name={p.name} photo={entry.photo} size={entry.photo ? 56 : 32} />
                     <View style={s.flex}>
                       <Text style={[ps.heading, s.break]}>{c.product(entry.label, p.name)}</Text>
                       {p.brand ? <Text style={[ps.muted, s.break]}>{p.brand}</Text> : null}
@@ -1035,7 +1055,7 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
                   {result.status === 'ok' && result.bestIds.includes(p.id) ? (
                     <Text style={s.badge}>✓ {c.lowestUnit(unitName(result.unit))}</Text>
                   ) : null}
-                  {result.status === 'ok' && result.lowestTotalIds.includes(p.id) && !result.bestIds.includes(p.id) ? (
+                  {result.status === 'ok' && result.lowestTotalIds.includes(p.id) ? (
                     <Text style={s.badgeNeutral}>✓ {c.lowestTotal}</Text>
                   ) : null}
                   <Text style={s.unitPrice}>
@@ -1089,20 +1109,24 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
               <Text accessibilityRole="header" style={ps.heading}>{c.summaryTitle}</Text>
               {result.differences.map((diff) => {
                 const unit = unitName(result.unit);
+                const pay = Math.abs(diff.priceDifference) < 1e-9
+                  ? c.samePay
+                  : diff.priceDifference > 0
+                    ? c.morePay(formatCopDecimal(diff.priceDifference))
+                    : c.lessPay(formatCopDecimal(Math.abs(diff.priceDifference)));
+                const content = Math.abs(diff.contentDifference) < 1e-9
+                  ? c.sameContent
+                  : diff.contentDifference > 0
+                    ? c.moreContent(formatCompareQty(diff.contentDifference, result.unit))
+                    : c.lessContent(formatCompareQty(diff.contentDifference, result.unit));
+                const contrast =
+                  (diff.priceDifference > 1e-9 && diff.contentDifference > 1e-9) ||
+                  (diff.priceDifference < -1e-9 && diff.contentDifference < -1e-9);
                 const parts = [
                   Math.abs(diff.savingsPct) < 1e-9
                     ? c.sameUnit(unit)
                     : c.cheaper(formatCompareNumber(diff.savingsPct, 2), unit),
-                  Math.abs(diff.priceDifference) < 1e-9
-                    ? c.samePay
-                    : diff.priceDifference > 0
-                      ? c.morePay(formatCopDecimal(diff.priceDifference))
-                      : c.lessPay(formatCopDecimal(Math.abs(diff.priceDifference))),
-                  Math.abs(diff.contentDifference) < 1e-9
-                    ? c.sameContent
-                    : diff.contentDifference > 0
-                      ? c.moreContent(formatCompareQty(diff.contentDifference, result.unit))
-                      : c.lessContent(formatCompareQty(diff.contentDifference, result.unit)),
+                  `${pay}${contrast ? ', pero ' : ' y '}${content}.`,
                 ];
                 return (
                   <Text key={diff.otherId} style={ps.body}>
@@ -1171,7 +1195,6 @@ const s = StyleSheet.create({
   icon: { fontSize: 24 },
   photo: { width: 112, height: 112, borderRadius: radius.md, backgroundColor: colors.bg },
   thumb: { width: 56, height: 56, borderRadius: radius.sm, backgroundColor: colors.bg },
-  pair: { flexDirection: 'row', gap: space.sm },
   preview: { backgroundColor: colors.compare, borderRadius: radius.md, padding: space.md, gap: 2 },
   toggle: { minHeight: 44, justifyContent: 'center' },
   listItem: { padding: space.lg, gap: space.sm, minWidth: 0 },

@@ -1,3 +1,4 @@
+import { ProductIcon } from '../../../shared/ProductIcon';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { ExpiryBatch } from '../../../domain/planning';
@@ -70,7 +71,17 @@ export function ExpiryItemEditor({
   return (
     <View style={{ gap: space.lg }}>
       <View style={[planningStyles.card, { padding: space.lg, gap: space.md }]}>
-        <Text style={typography.title} accessibilityRole="header">{findItem(tripId, itemId)?.name || c.missing}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          {findItem(tripId, itemId) ? (
+            <ProductIcon
+              name={findItem(tripId, itemId)!.name}
+              category={findItem(tripId, itemId)!.category}
+              photo={findItem(tripId, itemId)!.photoDataUrl}
+              size={28}
+            />
+          ) : null}
+          <Text style={[typography.title, { flexShrink: 1 }]} accessibilityRole="header">{findItem(tripId, itemId)?.name || c.missing}</Text>
+        </View>
         <ExpiryEditor value={draft} onChange={setDraft} />
       </View>
       <Text style={[planningStyles.muted, { color: colors.secondary }]}>{c.safety}</Text>

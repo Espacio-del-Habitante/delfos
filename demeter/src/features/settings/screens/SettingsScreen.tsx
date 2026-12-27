@@ -27,6 +27,7 @@ import { showAlert } from '../../../shared/alerts';
 import { navPillTop } from '../../../shared/BottomNav';
 import {
   AI_PROVIDERS,
+  isImageGenerationModel,
   effectiveProvider,
   listAiModels,
   maskKey,
@@ -601,6 +602,11 @@ export function SettingsScreen({ onBack, onReplayTour, onReset }: Props) {
             autoCorrect={false}
             placeholder={meta.suggested_vision_model}
           />
+          {isImageGenerationModel(ai.vision_model) ? (
+            <Notice tone="warn" text={t.imageGenerationWarning(ai.vision_model)} />
+          ) : ai.provider === 'gemini' ? (
+            <Text style={styles.hintSmall}>{t.visionSuggestion(meta.suggested_vision_model)}</Text>
+          ) : null}
           <Text style={[styles.label, styles.nextLabel]}>{t.serviceUrl}</Text>
           <Input
             style={styles.input}

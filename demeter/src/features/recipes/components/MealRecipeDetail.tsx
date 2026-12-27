@@ -1,3 +1,4 @@
+import { ProductIcon } from '../../../shared/ProductIcon';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import {
@@ -136,10 +137,13 @@ export function MealRecipeDetail({
           const kcal = energy.ingredients[index];
           return (
             <View key={`${i.name}-${index}`} style={s.ingredient}>
-              <Text style={s.itemTitle}>
-                {i.name}: <Text style={s.quantity}>{c.quantity(i.qty, i.unit)}</Text>
-                {i.state ? ` (${c.states[i.state]})` : ''}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <ProductIcon name={i.name} size={22} />
+                <Text style={[s.itemTitle, { flexShrink: 1 }]}>
+                  {i.name}: <Text style={s.quantity}>{c.quantity(i.qty, i.unit)}</Text>
+                  {i.state ? ` (${c.states[i.state]})` : ''}
+                </Text>
+              </View>
               <View style={p.between}>
                 <View style={s.inline}>
                   <Icon name={lack ? 'shopping-cart' : 'check'} size={16} color={lack ? colors.errorText : colors.primaryDark} />

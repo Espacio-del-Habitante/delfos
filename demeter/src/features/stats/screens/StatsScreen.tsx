@@ -1,3 +1,4 @@
+import { ProductIcon } from '../../../shared/ProductIcon';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { PersonalInflation } from '../components/PersonalInflation';
 import { View, Text, StyleSheet, ScrollView, Share, Pressable, useWindowDimensions } from 'react-native';
@@ -318,7 +319,7 @@ export function StatsScreen() {
           <>
             {back(() => { setProductName(null); setPricePoint(null); })}
             <View style={styles.detailHead}>
-              {emoji(selectedProduct.category)}
+              <View style={ds.emoji}><ProductIcon name={selectedProduct.name} category={selectedProduct.category} size={28} /></View>
               <View style={ds.flex}>
                 <Text accessibilityRole="header" style={typography.title}>{capital(selectedProduct.name)}</Text>
                 <Text style={ds.meta}>{uiCopy.stats.productHistory}</Text>
@@ -415,7 +416,10 @@ export function StatsScreen() {
         ) : fallbackProduct ? (
           <>
             {back(() => setFallbackProduct(null))}
-            <Text accessibilityRole="header" style={typography.title}>{capital(fallbackProduct.name)}</Text>
+            <View style={styles.detailHead}>
+              <ProductIcon name={fallbackProduct.name} size={28} />
+              <Text accessibilityRole="header" style={[typography.title, ds.flex]}>{capital(fallbackProduct.name)}</Text>
+            </View>
             <View style={ds.card}>
               <Text style={ds.meta}>{capital(data.periodLabel)}</Text>
               <Money value={fallbackProduct.amount} size="hero" />
@@ -466,6 +470,7 @@ export function StatsScreen() {
                       accessibilityLabel={`Ver historial de ${product.name}`}
                       style={({ pressed }) => [ds.row, pressed && ds.pressed]}
                     >
+                      <ProductIcon name={product.name} category={categoryId || undefined} size={28} />
                       <View style={[ds.flex, { gap: 2 }]}>
                         <Text style={ds.name}>{capital(product.name)}</Text>
                         <Text style={ds.meta}>{formatQty(product.qty, product.unit)}</Text>
@@ -743,7 +748,7 @@ export function StatsScreen() {
                             accessibilityLabel={`Ver historial de ${row.name}`}
                             style={({ pressed }) => [ds.row, pressed && ds.pressed]}
                           >
-                            {emoji(row.category)}
+                            <View style={ds.emoji}><ProductIcon name={row.name} category={row.category} size={28} /></View>
                             <View style={[ds.flex, { gap: 2 }]}>
                               <Text style={ds.name}>{capital(row.name)}</Text>
                               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.xs }}>
@@ -810,7 +815,7 @@ export function StatsScreen() {
                               accessibilityLabel={match ? `Ver historial de ${item.name}` : undefined}
                               style={({ pressed }) => [ds.row, pressed && ds.pressed]}
                             >
-                              {emoji(item.category)}
+                              <View style={ds.emoji}><ProductIcon name={item.name} category={item.category} size={28} /></View>
                               <View style={[ds.flex, { gap: 2 }]}>
                                 <Text style={ds.name}>{capital(item.name)}</Text>
                                 <Text style={ds.meta}>

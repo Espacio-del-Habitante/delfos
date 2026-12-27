@@ -101,3 +101,26 @@ assert.equal(conflict.conflict, true);
 assert.equal(conflict.draft.content, '425');
 
 console.log('compareProducts.check ok');
+
+const { resolveProductVisual } = await import('./productIcons.ts');
+for (const [name, category, icon] of [
+  ['Huevos', 'proteina', '🥚'],
+  ['Papa criolla', 'verduras', '🥔'],
+  ['Café molido', 'bebidas', '☕'],
+  ['Arroz 500 g', 'granos', '🍚'],
+  ['Fríjoles', 'granos', '🫘'],
+  ['Jugo de naranja', 'bebidas', '🧃'],
+  ['Leche de coco', 'lacteos', '🥛'],
+  ['Papas fritas', 'snacks', '🍟'],
+  ['Panela', 'otros', '🌾'],
+  ['Limones', 'frutas', '🍋'],
+]) {
+  assert.deepEqual(resolveProductVisual(name, category), { kind: 'product', icon }, name);
+}
+assert.deepEqual(resolveProductVisual('Huevos', 'proteina', 'data:image/png;base64,abc'), { kind: 'photo', photo: 'data:image/png;base64,abc' });
+assert.deepEqual(resolveProductVisual('Producto desconocido', 'verduras'), { kind: 'category', icon: '🥬' });
+assert.deepEqual(resolveProductVisual('Croquetas especiales', 'mascotas', null, [{ id: 'mascotas', label: 'Mascotas', emoji: '🐶' }]), { kind: 'category', icon: '🐶' });
+assert.deepEqual(resolveProductVisual('Producto desconocido', 'otros'), { kind: 'generic', icon: '🧺' });
+assert.deepEqual(resolveProductVisual('', null), { kind: 'generic', icon: '🧺' });
+console.log('productIcons check ok');
+

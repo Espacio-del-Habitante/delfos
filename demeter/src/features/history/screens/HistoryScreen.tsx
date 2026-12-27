@@ -1,3 +1,4 @@
+import { ProductIcon } from '../../../shared/ProductIcon';
 import { useEffect, useMemo, useState } from 'react';
 import {
   View,
@@ -335,10 +336,13 @@ function TripCard({ trip: t, query, onPress }: { trip: Trip; query: string; onPr
       <View style={styles.preview}>
         <View style={styles.flex}>
           {preview.map((item) => (
-            <Text key={item.id} style={styles.previewText}>
-              {categoryMeta(item.category, catalog).emoji}  {item.name}
-              <Text style={typography.caption}>  ·  {formatQty(item.qty, item.unit)}</Text>
-            </Text>
+            <View key={item.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <ProductIcon name={item.name} category={item.category} photo={item.photoDataUrl} size={20} />
+              <Text style={[styles.previewText, { flexShrink: 1 }]}>
+                {item.name}
+                <Text style={typography.caption}>  ·  {formatQty(item.qty, item.unit)}</Text>
+              </Text>
+            </View>
           ))}
         </View>
         <Icon name="chevron-right" size={20} />
@@ -497,7 +501,6 @@ function TripDetail({
           </View>
         }
         renderItem={({ item, index }) => {
-          const meta = categoryMeta(item.category, catalog);
           const first = index === 0;
           const last = index === items.length - 1;
           return (
@@ -510,7 +513,7 @@ function TripDetail({
               ]}
             >
               <View style={styles.itemEmoji} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                <Text style={{ fontSize: 21 }}>{meta.emoji}</Text>
+                <ProductIcon name={item.name} category={item.category} photo={item.photoDataUrl} size={28} />
               </View>
               <View style={[styles.flex, { gap: 2 }]}>
                 <View style={[styles.between, { alignItems: 'flex-start' }]}>

@@ -74,3 +74,13 @@ try {
 }
 
 console.log('aiComplete.contract check ok');
+
+const { providerMeta, isImageGenerationModel } = await import('./aiSettings.ts');
+assert.equal(providerMeta('gemini').suggested_text_model, 'gemini-3.8-flash');
+assert.equal(providerMeta('gemini').suggested_vision_model, 'gemini-3.8-flash');
+for (const model of ['gemini-2.5-flash-image', 'models/gemini-3-pro-image-preview', 'google/gemini-2.5-flash-image', 'imagen-4.0-generate-001', 'gpt-image-1']) {
+  assert.equal(isImageGenerationModel(model), true, model);
+}
+for (const model of ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'llava', '']) {
+  assert.equal(isImageGenerationModel(model), false, model);
+}

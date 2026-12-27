@@ -1,3 +1,4 @@
+import { ProductIcon } from '../../../shared/ProductIcon';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
   View,
@@ -592,6 +593,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
             <View style={styles.grabber} />
 
             <View style={styles.topBar}>
+              <ProductIcon name={name} category={category} photo={photoDataUrl} size={32} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={typography.section} accessibilityRole="header">{f.editTitle}</Text>
                 <Text style={styles.eyebrow}>

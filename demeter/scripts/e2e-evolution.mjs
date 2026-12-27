@@ -599,10 +599,11 @@ const UNITS = { kg: 'kilo (kg)', g: 'gramo (g)', lt: 'litro (lt)', ml: 'mililitr
 async function manualProduct(a, label, p) {
   await another(a);
   await click(a, 'Escribir producto');
-  await field(a, `Nombre, producto ${label}`).fill(p.name || 'Café');
-  await field(a, `Precio total del empaque (COP), producto ${label}`).fill(String(p.price));
+  await field(a, `Nombre del producto, producto ${label}`).fill(p.name || 'Café');
+  await field(a, `Precio total (COP), producto ${label}`).fill(String(p.price));
   await field(a, `Contenido neto, producto ${label}`).fill(String(p.content));
   await click(a, `Unidad: ${UNITS[p.unit]}, producto ${label}`, 'radio');
+  if (p.packCount || p.basis) await click(a, 'Opciones avanzadas');
   if (p.packCount) await field(a, `Unidades por empaque, producto ${label}`).fill(String(p.packCount));
   if (p.basis) await click(a, `${p.basis === 'total' ? 'Total del empaque' : 'Por cada unidad'}, producto ${label}`, 'radio');
   await click(a, 'Guardar producto');
@@ -616,13 +617,13 @@ async function coffeeComparison(a) {
   await openCompare(a);
   await upload(a, 'coffee-a.png', llm.coffeeA);
   await see(a, 'Revisa los datos');
-  assert.equal(await field(a, 'Precio total del empaque (COP), producto A').inputValue(), '22400');
+  assert.equal(await field(a, 'Precio total (COP), producto A').inputValue(), '22400');
   assert.equal(await field(a, 'Contenido neto, producto A').inputValue(), '425');
   assert.equal(await control(a, 'Por cada unidad, producto A', 'radio').getAttribute('aria-checked'), 'true');
   await click(a, 'Guardar producto');
   await upload(a, 'coffee-b.png', llm.coffeeB);
-  await field(a, 'Precio total del empaque (COP), producto B').waitFor();
-  assert.equal(await field(a, 'Precio total del empaque (COP), producto B').inputValue(), '24000');
+  await field(a, 'Precio total (COP), producto B').waitFor();
+  assert.equal(await field(a, 'Precio total (COP), producto B').inputValue(), '24000');
   assert.equal(await field(a, 'Contenido neto, producto B').inputValue(), '500');
   assert.equal(await control(a, 'Total del empaque, producto B', 'radio').getAttribute('aria-checked'), 'true');
   await click(a, 'Guardar producto');
@@ -634,8 +635,8 @@ test('E07', 'Comparar fotografías de cafés', async (t) => {
   await coffeeComparison(a);
   const d = dialog(a);
   await see(a, 'Menor precio por kilo $48.000 / kg B · Café', d);
-  await see(a, 'Menor precio total $22.400 A · Café', d);
-  await see(a, 'B frente a A: 8,93 % más económico por kilo; su desembolso inmediato es $1.600 mayor; contiene 75 gramos adicionales.', d);
+  await see(a, 'Menor precio total a pagar $22.400 A · Café', d);
+  await see(a, 'B frente a A. Te ahorras 8,93 % por kilo. Pagas $1.600 más, pero llevas 75 gramos adicionales.', d);
   await see(a, '$52.705,88 por kilo', d);
   const photos = a.ai.requests.filter((r) => r.kind === 'photo');
   assert.equal(photos.length, 2);
@@ -651,7 +652,7 @@ test('E08', 'Fotografía sin precio visible', async (t) => {
   await openCompare(a);
   await upload(a, 'coffee-no-price.png', llm.noPrice);
   await see(a, 'Revisa los datos');
-  const price = field(a, 'Precio total del empaque (COP), producto A');
+  const price = field(a, 'Precio total (COP), producto A');
   assert.equal(await price.inputValue(), '');
   await see(a, 'Escribe el precio total del empaque.');
   await click(a, 'Es una sola unidad, producto A');
@@ -676,7 +677,7 @@ test('E08', 'Fotografía sin precio visible', async (t) => {
         ...llm.noPrice, name: 'Café', brand, price: null, content, unit: 'g', packCount: 1, contentBasis: 'total',
       });
       await see(b, 'Revisa los datos');
-      assert.equal(await field(b, 'Precio total del empaque (COP), producto A').inputValue(), '');
+      assert.equal(await field(b, 'Precio total (COP), producto A').inputValue(), '');
       assert.equal(await field(b, 'Contenido neto, producto A').inputValue(), String(content));
       await see(b, 'Escribe el precio total del empaque.');
       assert.ok(b.ai.requests.some((r) => r.kind === 'photo' && r.image));
@@ -697,7 +698,7 @@ test('E09', 'Comparar 500 g con 1 kg', async (t) => {
   await see(a, '500 gramos (0,5 kg)', dialog(a));
   await see(a, '$6.000 por kilo', dialog(a));
   await see(a, '$5.000 por kilo', dialog(a));
-  await see(a, 'contiene 500 gramos adicionales', dialog(a));
+  await see(a, 'llevas 500 gramos adicionales', dialog(a));
   await shot(t);
   await click(a, 'Agregar otro producto');
   await manualProduct(a, 'C', { name: 'Arroz', price: 6000, content: 250, unit: 'g', packCount: 4, basis: 'per_unit' });
@@ -721,7 +722,7 @@ test('E10', 'Impedir comparación entre kilogramos y litros', async (t) => {
   await showComparison(a);
   await see(a, 'Estas unidades no se pueden comparar directamente.', dialog(a));
   await absent(a, 'Menor precio por', dialog(a));
-  await absent(a, 'más económico', dialog(a));
+  await absent(a, /más económico|Te ahorras/, dialog(a));
   await shot(t);
   await click(a, 'Editar producto B');
   await click(a, 'Unidad: gramo (g), producto B', 'radio');
@@ -1210,8 +1211,8 @@ test('E26', 'Funciones locales sin conexión', async (t) => {
   await see(a, /No pudimos leer la foto/, undefined, 15000);
   assert.equal(await control(a, 'Escribir producto', 'button', dialog(a)).count(), 1);
   await click(a, 'Escribir producto', 'button', dialog(a));
-  await field(a, 'Nombre, producto A').fill('Café');
-  await field(a, 'Precio total del empaque (COP), producto A').fill('10000');
+  await field(a, 'Nombre del producto, producto A').fill('Café');
+  await field(a, 'Precio total (COP), producto A').fill('10000');
   await field(a, 'Contenido neto, producto A').fill('500');
   await click(a, 'Unidad: gramo (g), producto A', 'radio');
   await click(a, 'Guardar producto');
@@ -1400,7 +1401,7 @@ test('E28', 'Resoluciones móviles y escritorio, accesibilidad y teclado', async
     await see(a, 'Agrega el primer producto');
     await tabTo(a, control(a, 'Escribir producto'));
     await a.page.keyboard.press('Enter');
-    const name = field(a, 'Nombre, producto A');
+    const name = field(a, 'Nombre del producto, producto A');
     await tabTo(a, name);
     await a.page.keyboard.type('Café');
     assert.equal(await name.inputValue(), 'Café');

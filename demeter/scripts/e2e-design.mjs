@@ -481,9 +481,9 @@ test('B02', 'Registrar carne por kilos y dos cubetas de huevos', async (t) => {
   await seeAll(a, ['$300.000', '$21.000', '$321.000', '$79.000', /80,25\s*%/, /10\s*(kg|kilos)/, /2\s*cubetas/]);
   const items = await cart(a);
   assert.deepEqual(items.map((i) => [i.qty, i.unit, i.amount]), [[10, 'kg', 300000], [2, 'cubeta', 21000]]);
-  assert.equal(items[1].name, 'huevos x30');
-  await see(a, 'huevos x30');
-  t.notes.push(`La presentación de 30 huevos se conserva en el nombre del producto. Producto: ${JSON.stringify(items[1])}`);
+  assert.deepEqual([items[1].name, items[1].packQty, items[1].packUnit], ['huevos', 30, 'und']);
+  await see(a, 'huevos');
+  t.notes.push(`La presentación de 30 huevos se conserva separada del nombre del producto. Producto: ${JSON.stringify(items[1])}`);
   t.notes.push(`La interfaz muestra explícitamente 60 huevos: ${(await text(a)).includes('60 huevos') ? 'sí' : 'no'}.`);
   await reload(a);
   assert.deepEqual(await cart(a), items);
@@ -1169,7 +1169,7 @@ test('F06', 'Revisar fotografías simuladas y recuperarse de imágenes inválida
   const photo = (price, content, unit) => ({ name: 'Café', brand: 'Marca ficticia', price, content, unit, packCount: 1, ambiguousPromotion: false, contentBasis: 'total' });
   await uploadPhoto(a, path.join(ROOT, 'fixtures/evolution/coffee-a.png'), photo(21000, 500, 'g'));
   await see(a, 'Revisa los datos');
-  await a.page.getByLabel('Precio total del empaque (COP), producto A', { exact: true }).fill('20000');
+  await a.page.getByLabel('Precio total (COP), producto A', { exact: true }).fill('20000');
   assert.deepEqual((await stored(a)).trips, before.trips);
   await audit(a, 'revision-foto');
   await click(a, 'Guardar producto');
@@ -1184,7 +1184,7 @@ test('F06', 'Revisar fotografías simuladas y recuperarse de imágenes inválida
   await see(a, 'Revisa los datos');
   await click(a, 'Guardar producto');
   await click(a, 'Comparar (2)');
-  await seeAll(a, ['$40.000 por kilo', '$38.000 por kilo', /5\s*% más económico/], dialog(a));
+  await seeAll(a, ['$40.000 por kilo', '$38.000 por kilo', /Te ahorras 5\s*%/], dialog(a));
   assert.deepEqual((await stored(a)).trips, before.trips);
   await audit(a, 'comparacion');
   t.notes.push('En web la cámara usa un selector de archivos; se probó su cancelación. El permiso nativo de cámara requiere un dispositivo.');

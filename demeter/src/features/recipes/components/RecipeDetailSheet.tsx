@@ -1,3 +1,4 @@
+import { ProductIcon } from '../../../shared/ProductIcon';
 import { useRef } from 'react';
 import { View, Text, StyleSheet, Image } from 'react-native';
 import { BottomSheet } from '../../../shared/InfoModal';
@@ -53,7 +54,7 @@ export function RecipeDetailSheet({ recipe, visible, onClose }: Props) {
             <View style={styles.group}>
               <Text style={styles.have}>{c.haveTitle}</Text>
               {shown.uses.map((ingredient, i) => (
-                <Text key={`use-${i}`} style={styles.ingredient}>{ingredient}</Text>
+                <View key={`use-${i}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><ProductIcon name={ingredient} size={22} /><Text style={[styles.ingredient, { flexShrink: 1 }]}>{ingredient}</Text></View>
               ))}
             </View>
           )}
@@ -61,7 +62,7 @@ export function RecipeDetailSheet({ recipe, visible, onClose }: Props) {
             <View style={styles.group}>
               <Text style={[styles.have, { color: colors.errorText }]}>{c.optionalTitle}</Text>
               {shown.missing.map((ingredient, i) => (
-                <Text key={`missing-${i}`} style={styles.ingredient}>{ingredient}</Text>
+                <View key={`missing-${i}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><ProductIcon name={ingredient} size={22} /><Text style={[styles.ingredient, { flexShrink: 1 }]}>{ingredient}</Text></View>
               ))}
             </View>
           )}

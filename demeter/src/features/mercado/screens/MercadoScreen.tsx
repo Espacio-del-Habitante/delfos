@@ -1,3 +1,4 @@
+import { ProductIcon } from '../../../shared/ProductIcon';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getPlanning } from '../../../services/store';
 import { foodConflict } from '../../../domain/planning';
@@ -668,7 +669,6 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
             </Text>
             <View style={styles.chipsRow}>
               {habits.map((h) => {
-                const meta = categoryMeta(h.category, liveCats.catalog);
                 return (
                   <Pressable
                     key={h.name}
@@ -676,7 +676,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
                     onPress={() => void quickHabit(h)}
                     accessibilityRole="button"
                   >
-                    <Text style={styles.habitEmoji}>{meta.emoji}</Text>
+                    <ProductIcon name={h.name} category={h.category} size={28} />
                     <View style={styles.habitBody}>
                       <Text style={styles.habitName}>
                         {h.name}
@@ -704,7 +704,6 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
             ) : null}
             <View style={styles.chipsRow}>
               {profileHints.map((h) => {
-                const meta = categoryMeta(h.category, liveCats.catalog);
                 return (
                   <Pressable
                     key={`hint-${h.name}`}
@@ -715,7 +714,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
                     onPress={() => void quickProfileHint(h)}
                     accessibilityRole="button"
                   >
-                    <Text style={styles.habitEmoji}>{meta.emoji}</Text>
+                    <ProductIcon name={h.name} category={h.category} size={28} />
                     <View style={styles.habitBody}>
                       <Text style={styles.habitName}>
                         {h.name}
@@ -1088,6 +1087,8 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
                 >
                   <ProductRow
                     icon={meta.emoji}
+                    category={item.category}
+                    photo={item.photoDataUrl}
                     name={item.name}
                     meta={`${formatQty(item.qty, item.unit)} · ${meta.label}${review}${pack}${item.brand ? ` · ${item.brand}` : ''}${item.amount == null && item.estimatedAmount ? ` · ${uiCopy.planning.estimated(formatCop(item.estimatedAmount))}` : ''}`}
                     amount={item.amount == null ? (item.estimatedAmount ? uiCopy.planning.pending : uiCopy.noPrice) : formatCop(item.amount)}
