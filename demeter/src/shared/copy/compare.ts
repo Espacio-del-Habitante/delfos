@@ -152,6 +152,15 @@ export const compareCopy = {
   discard: 'Descartar cambios',
   clear: 'Empezar una nueva comparación',
   clearTitle: '¿Borrar esta comparación y empezar otra?',
+  correctPhoto: 'Corregir datos',
+  savings: (amount: string, unit: string, pct: string, other: string) =>
+    `Ahorras ${amount} por ${unit} (${pct} %) frente a ${other}.`,
+  allSame: (unit: string) => `Todos los productos cuestan lo mismo por ${unit}.`,
+  extra: (amount: string, unit: string) => `${amount} más por ${unit} que la opción más económica`,
+  formulaTitle: 'Cómo se calcula el precio comparable',
+  formula: 'Dividimos el precio total del empaque entre su contenido total, convertido a kilos, litros o unidades. Usamos únicamente los precios que escribiste o confirmaste.',
+  manualHelp: 'Escribe los datos del empaque y el precio que vas a pagar.',
+  presentationTitle: 'Presentación',
   presentation: (count: number, content: string, basis: 'per_unit' | 'total') =>
     count === 1 ? content : basis === 'per_unit' ? `${count} × ${content}` : `${content} en ${count} unidades`,
 } as const;
