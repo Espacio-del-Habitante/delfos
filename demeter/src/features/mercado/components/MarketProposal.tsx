@@ -605,13 +605,15 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
                   {active ? (
                     <View style={styles.restrictionDetails}>
                       {key === 'allergies' ? <Notice text={uiCopy.planning.allergyWarning} tone="warn" /> : null}
-                      <Field
-                        label={c.restrictions[key]}
-                        accessibilityLabel={c.restrictionInput(c.restrictions[key])}
-                        value={draft.foods[key]}
-                        onChangeText={(text) => patch({ foods: { ...draft.foods, [key]: text } })}
-                        placeholder={c.restrictionPlaceholder}
-                      />
+                      <View style={{ gap: space.xs }}>
+                        <Text style={p.label}>{c.restrictions[key]}</Text>
+                        <Input
+                          accessibilityLabel={c.restrictionInput(c.restrictions[key])}
+                          value={draft.foods[key]}
+                          onChangeText={(text) => patch({ foods: { ...draft.foods, [key]: text } })}
+                          placeholder={c.restrictionPlaceholder}
+                        />
+                      </View>
                       <Text style={p.muted}>{c.separate}</Text>
                       <View style={p.row}>
                         {SUGGESTIONS[key].map((food) => (
@@ -752,12 +754,12 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
           <Text ref={heading} style={[styles.summaryTitle, styles.heading, width < 360 && { fontSize: 17, lineHeight: 23 }]} accessibilityRole="header">
             {c.summary(c.peopleSummary(saved.people), duration(saved.days), DIETS.find((d) => d.id === saved.diet)?.label || '')}
           </Text>
-          <View style={styles.intro}>
-            <View style={styles.flex}>
-              <Text style={[p.muted, { color: colors.onPlan }]}>{totals.pending ? c.partial(totals.pending) : c.total}</Text>
-              <Text style={styles.total}>{totals.pending === items.length && items.length > 0 ? c.pending : formatCop(totals.known)}</Text>
+          <View>
+            <Text style={[p.muted, { color: colors.onPlan }]}>{totals.pending ? c.partial(totals.pending) : c.total}</Text>
+            <View style={styles.intro}>
+              <Text style={[styles.total, styles.flex]}>{totals.pending === items.length && items.length > 0 ? c.pending : formatCop(totals.known)}</Text>
+              <Illustration name="propuesta-lista" size={width < 360 ? 56 : 72} />
             </View>
-            <Illustration name="propuesta-lista" size={width < 360 ? 48 : 80} />
           </View>
           {saved.budget != null ? (
             <Text style={[p.body, { color: colors.onPlan, fontFamily: fonts.semibold }]}>
@@ -829,7 +831,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
                   const price = qty == null ? null : proposalEstimate(trips, { ...item, qty });
                   const discrete = DISCRETE.includes(item.unit);
                   return (
-                    <View key={item.id} style={[styles.product, desktop && { flexBasis: '48%' }, checked && styles.checked]}>
+                    <View key={item.id} style={[styles.product, width < 360 && { paddingHorizontal: space.xs }, desktop && { flexBasis: '48%' }, checked && styles.checked]}>
                       <Pressable
                         accessibilityRole="checkbox"
                         accessibilityLabel={c.select(item.name)}
