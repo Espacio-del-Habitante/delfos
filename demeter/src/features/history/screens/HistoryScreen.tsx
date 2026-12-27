@@ -37,6 +37,7 @@ import { textMatches, tripMatchesSearch } from '../../../shared/searchText';
 import { tripShareMessage } from '../../../domain/shareDetail';
 import { uiCopy } from '../../../shared/uiCopy';
 import { historyCopy as c } from '../../../shared/copy/history';
+import { mercadoFormsCopy } from '../../../shared/copy/mercadoForms';
 import { HistoryExpiry } from '../../mercado/components/ExpiryItemEditor';
 import { Button, EmptyState, IconButton, Input, Money } from '../../../shared/ui';
 import { BottomSheet, InfoModal } from '../../../shared/InfoModal';
@@ -278,6 +279,10 @@ function tripTotalDisplay(t: Trip) {
   return Number(t.receipt?.ticketTotal) || tripLineTotal(t);
 }
 
+function tripStore(t: Trip) {
+  return t.storeName && t.storeName !== 'MercApp' ? t.storeName : c.defaultStore;
+}
+
 function tripDate(trip: { closedAt?: string | null; createdAt: string }) {
   return formatDate(trip.closedAt || trip.createdAt);
 }
@@ -304,7 +309,7 @@ function TripCard({ trip: t, query, onPress }: { trip: Trip; query: string; onPr
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && { opacity: 0.8 }]}
       accessibilityRole="button"
-      accessibilityLabel={c.openA11y(t.storeName || c.defaultStore)}
+      accessibilityLabel={c.openA11y(tripStore(t))}
       accessibilityHint={c.openHint}
     >
       <View style={[styles.between, { alignItems: 'flex-start', gap: space.md, flexWrap: 'wrap' }]}>
@@ -313,7 +318,7 @@ function TripCard({ trip: t, query, onPress }: { trip: Trip; query: string; onPr
             <Icon name="calendar" size={16} />
             <Text style={[typography.caption, { flexShrink: 1 }]}>{tripDate(t)}</Text>
           </View>
-          <Text style={styles.store}>{t.storeName || c.defaultStore}</Text>
+          <Text style={styles.store}>{tripStore(t)}</Text>
         </View>
         <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
           <Text style={typography.caption}>{uiCopy.history.paid}</Text>
@@ -345,7 +350,7 @@ function TripCard({ trip: t, query, onPress }: { trip: Trip; query: string; onPr
       </View>
       <View style={styles.between}>
         <Text style={typography.caption}>{c.products(t.items.length)}</Text>
-        {gap !== 0 ? <Text style={[typography.caption, { flexShrink: 1 }]}>{c.differenceShort(formatCop(gap))}</Text> : null}
+        {gap !== 0 ? <Text style={[typography.caption, { flexShrink: 1 }]}>{c.differenceShort(formatCop(Math.abs(gap)), gap)}</Text> : null}
         {sync ? <Text style={typography.caption}>{sync}</Text> : null}
       </View>
     </Pressable>
@@ -396,7 +401,7 @@ function TripDetail({
     try {
       await Share.share({
         message: tripShareMessage({
-          store: t.storeName || c.defaultStore,
+          store: tripStore(t),
           date: tripDate(t),
           paidLabel: hasTicket ? uiCopy.history.paid : uiCopy.history.total,
           paid: formatCop(total),
@@ -444,11 +449,19 @@ function TripDetail({
               style={{ paddingHorizontal: space.xs }}
             />
               </View>
-              <Text style={styles.store}>{t.storeName || c.defaultStore}</Text>
-              <Text style={[typography.label, { marginTop: space.xs }]}>
-                {hasTicket ? uiCopy.history.paid : uiCopy.history.total}
-              </Text>
-              <Money value={total} size="hero" />
+              <Text style={styles.store}>{tripStore(t)}</Text>
+              {hasTicket ? (
+                <View style={styles.between}>
+                  <Text style={[typography.label, styles.flex]}>{c.productsTotal}</Text>
+                  <Text style={styles.amount}>{formatCop(cart)}</Text>
+                </View>
+              ) : null}
+              <View style={hasTicket ? styles.paid : { marginTop: space.xs }}>
+                <Text style={[typography.label, hasTicket && { color: colors.plan }]}>
+                  {hasTicket ? uiCopy.history.paid : uiCopy.history.total}
+                </Text>
+                <Money value={total} size="hero" style={[hasTicket && { color: colors.plan }, formatCop(total).length > 9 && { fontSize: 28, lineHeight: 34 }]} />
+              </View>
               {t.voided || t.excludeFromStats ? (
                 <View style={styles.status}>
                   <Icon name="info" size={18} color={t.voided ? colors.errorText : colors.secondary} />
@@ -459,14 +472,9 @@ function TripDetail({
               ) : null}
               {hasTicket && ticket !== cart ? (
                 <View style={styles.divider}>
-                  <View style={styles.between}>
-                    <Text style={[typography.caption, styles.flex]}>{c.productsTotal}</Text>
-                    <Text style={styles.amount}>{formatCop(cart)}</Text>
-                  </View>
-                  <View style={styles.between}>
-                    <Text style={[typography.caption, styles.flex]}>{c.difference}</Text>
-                    <Text style={styles.amount}>{formatCop(gap)}</Text>
-                  </View>
+                  <Text style={typography.body}>
+                    {mercadoFormsCopy.difference(formatCop(Math.abs(gap)), gap)}
+                  </Text>
                 </View>
               ) : null}
               {t.receipt?.notes ? (
@@ -686,6 +694,7 @@ const styles = StyleSheet.create({
     gap: space.sm,
     marginBottom: space.md,
   },
+  paid: { borderLeftWidth: 4, borderLeftColor: colors.plan, paddingLeft: space.md, gap: space.xs },
   divider: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.sm, gap: space.xs },
   itemRow: {
     flexDirection: 'row',

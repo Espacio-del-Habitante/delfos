@@ -641,7 +641,7 @@ export function priceChangeRows(products: Record<string, ProductLike>): PriceCha
   return rows.sort((a, b) => a.name.localeCompare(b.name, 'es'));
 }
 
-export type PriceFilter = 'all' | 'up' | 'down' | 'same';
+export type PriceFilter = 'all' | PriceStatus;
 export type PriceSort = 'up' | 'down' | 'name';
 
 export function filterPriceRows(rows: PriceChangeRow[], filter: PriceFilter, sort: PriceSort) {

@@ -1,0 +1,657 @@
+{
+  "version": 1,
+  "app": "mercapp",
+  "exportedAt": "2026-12-27T21:59:44.838Z",
+  "state": {
+    "settings": {
+      "budgetDefault": 400000,
+      "monthlyBudget": 1000000,
+      "currency": "COP",
+      "ai": {
+        "cloud_enabled": true,
+        "provider": "gemini",
+        "text_model": "gemini-2.5-flash-lite",
+        "vision_model": "gemini-2.5-flash-lite",
+        "base_url": "https://generativelanguage.googleapis.com/v1beta",
+        "api_key": ""
+      },
+      "delfosApiBase": "",
+      "delfosAccountId": null,
+      "statsWidgets": [
+        "donut",
+        "trend",
+        "ideal",
+        "prices"
+      ],
+      "customCategories": [],
+      "shopProfile": "fitness"
+    },
+    "trips": [
+      {
+        "id": "trip_my6e2ctg_leo5k",
+        "createdAt": "2026-12-27T21:59:30.000Z",
+        "closedAt": null,
+        "storeName": "MercApp",
+        "budget": 400000,
+        "status": "open",
+        "items": [],
+        "receipt": null,
+        "sync": null
+      },
+      {
+        "id": "trip_qa_202612_extra",
+        "createdAt": "2026-12-27T21:57:20.000Z",
+        "closedAt": "2026-12-27T21:59:15.000Z",
+        "storeName": "Supermercado de prueba",
+        "budget": 100000,
+        "status": "closed",
+        "items": [
+          {
+            "id": "item_qa_202612_extra_1",
+            "name": "huevos x30",
+            "qty": 1,
+            "unit": "cubeta",
+            "amount": 12000,
+            "category": "proteina",
+            "photoDataUrl": null,
+            "createdAt": "2026-12-27T21:57:20.000Z",
+            "unitPrice": 12000,
+            "packQty": null,
+            "packUnit": null,
+            "needsReview": false
+          },
+          {
+            "id": "item_qa_202612_extra_2",
+            "name": "carne molida",
+            "qty": 500,
+            "unit": "g",
+            "amount": 15000,
+            "category": "proteina",
+            "photoDataUrl": null,
+            "createdAt": "2026-12-27T21:57:20.000Z",
+            "unitPrice": 30000,
+            "packQty": null,
+            "packUnit": null,
+            "needsReview": false
+          },
+          {
+            "id": "item_qa_202612_extra_3",
+            "name": "papa",
+            "qty": 1,
+            "unit": "kg",
+            "amount": 4000,
+            "category": "verduras",
+            "photoDataUrl": null,
+            "createdAt": "2026-12-27T21:57:20.000Z",
+            "unitPrice": 4000,
+            "packQty": null,
+            "packUnit": null,
+            "needsReview": false
+          }
+        ],
+        "receipt": {
+          "ticketTotal": 31000,
+          "photoDataUrl": null
+        },
+        "sync": null
+      },
+      {
+        "id": "trip_my6dnw87_a961o",
+        "createdAt": "2026-12-27T21:45:56.455Z",
+        "closedAt": "2026-12-27T21:57:11.084Z",
+        "storeName": "MercApp",
+        "budget": 400000,
+        "status": "closed",
+        "items": [
+          {
+            "id": "item_my6do6t8_nmpqx",
+            "name": "carne res",
+            "qty": 10,
+            "unit": "kg",
+            "amount": 300000,
+            "category": "proteina",
+            "photoDataUrl": null,
+            "createdAt": "2026-12-27T21:46:10.172Z",
+            "unitPrice": 30000,
+            "packQty": null,
+            "packUnit": null,
+            "needsReview": false
+          },
+          {
+            "id": "item_my6do8xd_9uwd2",
+            "name": "huevos x30",
+            "qty": 2,
+            "unit": "cubeta",
+            "amount": 21000,
+            "category": "proteina",
+            "photoDataUrl": null,
+            "createdAt": "2026-12-27T21:46:12.913Z",
+            "unitPrice": 10500,
+            "packQty": null,
+            "packUnit": null,
+            "needsReview": false,
+            "expiryBatches": [
+              {
+                "id": "lote_my6du2bq_fcwp1",
+                "date": "2026-12-29",
+                "qty": 1,
+                "status": "consumed"
+              },
+              {
+                "id": "lote_my6dv8ma_mo163",
+                "date": "2027-01-15",
+                "qty": 1,
+                "status": "available"
+              }
+            ]
+          },
+          {
+            "id": "item_my6doein_c0z5i",
+            "name": "arroz 5 kg",
+            "qty": 2,
+            "unit": "bolsa",
+            "amount": 41400,
+            "category": "granos",
+            "photoDataUrl": null,
+            "createdAt": "2026-12-27T21:46:20.159Z",
+            "unitPrice": 20700,
+            "packQty": 5,
+            "packUnit": "kg",
+            "needsReview": false
+          },
+          {
+            "id": "item_my6dojvq_256oz",
+            "name": "carne molida",
+            "qty": 750,
+            "unit": "g",
+            "amount": 24000,
+            "category": "proteina",
+            "photoDataUrl": null,
+            "createdAt": "2026-12-27T21:46:27.110Z",
+            "unitPrice": 32000,
+            "packQty": null,
+            "packUnit": null,
+            "needsReview": false
+          },
+          {
+            "id": "item_my6dop46_0qwda",
+            "name": "papa",
+            "qty": 2,
+            "unit": "kg",
+            "amount": 8000,
+            "category": "verduras",
+            "photoDataUrl": null,
+            "createdAt": "2026-12-27T21:46:33.894Z",
+            "unitPrice": 4000,
+            "packQty": null,
+            "packUnit": null,
+            "needsReview": false
+          },
+          {
+            "id": "item_my6dow5f_zllz2",
+            "name": "cafe sello rojo",
+            "qty": 1,
+            "unit": "und",
+            "amount": 20400,
+            "category": "bebidas",
+            "photoDataUrl": null,
+            "createdAt": "2026-12-27T21:46:43.012Z",
+            "unitPrice": 20400,
+            "packQty": null,
+            "packUnit": null,
+            "needsReview": false
+          },
+          {
+            "id": "item_my6dsoy8_bmniv",
+            "name": "YOGUR NATURAL",
+            "qty": 1,
+            "unit": "und",
+            "amount": 15000,
+            "category": "lacteos",
+            "createdAt": "2026-12-27T21:49:40.304Z",
+            "unitPrice": 15000,
+            "packQty": 1,
+            "packUnit": "kg",
+            "needsReview": false,
+            "brand": "LacteCol"
+          }
+        ],
+        "receipt": {
+          "ticketTotal": 432000,
+          "photoDataUrl": null
+        },
+        "sync": null
+      },
+      {
+        "id": "trip_qa_202611",
+        "createdAt": "2026-11-12T15:00:00.000Z",
+        "closedAt": "2026-11-12T15:20:00.000Z",
+        "storeName": "Supermercado de prueba",
+        "budget": 400000,
+        "status": "closed",
+        "items": [
+          {
+            "id": "item_qa_202611_1",
+            "name": "huevos x30",
+            "qty": 2,
+            "unit": "cubeta",
+            "amount": 21000,
+            "category": "proteina",
+            "photoDataUrl": null,
+            "createdAt": "2026-11-12T15:00:00.000Z",
+            "unitPrice": 10500,
+            "packQty": null,
+            "packUnit": null,
+            "needsReview": false
+          },
+          {
+            "id": "item_qa_202611_2",
+            "name": "carne molida",
+            "qty": 1,
+            "unit": "kg",
+            "amount": 32000,
+            "category": "proteina",
+            "photoDataUrl": null,
+            "createdAt": "2026-11-12T15:00:00.000Z",
+            "unitPrice": 32000,
+            "packQty": null,
+            "packUnit": null,
+            "needsReview": false
+          },
+          {
+            "id": "item_qa_202611_3",
+            "name": "papa",
+            "qty": 2,
+            "unit": "kg",
+            "amount": 8000,
+            "category": "verduras",
+            "photoDataUrl": null,
+            "createdAt": "2026-11-12T15:00:00.000Z",
+            "unitPrice": 4000,
+            "packQty": null,
+            "packUnit": null,
+            "needsReview": false
+          }
+        ],
+        "receipt": {
+          "ticketTotal": 61000,
+          "photoDataUrl": null
+        },
+        "sync": null
+      },
+      {
+        "id": "trip_qa_202610",
+        "createdAt": "2026-10-12T15:00:00.000Z",
+        "closedAt": "2026-10-12T15:20:00.000Z",
+        "storeName": "Supermercado de prueba",
+        "budget": 400000,
+        "status": "closed",
+        "items": [
+          {
+            "id": "item_qa_202610_1",
+            "name": "huevos x30",
+            "qty": 2,
+            "unit": "cubeta",
+            "amount": 20000,
+            "category": "proteina",
+            "photoDataUrl": null,
+            "createdAt": "2026-10-12T15:00:00.000Z",
+            "unitPrice": 10000,
+            "packQty": null,
+            "packUnit": null,
+            "needsReview": false
+          },
+          {
+            "id": "item_qa_202610_2",
+            "name": "carne molida",
+            "qty": 1,
+            "unit": "kg",
+            "amount": 30000,
+            "category": "proteina",
+            "photoDataUrl": null,
+            "createdAt": "2026-10-12T15:00:00.000Z",
+            "unitPrice": 30000,
+            "packQty": null,
+            "packUnit": null,
+            "needsReview": false
+          },
+          {
+            "id": "item_qa_202610_3",
+            "name": "papa",
+            "qty": 2,
+            "unit": "kg",
+            "amount": 7600,
+            "category": "verduras",
+            "photoDataUrl": null,
+            "createdAt": "2026-10-12T15:00:00.000Z",
+            "unitPrice": 3800,
+            "packQty": null,
+            "packUnit": null,
+            "needsReview": false
+          }
+        ],
+        "receipt": {
+          "ticketTotal": 57600,
+          "photoDataUrl": null
+        },
+        "sync": null
+      },
+      {
+        "id": "trip_qa_202609",
+        "createdAt": "2026-09-12T15:00:00.000Z",
+        "closedAt": "2026-09-12T15:20:00.000Z",
+        "storeName": "Supermercado de prueba",
+        "budget": 400000,
+        "status": "closed",
+        "items": [
+          {
+            "id": "item_qa_202609_1",
+            "name": "huevos x30",
+            "qty": 2,
+            "unit": "cubeta",
+            "amount": 18000,
+            "category": "proteina",
+            "photoDataUrl": null,
+            "createdAt": "2026-09-12T15:00:00.000Z",
+            "unitPrice": 9000,
+            "packQty": null,
+            "packUnit": null,
+            "needsReview": false
+          },
+          {
+            "id": "item_qa_202609_2",
+            "name": "carne molida",
+            "qty": 1,
+            "unit": "kg",
+            "amount": 28000,
+            "category": "proteina",
+            "photoDataUrl": null,
+            "createdAt": "2026-09-12T15:00:00.000Z",
+            "unitPrice": 28000,
+            "packQty": null,
+            "packUnit": null,
+            "needsReview": false
+          },
+          {
+            "id": "item_qa_202609_3",
+            "name": "papa",
+            "qty": 2,
+            "unit": "kg",
+            "amount": 7000,
+            "category": "verduras",
+            "photoDataUrl": null,
+            "createdAt": "2026-09-12T15:00:00.000Z",
+            "unitPrice": 3500,
+            "packQty": null,
+            "packUnit": null,
+            "needsReview": false
+          }
+        ],
+        "receipt": {
+          "ticketTotal": 53000,
+          "photoDataUrl": null
+        },
+        "sync": null
+      }
+    ],
+    "products": {
+      "carne res": {
+        "name": "carne res",
+        "category": "proteina",
+        "photos": [],
+        "priceHistory": [
+          {
+            "date": "2026-12-27T21:57:11.084Z",
+            "unitPrice": 30000,
+            "qty": 10,
+            "unit": "kg",
+            "amount": 300000,
+            "tripId": "trip_my6dnw87_a961o",
+            "packQty": null,
+            "packUnit": null
+          }
+        ]
+      },
+      "huevos unidades": {
+        "name": "huevos unidades",
+        "category": "proteina",
+        "photos": [],
+        "priceHistory": []
+      },
+      "arroz 5 kg": {
+        "name": "arroz 5 kg",
+        "category": "granos",
+        "photos": [],
+        "priceHistory": [
+          {
+            "date": "2026-12-27T21:57:11.084Z",
+            "unitPrice": 20700,
+            "qty": 2,
+            "unit": "bolsa",
+            "amount": 41400,
+            "tripId": "trip_my6dnw87_a961o",
+            "packQty": 5,
+            "packUnit": "kg"
+          }
+        ]
+      },
+      "carne molida": {
+        "name": "carne molida",
+        "category": "proteina",
+        "photos": [],
+        "priceHistory": [
+          {
+            "date": "2026-09-12T15:20:00.000Z",
+            "unitPrice": 28000,
+            "qty": 1,
+            "unit": "kg",
+            "amount": 28000,
+            "tripId": "trip_qa_202609",
+            "packQty": null,
+            "packUnit": null
+          },
+          {
+            "date": "2026-10-12T15:20:00.000Z",
+            "unitPrice": 30000,
+            "qty": 1,
+            "unit": "kg",
+            "amount": 30000,
+            "tripId": "trip_qa_202610",
+            "packQty": null,
+            "packUnit": null
+          },
+          {
+            "date": "2026-11-12T15:20:00.000Z",
+            "unitPrice": 32000,
+            "qty": 1,
+            "unit": "kg",
+            "amount": 32000,
+            "tripId": "trip_qa_202611",
+            "packQty": null,
+            "packUnit": null
+          },
+          {
+            "date": "2026-12-27T21:57:11.084Z",
+            "unitPrice": 32,
+            "qty": 750,
+            "unit": "g",
+            "amount": 24000,
+            "tripId": "trip_my6dnw87_a961o",
+            "packQty": null,
+            "packUnit": null
+          },
+          {
+            "date": "2026-12-27T21:59:15.000Z",
+            "unitPrice": 30,
+            "qty": 500,
+            "unit": "g",
+            "amount": 15000,
+            "tripId": "trip_qa_202612_extra",
+            "packQty": null,
+            "packUnit": null
+          }
+        ]
+      },
+      "papa": {
+        "name": "papa",
+        "category": "verduras",
+        "photos": [],
+        "priceHistory": [
+          {
+            "date": "2026-09-12T15:20:00.000Z",
+            "unitPrice": 3500,
+            "qty": 2,
+            "unit": "kg",
+            "amount": 7000,
+            "tripId": "trip_qa_202609",
+            "packQty": null,
+            "packUnit": null
+          },
+          {
+            "date": "2026-10-12T15:20:00.000Z",
+            "unitPrice": 3800,
+            "qty": 2,
+            "unit": "kg",
+            "amount": 7600,
+            "tripId": "trip_qa_202610",
+            "packQty": null,
+            "packUnit": null
+          },
+          {
+            "date": "2026-11-12T15:20:00.000Z",
+            "unitPrice": 4000,
+            "qty": 2,
+            "unit": "kg",
+            "amount": 8000,
+            "tripId": "trip_qa_202611",
+            "packQty": null,
+            "packUnit": null
+          },
+          {
+            "date": "2026-12-27T21:57:11.084Z",
+            "unitPrice": 4000,
+            "qty": 2,
+            "unit": "kg",
+            "amount": 8000,
+            "tripId": "trip_my6dnw87_a961o",
+            "packQty": null,
+            "packUnit": null
+          },
+          {
+            "date": "2026-12-27T21:59:15.000Z",
+            "unitPrice": 4000,
+            "qty": 1,
+            "unit": "kg",
+            "amount": 4000,
+            "tripId": "trip_qa_202612_extra",
+            "packQty": null,
+            "packUnit": null
+          }
+        ]
+      },
+      "cafe sello rojo": {
+        "name": "cafe sello rojo",
+        "category": "bebidas",
+        "photos": [],
+        "priceHistory": [
+          {
+            "date": "2026-12-27T21:57:11.084Z",
+            "unitPrice": 20400,
+            "qty": 1,
+            "unit": "und",
+            "amount": 20400,
+            "tripId": "trip_my6dnw87_a961o",
+            "packQty": null,
+            "packUnit": null
+          }
+        ]
+      },
+      "yogur natural": {
+        "name": "YOGUR NATURAL",
+        "category": "lacteos",
+        "photos": [],
+        "priceHistory": [
+          {
+            "date": "2026-12-27T21:57:11.084Z",
+            "unitPrice": 15000,
+            "qty": 1,
+            "unit": "und",
+            "amount": 15000,
+            "tripId": "trip_my6dnw87_a961o",
+            "packQty": 1,
+            "packUnit": "kg"
+          }
+        ]
+      },
+      "huevos x30": {
+        "name": "huevos x30",
+        "category": "proteina",
+        "photos": [],
+        "priceHistory": [
+          {
+            "date": "2026-09-12T15:20:00.000Z",
+            "unitPrice": 9000,
+            "qty": 2,
+            "unit": "cubeta",
+            "amount": 18000,
+            "tripId": "trip_qa_202609",
+            "packQty": null,
+            "packUnit": null
+          },
+          {
+            "date": "2026-10-12T15:20:00.000Z",
+            "unitPrice": 10000,
+            "qty": 2,
+            "unit": "cubeta",
+            "amount": 20000,
+            "tripId": "trip_qa_202610",
+            "packQty": null,
+            "packUnit": null
+          },
+          {
+            "date": "2026-11-12T15:20:00.000Z",
+            "unitPrice": 10500,
+            "qty": 2,
+            "unit": "cubeta",
+            "amount": 21000,
+            "tripId": "trip_qa_202611",
+            "packQty": null,
+            "packUnit": null
+          },
+          {
+            "date": "2026-12-27T21:57:11.084Z",
+            "unitPrice": 10500,
+            "qty": 2,
+            "unit": "cubeta",
+            "amount": 21000,
+            "tripId": "trip_my6dnw87_a961o",
+            "packQty": null,
+            "packUnit": null
+          },
+          {
+            "date": "2026-12-27T21:59:15.000Z",
+            "unitPrice": 12000,
+            "qty": 1,
+            "unit": "cubeta",
+            "amount": 12000,
+            "tripId": "trip_qa_202612_extra",
+            "packQty": null,
+            "packUnit": null
+          }
+        ]
+      }
+    },
+    "activeTripId": "trip_my6e2ctg_leo5k",
+    "planning": {
+      "version": 1,
+      "profile": null,
+      "proposal": null,
+      "savedRecipes": [],
+      "meals": [],
+      "reminders": {
+        "enabled": true,
+        "daysBefore": 7
+      }
+    }
+  }
+}

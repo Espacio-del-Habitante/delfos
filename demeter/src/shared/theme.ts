@@ -13,6 +13,13 @@ export const tokens = {
     plan: { primary: '#6135C5', deep: '#5730B6', light: '#F1EBFA', on: '#FFFFFF' },
     compare: { primary: '#FFDE21', on: '#29200E', light: '#FFF9D9' },
     expiration: { surface: '#FFFFFF', text: '#B42335', accent: '#D24E58', light: '#FCE1DF' },
+    budget: {
+      available: { background: '#087646', foreground: '#FFFFFF' },
+      near: { background: '#FFDE21', foreground: '#29200E' },
+      over: { background: '#B42335', foreground: '#FFFFFF' },
+      track: '#FFFFFF',
+      border: '#39463F',
+    },
     status: { success: '#087646', priceDown: '#087646', priceUp: '#B42335', neutral: '#53615A', info: '#245EB2', infoLight: '#EAF1FB', danger: '#A62335', disabledSurface: '#DCE3DE', disabledText: '#59665F' },
     chart: { protein: '#D55559', grains: '#B58A24', dairy: '#7054C7', vegetables: '#087646', flours: '#B46B3D', cleaning: '#3579D8', fruit: '#C34885', other: '#66737E', track: '#E5E9E7' },
     transparent: 'transparent',

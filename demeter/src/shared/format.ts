@@ -5,6 +5,29 @@ export function formatCop(amount: number | null | undefined) {
   return `${n < 0 ? '-' : ''}$${abs}`;
 }
 
+/** Formato de pesos enteros mientras se escribe; vacío conserva el campo opcional. */
+export function formatCopInput(text: string, previous = '') {
+  let digits = text.replace(/\D/g, '');
+  // Al borrar un separador de miles, borrar también el dígito anterior.
+  if (text.length === previous.length - 1 && digits === previous.replace(/\D/g, '')) {
+    let i = 0;
+    while (i < text.length && text[i] === previous[i]) i++;
+    if (previous[i] === '.') {
+      const before = previous.slice(0, i).replace(/\D/g, '').length;
+      if (before > 0) digits = digits.slice(0, before - 1) + digits.slice(before);
+    }
+  }
+  return digits ? formatCop(Number(digits)) : '';
+}
+
+/** Escala compacta para ejes de gráficos; el detalle conserva el importe exacto. */
+export function formatCopCompact(amount: number) {
+  const n = Number(amount) || 0;
+  if (Math.abs(n) >= 1_000_000) return `$${formatCompareNumber(n / 1_000_000, 2)} M`;
+  if (Math.abs(n) >= 1000) return `$${formatCompareNumber(n / 1000, 1)} mil`;
+  return formatCop(n);
+}
+
 /** Pesos con hasta 2 decimales, para precios unitarios y montos fraccionarios. */
 export function formatCopDecimal(amount: number) {
   if (!Number.isFinite(amount)) return '—';

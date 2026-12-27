@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from '
 import Svg, { Circle, Line, Polygon, Polyline } from 'react-native-svg';
 import { PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, radius, space } from '../../../shared/theme';
-import { formatCop, formatDate, formatMonth, formatPercent, formatUnit } from '../../../shared/format';
+import { formatCop, formatCopCompact, formatDate, formatMonth, formatPercent, formatUnit } from '../../../shared/format';
 import { monthKeyBogota } from '../../../domain/dates';
-import type { MonthSpendPoint } from '../../../domain/stats';
+import { niceMoneyScale, type MonthSpendPoint } from '../../../domain/stats';
 import { uiCopy } from '../../../shared/uiCopy';
 import { dataCopy } from '../../../shared/copy/data';
 import { Icon } from '../../../shared/icons';
@@ -134,6 +134,25 @@ type MonthBar = {
   incomplete?: boolean;
 };
 
+function MonthLegend({ points }: { points: Array<{ incomplete: boolean }> }) {
+  return (
+    <View style={styles.legend}>
+      {points.some((point) => !point.incomplete) ? (
+        <View style={styles.legendItem}>
+          <View style={[styles.legendSwatch, { backgroundColor: colors.info }]} />
+          <Text style={ds.meta}>{c.completeMonth}</Text>
+        </View>
+      ) : null}
+      {points.some((point) => point.incomplete) ? (
+        <View style={styles.legendItem}>
+          <View style={[styles.legendSwatch, styles.barOpen]} />
+          <Text style={ds.meta}>{c.legendOngoing}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 export function MonthBars({
   points,
   selectedKey,
@@ -147,71 +166,105 @@ export function MonthBars({
 }) {
   const [width, setWidth] = useState(0);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const max = Math.max(1, ...points.map((point) => point.value));
-  const column = width > 0 ? Math.max(52, width / Math.max(1, points.length)) : 52;
+  const rawMax = Math.max(0, ...points.map((point) => point.value));
+  const scale = rawMax > 0 && rawMax < 1000
+    ? { top: rawMax, ticks: [0, rawMax] }
+    : niceMoneyScale(rawMax);
+  const max = scale.top;
+  const compact = points.length === 1;
+  const plotHeight = compact ? 64 : 144;
+  const axisTop = 8;
+  const axisLabels = scale.ticks.map(formatCopCompact);
+  const axisWidth = Math.max(36, ...axisLabels.map((label) => Math.ceil(label.length * 6.5) + 4));
+  const chartWidth = Math.max(0, width - axisWidth - space.xs);
+  const column = chartWidth > 0 ? Math.max(52, chartWidth / Math.max(1, points.length)) : 52;
   const totalWidth = column * points.length;
   const multipleYears = new Set(points.map((point) => point.key.slice(0, 4))).size > 1;
   const selectedIndex = points.findIndex((point) => point.key === selectedKey);
 
   useEffect(() => {
-    if (width <= 0) return;
-    if (totalWidth <= width + 1) {
+    if (chartWidth <= 0) return;
+    if (totalWidth <= chartWidth + 1) {
       scroll.current?.scrollTo({ x: 0, animated: false });
       return;
     }
     const index = selectedIndex >= 0 ? selectedIndex : points.length - 1;
-    const x = Math.max(0, Math.min(totalWidth - width, index * column + column / 2 - width / 2));
+    const x = Math.max(0, Math.min(totalWidth - chartWidth, index * column + column / 2 - chartWidth / 2));
     scroll.current?.scrollTo({ x, animated: false });
-  }, [width, totalWidth, selectedIndex, column]);
+  }, [chartWidth, totalWidth, selectedIndex, column]);
 
   return (
     <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={{ width: '100%', gap: space.xs }}>
-      <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={totalWidth > width + 1}>
-        <View style={{ flexDirection: 'row', width: totalWidth }}>
-          <View pointerEvents="none" style={styles.grid}>
-            {[0, 1, 2].map((line) => (
-              <View key={line} style={{ height: 1, backgroundColor: line === 2 ? colors.borderStrong : colors.border }} />
-            ))}
-          </View>
-          {points.map((point) => {
-            const on = point.key === selectedKey;
-            const height = point.value > 0 ? Math.max(4, (point.value / max) * 128) : 0;
-            return (
-              <Pressable
-                key={point.key}
-                onPress={() => onSelect(point.key)}
-                accessibilityRole="button"
-                accessibilityLabel={accessibilityLabel(point)}
-                accessibilityState={{ selected: on }}
-                aria-selected={on}
-                style={({ pressed }) => [styles.barCol, { width: column }, pressed && ds.pressed]}
-              >
-                <View style={styles.barTrack}>
-                  <View
-                    style={[
-                      styles.bar,
-                      { height, width: Math.min(40, column * 0.58) },
-                      on && styles.barOn,
-                      point.incomplete && styles.barOpen,
-                      point.incomplete && on && { backgroundColor: colors.plan },
-                    ]}
-                  />
-                </View>
-                <View style={[styles.barCaption, on && styles.barCaptionOn]}>
-                  <Text style={[styles.barLabel, on && { color: colors.onPlan }]}>{shortMonth(point.key)}</Text>
-                  {multipleYears ? (
-                    <Text style={[styles.barYear, on && { color: colors.onPlan }]}>{point.key.slice(0, 4)}</Text>
-                  ) : null}
-                  {point.incomplete ? (
-                    <Text style={[styles.barYear, on && { color: colors.onPlan }]}>{uiCopy.stats.trendOpen}</Text>
-                  ) : null}
-                </View>
-              </Pressable>
-            );
-          })}
+      <View style={{ flexDirection: 'row', gap: space.xs }}>
+        <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: axisWidth, height: plotHeight + axisTop }}>
+          {scale.ticks.map((tick, index) => (
+            <Text
+              key={index}
+              style={[styles.axisLabel, { top: axisTop + plotHeight - (tick / max) * plotHeight - 8 }]}
+            >
+              {axisLabels[index]}
+            </Text>
+          ))}
         </View>
-      </ScrollView>
-      {totalWidth > width + 1 && width > 0 ? <Text style={ds.meta}>{c.moreMonths}</Text> : null}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={totalWidth > chartWidth + 1}>
+            <View style={{ flexDirection: 'row', width: totalWidth }}>
+              <View pointerEvents="none" style={[styles.grid, { height: plotHeight + axisTop }]}>
+                {scale.ticks.map((tick, index) => (
+                  <View
+                    key={index}
+                    style={{
+                      position: 'absolute',
+                      left: 0,
+                      right: 0,
+                      top: axisTop + plotHeight - (tick / max) * plotHeight,
+                      height: 1,
+                      backgroundColor: index === 0 ? colors.borderStrong : colors.border,
+                    }}
+                  />
+                ))}
+              </View>
+              {points.map((point) => {
+                const on = point.key === selectedKey;
+                const height = point.value > 0 ? Math.max(4, (point.value / max) * plotHeight) : 0;
+                return (
+                  <Pressable
+                    key={point.key}
+                    onPress={() => onSelect(point.key)}
+                    accessibilityRole="button"
+                    accessibilityLabel={accessibilityLabel(point)}
+                    accessibilityState={{ selected: on }}
+                    aria-selected={on}
+                    style={({ pressed }) => [styles.barCol, { width: column }, pressed && ds.pressed]}
+                  >
+                    <View style={[styles.barTrack, { height: plotHeight + axisTop }]}>
+                      <View
+                        style={[
+                          styles.bar,
+                          { height, width: Math.min(40, column * 0.58) },
+                          on && styles.barOn,
+                          point.incomplete && styles.barOpen,
+                        ]}
+                      />
+                    </View>
+                    <View style={[styles.barCaption, on && styles.barCaptionOn]}>
+                      <Text style={[styles.barLabel, on && { color: colors.onPlan }]}>{shortMonth(point.key)}</Text>
+                      {multipleYears ? (
+                        <Text style={[styles.barYear, on && { color: colors.onPlan }]}>{point.key.slice(0, 4)}</Text>
+                      ) : null}
+                      {point.incomplete ? (
+                        <Text style={[styles.barYear, on && { color: colors.onPlan }]}>{uiCopy.stats.trendOpen}</Text>
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </ScrollView>
+        </View>
+      </View>
+      {totalWidth > chartWidth + 1 && chartWidth > 0 ? <Text style={ds.meta}>{c.moreMonths}</Text> : null}
+      <MonthLegend points={points.map((point) => ({ incomplete: Boolean(point.incomplete) }))} />
     </View>
   );
 }
@@ -244,7 +297,7 @@ export function TrendMonthly({
         selectedKey={selected.key}
         onSelect={onSelect}
         accessibilityLabel={(point) =>
-          `Ver gasto de ${series.find((item) => item.key === point.key)?.label || shortMonth(point.key)}${point.incomplete ? ' en curso' : ''}, ${formatCop(point.value)}`
+          `Ver gasto de ${series.find((item) => item.key === point.key)?.label || shortMonth(point.key)} (${point.incomplete ? 'mes en curso, provisional' : 'mes completo'}), ${formatCop(point.value)}`
         }
       />
       <View style={ds.divider} accessibilityLiveRegion="polite">
@@ -253,7 +306,7 @@ export function TrendMonthly({
             <Text style={ds.name}>{formatMonth(selected.key).replace(/^./, (letter) => letter.toUpperCase())}</Text>
             <Text style={ds.meta}>
               {uiCopy.stats.trendPurchases(selected.purchases)}
-              {selected.incomplete ? ` · ${uiCopy.stats.trendOpen}` : ''}
+              {` · ${selected.incomplete ? c.ongoing : c.completeMonth}`}
             </Text>
           </View>
           <Text style={[ds.amount, { fontSize: 20, lineHeight: 26 }]}>{formatCop(selected.value)}</Text>
@@ -285,7 +338,8 @@ export function PriceHistoryChart({
   const padding = max === min ? Math.max(max * 0.1, 1) : (max - min) * 0.25;
   const low = Math.max(0, min - padding);
   const high = max + padding;
-  const height = 144;
+  const recordedMonths = new Set(history.map((point) => monthKeyBogota(point.date)).filter(Boolean));
+  const height = history.length <= 1 || recordedMonths.size === 1 ? 80 : 144;
   const active = selected ?? history.length - 1;
   const x = (index: number) => column * index + column / 2;
   const y = (value: number) => height - 12 - ((value - low) / (high - low || 1)) * (height - 28);
@@ -424,13 +478,19 @@ export function InflationChart({
 }) {
   const [width, setWidth] = useState(0);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const columnWidth = Math.max(96, width / Math.max(points.length, 1));
+  // Ajusta un número entero de columnas al ancho visible para no cortar etiquetas.
+  const longest = Math.max(0, ...points.flatMap((point) => [point.valueLabel.length * 8.5, point.month.length * 6.8]));
+  const minColumn = Math.max(104, Math.ceil(longest) + 14);
+  const visibleColumns = width > 0 ? Math.max(1, Math.floor(width / minColumn)) : 1;
+  const columnWidth = width > 0
+    ? width / Math.min(Math.max(points.length, 1), visibleColumns)
+    : minColumn;
   const totalWidth = columnWidth * points.length;
   const values = points.flatMap((point) => (point.value == null ? [] : [point.value]));
   const max = Math.max(...values, 0);
   const min = Math.min(...values, 0);
   const span = max - min || 1;
-  const height = 120;
+  const height = points.length === 1 ? 56 : 120;
   const x = (index: number) => columnWidth * index + columnWidth / 2;
   const y = (value: number) => height - 12 - ((value - min) / span) * (height - 28);
   const firstKey = points[0]?.key;
@@ -469,9 +529,10 @@ export function InflationChart({
                     cx={x(i)}
                     cy={y(point.value)}
                     r={point.key === selectedKey ? 7 : 4.5}
-                    fill={point.key === selectedKey ? colors.compare : point.ongoing ? colors.surface : colors.plan}
+                    fill={point.ongoing ? colors.surface : point.key === selectedKey ? colors.compare : colors.plan}
                     stroke={colors.plan}
-                    strokeWidth={2}
+                    strokeWidth={point.key === selectedKey ? 3 : 2}
+                    strokeDasharray={point.ongoing ? '3 2' : undefined}
                   />
                 ),
               )}
@@ -507,12 +568,14 @@ export function InflationChart({
                   style={({ pressed }) => [
                     styles.inflationPoint,
                     { width: columnWidth },
+                    point.ongoing && styles.inflationOngoing,
                     on && styles.inflationSelected,
                     pressed && ds.pressed,
                   ]}
                 >
                   <Text style={styles.inflationValue}>{point.valueLabel}</Text>
-                  <Text style={styles.centerMeta}>{point.month} {point.year}</Text>
+                  <Text style={styles.centerMeta}>{point.month}</Text>
+                  <Text style={styles.centerMeta}>{point.year}</Text>
                   {point.ongoing ? <Text style={styles.centerMeta}>{uiCopy.inflation.ongoing}</Text> : null}
                 </Pressable>
               );
@@ -520,6 +583,26 @@ export function InflationChart({
           </View>
         </View>
       </ScrollView>
+      <View style={[styles.legend, { marginTop: space.sm }]}>
+        {points.some((point) => !point.ongoing) ? (
+          <View style={styles.legendItem}>
+            <Svg width={24} height={12}>
+              <Line x1={0} x2={24} y1={6} y2={6} stroke={colors.plan} strokeWidth={2} />
+              <Circle cx={12} cy={6} r={4} fill={colors.plan} />
+            </Svg>
+            <Text style={ds.meta}>{c.completeMonth}</Text>
+          </View>
+        ) : null}
+        {points.some((point) => point.ongoing) ? (
+          <View style={styles.legendItem}>
+            <Svg width={24} height={12}>
+              <Line x1={0} x2={24} y1={6} y2={6} stroke={colors.plan} strokeWidth={2} strokeDasharray="3 3" />
+              <Circle cx={12} cy={6} r={4} fill={colors.surface} stroke={colors.plan} strokeWidth={2} />
+            </Svg>
+            <Text style={ds.meta}>{c.legendOngoing}</Text>
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -534,7 +617,11 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm,
     borderRadius: radius.sm,
   },
-  grid: { position: 'absolute', top: 0, left: 0, right: 0, height: 136, justifyContent: 'space-between' },
+  grid: { position: 'absolute', top: 0, left: 0, right: 0 },
+  axisLabel: { position: 'absolute', right: 0, left: 0, fontFamily: fonts.medium, fontSize: 11, lineHeight: 16, color: colors.secondary, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md, rowGap: space.xs },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  legendSwatch: { width: 14, height: 14, borderRadius: 3 },
   barCol: { alignItems: 'center', gap: space.xs, minHeight: 44 },
   barTrack: { height: 136, width: '100%', justifyContent: 'flex-end', alignItems: 'center' },
   bar: {
@@ -561,7 +648,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.transparent,
   },
+  inflationOngoing: { borderStyle: 'dashed', borderColor: colors.plan },
   inflationSelected: { backgroundColor: colors.planSoft, borderColor: colors.plan },
-  inflationValue: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, color: colors.text, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  centerMeta: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 17, color: colors.secondary, textAlign: 'center' },
+  inflationValue: { width: '100%', fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, color: colors.text, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  centerMeta: { width: '100%', fontFamily: fonts.medium, fontSize: 12, lineHeight: 17, color: colors.secondary, textAlign: 'center' },
 });
