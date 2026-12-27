@@ -684,7 +684,9 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
               { label: c.camera, hint: c.cameraHint, icon: '📷', run: () => void takePhoto('camera') },
               { label: c.gallery, hint: c.galleryHint, icon: '🖼️', run: () => void takePhoto('gallery') },
               { label: c.manual, hint: c.manualHint, icon: '✏️', run: manual },
-            ].map((option) => (
+            ]
+              .filter((option) => !(failure && !failure.complementary && option.label === c.manual))
+              .map((option) => (
               <Pressable
                 key={option.label}
                 accessibilityRole="button"
