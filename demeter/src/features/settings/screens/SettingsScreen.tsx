@@ -511,7 +511,7 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
                 accessibilityLabel={t.cloud}
                 value={ai.cloud_enabled}
                 onValueChange={(v) => patchAi({ cloud_enabled: v })}
-                trackColor={{ true: colors.primary, false: colors.borderStrong }}
+                trackColor={{ true: colors.primary, false: colors.controlBorder }}
                 thumbColor={colors.surface}
               />
             </View>

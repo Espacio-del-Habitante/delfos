@@ -407,7 +407,7 @@ const s = StyleSheet.create({
   },
   choiceText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.text },
   choiceRowText: { fontSize: typography.body.fontSize, lineHeight: typography.body.lineHeight },
-  radio: { width: 24, height: 24, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  radio: { width: 24, height: 24, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.controlBorder, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   stepper: { gap: space.xl },
   stepHeader: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   stepOptions: { gap: 0 },

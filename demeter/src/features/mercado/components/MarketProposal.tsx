@@ -982,7 +982,7 @@ const styles = StyleSheet.create({
   checked: { backgroundColor: colors.planSoft, borderRadius: radius.md, borderBottomColor: colors.transparent },
   total: { ...typography.heroAmount, color: colors.onPlan },
   select: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 },
-  checkbox: { width: 24, height: 24, borderRadius: 6, borderWidth: 1.5, borderColor: colors.borderStrong, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  checkbox: { width: 24, height: 24, borderRadius: 6, borderWidth: 1.5, borderColor: colors.controlBorder, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   checkboxOn: { backgroundColor: colors.plan, borderColor: colors.plan },
   quantityRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexWrap: 'wrap' },
   quantity: { width: 68, minHeight: 44, textAlign: 'center', paddingHorizontal: space.xs },
