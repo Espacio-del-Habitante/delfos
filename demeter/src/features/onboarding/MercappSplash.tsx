@@ -66,9 +66,9 @@ export function MercappSplash({ onDone }: Props) {
     }
 
     // Reset start values for the “cart rolls in” beat.
-    logoX.setValue(-56);
-    logoRot.setValue(-10);
-    logoScale.setValue(0.92);
+    logoX.setValue(0);
+    logoRot.setValue(0);
+    logoScale.setValue(motion.enterScale);
     logoOp.setValue(0);
 
     const intro = Animated.parallel([

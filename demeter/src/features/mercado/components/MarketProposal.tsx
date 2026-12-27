@@ -28,12 +28,14 @@ import {
   Field,
   Loading,
   Notice,
-  StepProgress,
+  Stepper,
   planningStyles as p,
   useStoreTick,
 } from '../../../shared/planningUi';
-import { colors, radius, shadow, space } from '../../../shared/theme';
-import { Button, IconButton, Input, SoftCard, BudgetIndicator } from '../../../shared/ui';
+import { colors, fonts, radius, shadow, space, typography } from '../../../shared/theme';
+import { Illustration, type IllustrationName } from '../../../shared/assets';
+import { Icon } from '../../../shared/icons';
+import { Button, IconButton, Input, SoftCard } from '../../../shared/ui';
 import { uiCopy } from '../../../shared/uiCopy';
 
 const c = uiCopy.proposal;
@@ -45,6 +47,7 @@ const SUGGESTIONS: Record<RestrictionKey, string[]> = {
   avoids: ['Cerdo', 'Carne', 'Pescado', 'Cebolla'],
   dislikes: ['Cilantro', 'Cebolla', 'Brócoli', 'Champiñones'],
 };
+const STEP_IMAGES: IllustrationName[] = ['personas', 'duracion', 'preferencias', 'restricciones', 'presupuesto'];
 const DISCRETE = ['und', 'paq', 'lata', 'bolsa', 'cubeta', 'botella'];
 
 type Draft = {
@@ -231,7 +234,13 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
 
   useEffect(() => {
     if (!visible || !ready || Platform.OS !== 'web') return;
-    const el = heading.current as unknown as HTMLElement | null;
+    const dialogs = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"], [aria-modal="true"]'));
+    const scope = dialogs[dialogs.length - 1];
+    const stepHeading = view === 'wizard' && scope
+      ? Array.from(scope.querySelectorAll<HTMLElement>('[role="heading"], h1, h2, h3, h4, h5, h6'))
+          .find((h) => h.textContent === c.questions[step])
+      : null;
+    const el = (heading.current as unknown as HTMLElement | null) || stepHeading;
     if (el?.focus) {
       el.setAttribute('tabindex', '-1');
       el.focus({ preventScroll: true });
@@ -503,32 +512,24 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
     }
   }
 
-  const cellStyle = (wide = false) => [
-    styles.cell,
-    { flexBasis: wide ? '100%' as const : '44%' as const },
-  ];
-
   function wizard() {
     return (
-      <>
-        <StepProgress step={step} total={5} />
-        <View style={p.between}>
-          <Text ref={heading} style={[p.question, styles.heading]} accessibilityRole="header">{c.questions[step]}</Text>
-          {step >= 2 ? (
-            <Button label={c.skip} accessibilityLabel={c.skipLabel} variant="ghost" onPress={skip} wrap />
-          ) : null}
-        </View>
-        <Text style={styles.hint}>{c.hints[step]}</Text>
+      <Stepper
+        step={step}
+        total={5}
+        title={c.questions[step]}
+        description={c.hints[step]}
+        illustration={STEP_IMAGES[step]}
+      >
+        <View style={styles.stepContent}>
         {fresh && saved && step === 0 ? <Notice text={c.freshHint} /> : null}
 
         {step === 0 ? (
           <>
-            <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel={c.questions[0]}>
+            <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={c.questions[0]}>
               {(['1', '2', '3', 'more', 'custom'] as const).map((mode, index) => (
-                <View key={mode} style={cellStyle(mode === 'custom' || width < 360)}>
-                  <Choice
+                  <Choice key={mode} variant="row"
                     label={c.people[index]}
-                    icon={['🧍', '👥', '👨‍👩‍👧', '👨‍👩‍👧‍👦', '✏️'][index]}
                     selected={draft.peopleMode === mode}
                     onPress={() => patch({
                       peopleMode: mode,
@@ -539,7 +540,6 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
                           : mode,
                     })}
                   />
-                </View>
               ))}
             </View>
             {draft.peopleMode === 'more' || draft.peopleMode === 'custom' ? (
@@ -550,16 +550,13 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
 
         {step === 1 ? (
           <>
-            <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel={c.questions[1]}>
+            <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={c.questions[1]}>
               {(['7', '14', '30', 'custom'] as const).map((mode, index) => (
-                <View key={mode} style={cellStyle(width < 360)}>
-                  <Choice
+                  <Choice key={mode} variant="row"
                     label={c.days[index]}
-                    icon={['🗓️', '📅', '🌙', '✏️'][index]}
                     selected={draft.daysMode === mode}
                     onPress={() => patch({ daysMode: mode, days: mode === 'custom' ? (draft.daysMode === 'custom' ? draft.days : '') : mode })}
                   />
-                </View>
               ))}
             </View>
             {draft.daysMode === 'custom' ? (
@@ -570,11 +567,9 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
 
         {step === 2 ? (
           <>
-            <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel={c.questions[2]}>
+            <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={c.questions[2]}>
               {DIETS.map((diet) => (
-                <View key={diet.id} style={cellStyle(width < 360)}>
-                  <Choice label={diet.label} icon={diet.icon} selected={draft.diet === diet.id} onPress={() => patch({ diet: diet.id })} />
-                </View>
+                  <Choice key={diet.id} variant="row" label={diet.label} icon={diet.icon} selected={draft.diet === diet.id} onPress={() => patch({ diet: diet.id })} />
               ))}
             </View>
             {draft.diet === 'personalizada' ? (
@@ -593,12 +588,13 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
         ) : null}
 
         {step === 3 ? (
-          <View style={p.stack}>
+          <View>
             {RESTRICTIONS.map((key, index) => {
               const active = draft.restrictionMode === 'declared' && draft.restrictionKeys.includes(key);
               return (
-                <View key={key} style={p.stack}>
+                <View key={key}>
                   <Choice
+                    variant="row"
                     multiple
                     label={c.restrictions[key]}
                     description={c.restrictionDescriptions[key]}
@@ -607,7 +603,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
                     onPress={() => toggleRestriction(key)}
                   />
                   {active ? (
-                    <SoftCard style={styles.card}>
+                    <View style={styles.restrictionDetails}>
                       {key === 'allergies' ? <Notice text={uiCopy.planning.allergyWarning} tone="warn" /> : null}
                       <Field
                         label={c.restrictions[key]}
@@ -622,6 +618,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
                           <Choice
                             key={food}
                             compact
+                            tone="plan"
                             multiple
                             label={food}
                             accessibilityLabel={c.restrictionChip(food, c.restrictions[key])}
@@ -630,37 +627,31 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
                           />
                         ))}
                       </View>
-                    </SoftCard>
+                    </View>
                   ) : null}
                 </View>
               );
             })}
-            <View style={styles.grid}>
-              <View style={cellStyle(width < 360)}>
-                <Choice label={c.none} icon="✅" selected={draft.restrictionMode === 'none'}
-                  onPress={() => patch({ restrictionMode: 'none', restrictionKeys: [] })} />
-              </View>
-              <View style={cellStyle(width < 360)}>
-                <Choice label={c.undisclosed} icon="🤐" selected={draft.restrictionMode === 'undisclosed'}
-                  onPress={() => patch({ restrictionMode: 'undisclosed', restrictionKeys: [] })} />
-              </View>
+            <View style={styles.options}>
+              <Choice variant="row" label={c.none} selected={draft.restrictionMode === 'none'}
+                onPress={() => patch({ restrictionMode: 'none', restrictionKeys: [] })} />
+              <Choice variant="row" label={c.undisclosed} selected={draft.restrictionMode === 'undisclosed'}
+                onPress={() => patch({ restrictionMode: 'undisclosed', restrictionKeys: [] })} />
             </View>
           </View>
         ) : null}
 
         {step === 4 ? (
           <>
-            <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel={c.questions[4]}>
+            <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={c.questions[4]}>
               {(Object.keys(c.styles) as MarketStyle[]).map((style) => (
-                <View key={style} style={cellStyle(!desktop)}>
-                  <Choice
+                  <Choice key={style} variant="row"
                     label={c.styles[style].label}
                     description={c.styles[style].description}
                     icon={c.styles[style].icon}
                     selected={draft.style === style}
                     onPress={() => patch({ style })}
                   />
-                </View>
               ))}
             </View>
             <Field label={c.budget} value={draft.budget} onChangeText={(budget) => patch({ budget })}
@@ -668,7 +659,11 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
           </>
         ) : null}
         {error ? <Notice text={error} tone="error" /> : null}
-      </>
+        {step >= 2 ? (
+          <Button label={c.skipLabel} accessibilityLabel={c.skipLabel} variant="ghost" onPress={skip} wrap style={{ alignSelf: 'center' }} />
+        ) : null}
+        </View>
+      </Stepper>
     );
   }
 
@@ -704,9 +699,14 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
     ];
     return (
       <>
-        <Text ref={heading} style={p.question} accessibilityRole="header">{c.savedTitle}</Text>
-        <Text style={styles.hint}>{c.savedHint}</Text>
-        <SoftCard style={styles.card}>
+        <View style={styles.intro}>
+          <View style={styles.flex}>
+            <Text ref={heading} style={[typography.title, styles.heading]} accessibilityRole="header">{c.savedTitle}</Text>
+            <Text style={[styles.hint, { marginTop: space.xs }]}>{c.savedHint}</Text>
+          </View>
+          <Illustration name="personas" size={width < 360 ? 64 : 80} />
+        </View>
+        <View>
           {answers.map((answer, index) => (
             <Pressable
               key={index}
@@ -720,10 +720,10 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
                 <Text style={p.muted}>{c.questions[index]}</Text>
                 <Text style={p.body}>{answer}</Text>
               </View>
-              <Text style={p.amount}>{c.change}</Text>
+              <Text style={[p.amount, { color: colors.plan }]}>{c.change}</Text>
             </Pressable>
           ))}
-        </SoftCard>
+        </View>
         {shown.allergies.length ? <Notice text={uiCopy.planning.allergyWarning} tone="warn" /> : null}
         {proposal ? (
           <Button label={c.viewResults} variant="ghost" wrap onPress={() => {
@@ -748,41 +748,40 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
     const hasHistory = trips.some((t) => t.status === 'closed' && !t.voided && !t.excludeFromStats && t.items.length > 0);
     return (
       <>
-        <SoftCard style={styles.card}>
-          <View style={p.between}>
-            <Text ref={heading} style={[p.heading, styles.heading]} accessibilityRole="header">
-              {c.summary(c.peopleSummary(saved.people), duration(saved.days), DIETS.find((d) => d.id === saved.diet)?.label || '')}
-            </Text>
-            <Button label={c.change} accessibilityLabel={c.modify} variant="ghost" disabled={adding}
-              onPress={() => void leaveResults(() => editProfile(0))} />
-          </View>
-          <View style={styles.grid}>
-            <View style={[styles.metric, { flexBasis: width < 600 ? '100%' : '44%' }]}>
-              <Text style={p.muted}>{totals.pending ? c.partial(totals.pending) : c.total}</Text>
+        <SoftCard tone="plan" style={[styles.summary, width < 360 && { padding: space.md, gap: space.sm }]}>
+          <Text ref={heading} style={[styles.summaryTitle, styles.heading, width < 360 && { fontSize: 17, lineHeight: 23 }]} accessibilityRole="header">
+            {c.summary(c.peopleSummary(saved.people), duration(saved.days), DIETS.find((d) => d.id === saved.diet)?.label || '')}
+          </Text>
+          <View style={styles.intro}>
+            <View style={styles.flex}>
+              <Text style={[p.muted, { color: colors.onPlan }]}>{totals.pending ? c.partial(totals.pending) : c.total}</Text>
               <Text style={styles.total}>{totals.pending === items.length && items.length > 0 ? c.pending : formatCop(totals.known)}</Text>
             </View>
-            {saved.budget != null ? (
-              <View style={[styles.metric, { flexBasis: width < 600 ? '100%' : '44%' }]}>
-                <BudgetIndicator
-                  text={totals.known > saved.budget
-                    ? c.over(formatCop(totals.known - saved.budget))
-                    : totals.pending > 0
-                      ? c.budgetValue(formatCop(saved.budget))
-                      : c.within(formatCop(saved.budget))}
-                  tone={totals.known > saved.budget ? 'over' : totals.pending > 0 ? 'none' : 'ok'}
-                />
-              </View>
-            ) : null}
+            <Illustration name="propuesta-lista" size={width < 360 ? 48 : 80} />
           </View>
-          <Text style={p.muted}>{c.estimateHint}</Text>
-          {saved.budget != null && totals.pending > 0 ? <Notice text={c.pendingBudget} tone="warn" /> : null}
-          {saved.budget != null && active && active.status !== 'closed' && active.budget !== saved.budget ? (
-            <Button label={c.useBudget(formatCop(saved.budget))} variant="ghost" wrap onPress={() => {
-              void updateActiveTripBudget(saved.budget!).then(() => setNotice(c.budgetUpdated)).catch(() => setError(c.errors.storage));
-            }} />
+          {saved.budget != null ? (
+            <Text style={[p.body, { color: colors.onPlan, fontFamily: fonts.semibold }]}>
+              {totals.known > saved.budget
+                ? `! ${c.over(formatCop(totals.known - saved.budget))}`
+                : totals.pending > 0
+                  ? c.budgetValue(formatCop(saved.budget))
+                  : c.within(formatCop(saved.budget))}
+            </Text>
           ) : null}
-          <Text style={p.muted}>{proposal?.source === 'ai' ? c.sourceAi : c.sourceLocal}</Text>
+          <Text style={[p.muted, { color: colors.onPlan }]}>{c.estimateHint}</Text>
+          <View style={p.between}>
+            <Text style={[p.muted, { color: colors.onPlan, flexShrink: 1 }]}>{proposal?.source === 'ai' ? c.sourceAi : c.sourceLocal}</Text>
+            <Button label={c.change} accessibilityLabel={c.modify} variant="secondary" disabled={adding}
+              style={{ borderColor: colors.surface, paddingHorizontal: width < 360 ? space.md : space.lg }}
+              onPress={() => void leaveResults(() => editProfile(0))} />
+          </View>
         </SoftCard>
+        {saved.budget != null && totals.pending > 0 ? <Notice text={c.pendingBudget} tone="warn" /> : null}
+        {saved.budget != null && active && active.status !== 'closed' && active.budget !== saved.budget ? (
+          <Button label={c.useBudget(formatCop(saved.budget))} variant="secondary" wrap onPress={() => {
+            void updateActiveTripBudget(saved.budget!).then(() => setNotice(c.budgetUpdated)).catch(() => setError(c.errors.storage));
+          }} />
+        ) : null}
 
         {saved.allergies.length > 0 ? (
           <Notice text={`${c.allergies(saved.allergies.join(', '))}. ${uiCopy.planning.allergyWarning}`} tone="warn" />
@@ -796,17 +795,22 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
         {!items.length ? (
           <SoftCard style={styles.card}>
             <Text style={p.body}>{c.empty}</Text>
-            <Button label={c.changeAnswers} onPress={() => editProfile(0)} wrap />
+            <Button label={c.changeAnswers} variant="plan" onPress={() => editProfile(0)} wrap />
           </SoftCard>
         ) : (
-          <View style={p.between}>
-            <Button
-              label={chosen.length === available.length && available.length > 0 ? c.clearSelection : c.selectAll}
-              variant="ghost"
-              disabled={adding || !available.length}
-              onPress={() => setSelected(chosen.length === available.length ? [] : available.map((i) => i.id))}
-              wrap
-            />
+          <View>
+            <Text style={typography.section} accessibilityRole="header">{c.recommendations}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
+              <Text style={[p.muted, styles.flex]}>{c.selectionHint}</Text>
+              <Button
+                label={chosen.length === available.length && available.length > 0 ? c.clearSelection : c.selectAll}
+                variant="ghost"
+                disabled={adding || !available.length}
+                onPress={() => setSelected(chosen.length === available.length ? [] : available.map((i) => i.id))}
+                wrap
+                style={{ paddingHorizontal: space.xs, flexShrink: 1 }}
+              />
+            </View>
           </View>
         )}
 
@@ -816,7 +820,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
           return (
             <View key={group.id} style={p.stack}>
               <Text style={p.heading} accessibilityRole="header">{group.label}</Text>
-              <View style={styles.grid}>
+              <View style={desktop ? styles.grid : undefined}>
                 {groupItems.map((item) => {
                   const inCart = marketProposalInCart(item.name);
                   const checked = !inCart && selected.includes(item.id);
@@ -825,7 +829,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
                   const price = qty == null ? null : proposalEstimate(trips, { ...item, qty });
                   const discrete = DISCRETE.includes(item.unit);
                   return (
-                    <SoftCard key={item.id} style={[styles.card, styles.product, { flexBasis: desktop ? '48%' : '100%' }, checked && styles.checked]}>
+                    <View key={item.id} style={[styles.product, desktop && { flexBasis: '48%' }, checked && styles.checked]}>
                       <Pressable
                         accessibilityRole="checkbox"
                         accessibilityLabel={c.select(item.name)}
@@ -836,18 +840,16 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
                         style={styles.select}
                       >
                         <View style={[styles.checkbox, checked && styles.checkboxOn]}>
-                          {checked ? <Text style={{ color: colors.onPrimary }}>✓</Text> : null}
+                          {checked ? <Icon name="check" size={16} color={colors.onPrimary} strokeWidth={3} /> : null}
                         </View>
                         <View style={{ flex: 1, minWidth: 0 }}>
                           <Text style={p.heading}>{item.name}</Text>
-                          <Text style={p.muted}>{group.label}</Text>
+                          <Text style={price == null ? p.muted : p.amount}>{price == null ? c.pending : c.estimated(formatCop(price))}</Text>
                         </View>
                       </Pressable>
-                      <Text style={price == null ? p.muted : p.amount}>{price == null ? c.pending : c.estimated(formatCop(price))}</Text>
                       <View style={styles.quantityRow}>
-                        <Text style={[p.label, { flex: 1 }]}>{c.quantityLabel(formatUnit(item.unit, qty ?? item.qty))}</Text>
-                        <IconButton accessibilityLabel={c.decrease(item.name)} onPress={() => { if (!inCart && !adding) nudge(item, -1); }}>
-                          <Text style={p.heading}>−</Text>
+                        <Text style={[p.label, { flex: 1, minWidth: width < 360 ? 88 : 100 }]}>{c.quantityLabel(formatUnit(item.unit, qty ?? item.qty))}</Text>
+                        <IconButton icon="minus" disabled={inCart || adding} accessibilityLabel={c.decrease(item.name)} onPress={() => { if (!inCart && !adding) nudge(item, -1); }}>
                         </IconButton>
                         <Input
                           value={text}
@@ -860,20 +862,22 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
                           keyboardType="decimal-pad"
                           accessibilityLabel={c.quantity(item.name, formatUnit(item.unit, 2))}
                           editable={!inCart && !adding}
-                          style={[styles.quantity, qty == null && { borderColor: colors.errorText }]}
+                          style={[styles.quantity, width < 360 && { width: 56 }, qty == null && { borderColor: colors.errorText }]}
                         />
-                        <IconButton accessibilityLabel={c.increase(item.name)} onPress={() => { if (!inCart && !adding) nudge(item, 1); }}>
-                          <Text style={p.heading}>+</Text>
+                        <IconButton icon="plus" disabled={inCart || adding} accessibilityLabel={c.increase(item.name)} onPress={() => { if (!inCart && !adding) nudge(item, 1); }}>
                         </IconButton>
                       </View>
                       {qty == null ? <Text style={p.error}>{c.invalidQuantity(discrete)}</Text> : null}
                       {inCart ? (
-                        <Text style={p.muted}>{c.inCart}</Text>
+                        <View style={p.row}>
+                          <Icon name="check" size={16} color={colors.primary} />
+                          <Text style={p.muted}>{c.inCart}</Text>
+                        </View>
                       ) : (
                         <Button label={c.add} accessibilityLabel={c.addOne(item.name)} variant="ghost"
-                          disabled={adding || qty == null} onPress={() => void add([item])} wrap />
+                          disabled={adding || qty == null} onPress={() => void add([item])} wrap style={{ alignSelf: 'flex-end', paddingHorizontal: space.sm }} />
                       )}
-                    </SoftCard>
+                    </View>
                   );
                 })}
               </View>
@@ -903,16 +907,16 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
     footer = (
       <View style={styles.footer}>
         {step > 0 || saved ? <Button label={c.back} variant="ghost" onPress={back} wrap /> : null}
-        <Button label={single ? c.saveAnswer : step === 4 ? c.generate : c.next} onPress={next} wrap style={styles.flex} />
+        <Button label={single ? c.saveAnswer : step === 4 ? c.generate : c.next} variant="plan" onPress={next} wrap style={styles.flex} />
       </View>
     );
   } else if (ready && view === 'saved' && saved) {
-    footer = <Button label={c.generate} onPress={() => void generate(savedDraftChanged ? draft : toDraft(saved))} wrap />;
+    footer = <Button label={c.generate} variant="plan" onPress={() => void generate(savedDraftChanged ? draft : toDraft(saved))} wrap />;
   } else if (ready && view === 'results') {
     footer = (
       <View style={styles.footer}>
         <Button label={c.finish} variant="ghost" onPress={requestClose} disabled={adding} wrap />
-        <Button label={adding ? c.saving : c.addSelected(chosen.length)} disabled={adding || !chosen.length}
+        <Button label={adding ? c.saving : c.addSelected(chosen.length)} variant="plan" disabled={adding || !chosen.length}
           onPress={() => void add(chosen)} wrap style={styles.flex} />
       </View>
     );
@@ -920,7 +924,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
     footer = (
       <View style={styles.footer}>
         <Button label={c.back} variant="ghost" onPress={() => { setView('wizard'); setStep(4); setSingle(false); }} wrap />
-        <Button label={c.retry} onPress={() => void generate(draft)} wrap style={styles.flex} />
+        <Button label={c.retry} variant="plan" onPress={() => void generate(draft)} wrap style={styles.flex} />
       </View>
     );
   }
@@ -930,6 +934,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
       visible={visible}
       title={view === 'results' ? c.resultTitle : c.title}
       onClose={requestClose}
+      scrollKey={`${view}-${step}-${confirmation || ''}`}
       footer={footer}
     >
       {loadError ? <Notice text={c.errors.storage} tone="error" /> : !ready ? <Loading text={c.loadingStore} /> : confirmation ? (
@@ -938,7 +943,12 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
           <Text style={p.body}>{confirmation === 'delete' ? c.removeText : c.exitText}</Text>
         </SoftCard>
       ) : view === 'wizard' ? wizard()
-        : view === 'loading' ? <Loading text={c.loading} />
+        : view === 'loading' ? (
+            <View style={{ alignItems: 'center', paddingTop: space.section }}>
+              <Illustration name="propuesta-lista" size={128} />
+              <Loading text={c.loading} />
+            </View>
+          )
           : view === 'error' && failure ? (
             <>
               <Notice text={c.errors[failure.error]} tone="error" />
@@ -957,21 +967,25 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  cell: { flexGrow: 1, minWidth: 0 },
+  options: { flexDirection: 'column' },
+  stepContent: { gap: space.md },
+  intro: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   heading: { flexShrink: 1, minWidth: 0 },
-  hint: { ...p.body, color: colors.text },
-  card: { padding: space.md, gap: space.sm, ...shadow.card },
-  product: { flexGrow: 1, minWidth: 0 },
-  checked: { borderColor: colors.primary },
-  metric: { flexGrow: 1, minWidth: 0, backgroundColor: colors.bg, borderRadius: radius.md, padding: space.sm, justifyContent: 'center', gap: space.xs },
-  total: { ...p.question, color: colors.primaryDark },
-  select: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 },
-  checkbox: { width: 24, height: 24, borderRadius: 6, borderWidth: 1, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  checkboxOn: { backgroundColor: colors.primary },
+  hint: { ...p.body, color: colors.secondary },
+  card: { padding: space.lg, gap: space.md },
+  restrictionDetails: { paddingHorizontal: space.xs, paddingVertical: space.md, gap: space.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
+  summary: { padding: space.lg, gap: space.md },
+  summaryTitle: { ...typography.section, color: colors.onPlan },
+  product: { flexGrow: 1, minWidth: 0, paddingVertical: space.md, paddingHorizontal: space.sm, gap: space.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
+  checked: { backgroundColor: colors.planSoft, borderRadius: radius.md, borderBottomColor: colors.transparent },
+  total: { ...typography.heroAmount, color: colors.onPlan },
+  select: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 },
+  checkbox: { width: 24, height: 24, borderRadius: 6, borderWidth: 1.5, borderColor: colors.borderStrong, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  checkboxOn: { backgroundColor: colors.plan, borderColor: colors.plan },
   quantityRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexWrap: 'wrap' },
-  quantity: { width: 76, minHeight: 44, textAlign: 'center', paddingHorizontal: space.xs },
-  answer: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 52, paddingVertical: space.xs },
-  answerDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  quantity: { width: 68, minHeight: 44, textAlign: 'center', paddingHorizontal: space.xs },
+  answer: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 60, paddingVertical: space.md, paddingHorizontal: space.xs },
+  answerDivider: { borderTopWidth: 1, borderTopColor: colors.border },
   footer: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   flex: { flex: 1, minWidth: 0 },
   action: { flexGrow: 1, flexBasis: '44%', minWidth: 0 },
