@@ -30,7 +30,7 @@ import {
   type ExpiryBatch,
   type PlanningData,
 } from '../domain/planning';
-import { foodKey } from '../domain/food';
+import { convertFoodQty, foodKey } from '../domain/food';
 
 const KEY = 'demeter_mercado_v1';
 
@@ -554,6 +554,14 @@ export async function updateItem(itemId: string, patch: Partial<CartItem>) {
     patch = { ...patch, amount };
   }
   if (patch.expiryBatches !== undefined) patch = { ...patch, expiryBatches: checkBatches(patch.expiryBatches) };
+  if (row.estimatedAmount != null && patch.estimatedAmount === undefined && (patch.qty != null || patch.unit != null)) {
+    const nextQty = patch.qty != null ? Number(patch.qty) : row.qty;
+    const converted = convertFoodQty(nextQty, patch.unit || row.unit, row.unit);
+    patch = {
+      ...patch,
+      estimatedAmount: converted != null && row.qty > 0 ? roundCop((row.estimatedAmount * converted) / row.qty) : null,
+    };
+  }
   Object.assign(row, patch);
   if (patch.amount !== undefined && patch.amount != null) delete row.estimatedAmount;
   if (row.amount != null && row.qty) row.unitPrice = roundCop(row.amount / row.qty);
