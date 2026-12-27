@@ -134,7 +134,7 @@ export const proposalCopy = {
   pending: 'Precio pendiente',
   add: 'Agregar al carrito',
   addOne: (name: string) => `Agregar ${name} al carrito`,
-  addSelected: (n: number) => n ? `Agregar ${n} al carrito` : 'Elige al menos un producto',
+  addSelected: (n: number) => n ? `Agregar ${n} al carrito` : 'Selecciona un producto',
   inCart: 'Ya está en tu carrito',
   added: (n: number, skipped: number) => {
     const text = `Agregué ${n} ${n === 1 ? 'producto' : 'productos'} al carrito`;
