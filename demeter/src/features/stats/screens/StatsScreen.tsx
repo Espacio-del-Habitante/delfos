@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { PersonalInflation } from '../components/PersonalInflation';
 import { View, Text, StyleSheet, ScrollView, Share, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -378,6 +379,8 @@ export function StatsScreen() {
                 {period !== 'todo' && data.month.budget > 0 ? (
                   <Text style={styles.muted}>{uiCopy.stats.budgetLine(formatCop(data.month.budget))}</Text>
                 ) : null}
+
+                <PersonalInflation />
 
                 {period !== 'todo' ? (
                   <View style={styles.card}>

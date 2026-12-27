@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { FoodProfileSettings } from '../components/FoodProfileSettings';
+import { uiCopy } from '../../../shared/uiCopy';
 import {
   View,
   Text,
@@ -291,7 +293,9 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
           ) : null}
         </View>
 
-        <Text style={styles.section}>Perfil de mercado</Text>
+        <FoodProfileSettings />
+
+        <Text style={styles.section}>{uiCopy.planning.suggestionStyle}</Text>
         <View style={styles.card}>
           <Text style={styles.hintSmall}>
             Elige el tipo de compra. Las sugerencias y las recetas se adaptan. También lo cambias en Mercado.

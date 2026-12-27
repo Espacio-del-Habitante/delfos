@@ -77,6 +77,11 @@ import {
 } from '../../../services/speech';
 import { ItemEditSheet } from '../components/ItemEditSheet';
 import { ExpiryAddSheet } from '../components/ExpiryAddProduct';
+import { ExpiryPanel } from '../components/ExpiryPanel';
+import { MarketProposal } from '../components/MarketProposal';
+import { CompareProducts } from '../components/CompareProducts';
+import { ScrollView } from 'react-native';
+import { navPillTop } from '../../../shared/BottomNav';
 import { CheckoutSheet } from '../components/CheckoutSheet';
 import { TripStatsSheet } from '../components/TripStatsSheet';
 import { SwipeableRow } from '../components/SwipeableRow';
@@ -143,9 +148,10 @@ const headerGlyph = StyleSheet.create({
   icon: { width: 22, height: 22 },
 });
 
-type Props = { onOpenSettings?: () => void };
+type Props = { onOpenSettings?: () => void; onExploreRecipes?: (food: string) => void };
 
-export function MercadoScreen({ onOpenSettings }: Props) {
+export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
+  const [planningView, setPlanningView] = useState<'proposal' | 'compare' | null>(null);
   const insets = useSafeAreaInsets();
   const keyboardInset = useKeyboardInset();
   const { height: winH } = useWindowDimensions();
@@ -762,6 +768,27 @@ export function MercadoScreen({ onOpenSettings }: Props) {
           : uiCopy.budgetLeft(formatCop(usage.remaining));
   const budgetTone = budget <= 0 ? 'none' : over ? 'over' : pct >= 80 ? 'low' : 'ok';
 
+  const planningActions = (
+    <View style={{ paddingHorizontal: trip ? space.lg : 0, marginVertical: space.sm, gap: space.sm }}>
+      <View style={{ flexDirection: 'row', gap: space.sm }}>
+        <Button
+          label={uiCopy.proposal.title}
+          onPress={() => setPlanningView('proposal')}
+          style={{ flex: 1, minWidth: 0, paddingHorizontal: space.sm }}
+          wrap
+        />
+        <Button
+          label={uiCopy.compare.title}
+          variant="ghost"
+          onPress={() => setPlanningView('compare')}
+          style={{ flex: 1, minWidth: 0, paddingHorizontal: space.sm }}
+          wrap
+        />
+      </View>
+      {!trackQuery.trim() ? <ExpiryPanel onExploreRecipes={onExploreRecipes} /> : null}
+    </View>
+  );
+
   return (
     <View
       style={[
@@ -829,6 +856,11 @@ export function MercadoScreen({ onOpenSettings }: Props) {
       </View>
 
       {!trip ? (
+        <ScrollView
+          style={{ flex: 1 }}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: navPillTop(insets.bottom) + space.lg }}
+        >
         <EmptyState
           icon="🛒"
           title={uiCopy.startTitle}
@@ -852,6 +884,8 @@ export function MercadoScreen({ onOpenSettings }: Props) {
             </View>
           }
         />
+        {planningActions}
+        </ScrollView>
       ) : (
         <FlatList
           style={styles.listFlex}
@@ -904,6 +938,7 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                 </View>
               </BentoGrid>
               <BudgetIndicator text={budgetMessage} tone={budgetTone} />
+              {planningActions}
 
               {liveCats.bars.length > 0 && !compact && (
                 <View style={styles.statsBtnRow}>
@@ -982,8 +1017,8 @@ export function MercadoScreen({ onOpenSettings }: Props) {
                   <ProductRow
                     icon={meta.emoji}
                     name={item.name}
-                    meta={`${formatQty(item.qty, item.unit)}${review}${pack}`}
-                    amount={item.amount == null ? uiCopy.noPrice : formatCop(item.amount)}
+                    meta={`${formatQty(item.qty, item.unit)}${review}${pack}${item.brand ? ` · ${item.brand}` : ''}${item.amount == null && item.estimatedAmount ? ` · ${uiCopy.planning.estimated(formatCop(item.estimatedAmount))}` : ''}`}
+                    amount={item.amount == null ? (item.estimatedAmount ? uiCopy.planning.pending : uiCopy.noPrice) : formatCop(item.amount)}
                     missing={item.amount == null}
                     edge={edge}
                   />
@@ -1169,6 +1204,13 @@ export function MercadoScreen({ onOpenSettings }: Props) {
           )}
         </View>
       )}
+
+      {planningView === 'proposal' ? (
+        <MarketProposal visible onClose={() => setPlanningView(null)} />
+      ) : null}
+      {planningView === 'compare' ? (
+        <CompareProducts visible onClose={() => setPlanningView(null)} />
+      ) : null}
 
       <ExpiryAddSheet
         visible={expiryDraft !== null}

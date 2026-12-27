@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { startExpiryReminderSync } from '../services/expiryReminders';
 import { View, StyleSheet } from 'react-native';
 import { MercadoScreen } from '../features/mercado/screens/MercadoScreen';
 import { RecipesScreen } from '../features/recipes/screens/RecipesScreen';
@@ -13,21 +14,36 @@ import { AlertHost } from '../shared/AlertHost';
 export function AppRoot() {
   const [tab, setTab] = useState<BottomNavId>('mercado');
   const [tourForce, setTourForce] = useState(0);
+  const [focusFood, setFocusFood] = useState<string | null>(null);
+
+  useEffect(() => startExpiryReminderSync(), []);
 
   return (
     <View style={styles.root}>
       <View style={styles.body}>
         {tab === 'mercado' && (
-          <MercadoScreen onOpenSettings={() => setTab('ajustes')} />
+          <MercadoScreen
+            onOpenSettings={() => setTab('ajustes')}
+            onExploreRecipes={(food) => {
+              setFocusFood(food);
+              setTab('recetas');
+            }}
+          />
         )}
-        {tab === 'recetas' && <RecipesScreen />}
+        {tab === 'recetas' && <RecipesScreen initialFocusFood={focusFood} />}
         {tab === 'historial' && <HistoryScreen onNewTrip={() => setTab('mercado')} />}
         {tab === 'stats' && <StatsScreen />}
         {tab === 'ajustes' && (
           <SettingsScreen onReplayTour={() => setTourForce((n) => n + 1)} />
         )}
       </View>
-      <BottomNav active={tab} onChange={setTab} />
+      <BottomNav
+        active={tab}
+        onChange={(next) => {
+          setFocusFood(null);
+          setTab(next);
+        }}
+      />
       <TourBootstrap go={setTab} forceToken={tourForce} />
       <AlertHost />
     </View>

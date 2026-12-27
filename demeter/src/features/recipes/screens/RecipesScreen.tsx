@@ -29,8 +29,13 @@ import { friendlyError } from '../../../shared/appError';
 import { showAlert } from '../../../shared/alerts';
 import { InfoModal } from '../../../shared/InfoModal';
 import { RecipeDetailSheet } from '../components/RecipeDetailSheet';
+import { MealPlanning } from '../components/MealPlanning';
+import { Button } from '../../../shared/ui';
+import { uiCopy } from '../../../shared/uiCopy';
 
-export function RecipesScreen() {
+export function RecipesScreen({ initialFocusFood }: { initialFocusFood?: string | null }) {
+  const [mealView, setMealView] = useState<'recipes' | 'plan' | null>(initialFocusFood ? 'recipes' : null);
+  const [focusFood, setFocusFood] = useState<string | null>(initialFocusFood || null);
   const insets = useSafeAreaInsets();
   const [tick, setTick] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -90,6 +95,21 @@ export function RecipesScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <View style={{ flexDirection: 'row', gap: space.sm }}>
+          <Button
+            label={uiCopy.meals.planTitle}
+            wrap
+            style={{ flex: 1, minWidth: 0, paddingHorizontal: space.sm }}
+            onPress={() => { setFocusFood(null); setMealView('plan'); }}
+          />
+          <Button
+            label={uiCopy.planning.structuredRecipes}
+            variant="ghost"
+            wrap
+            style={{ flex: 1, minWidth: 0, paddingHorizontal: space.sm }}
+            onPress={() => { setFocusFood(null); setMealView('recipes'); }}
+          />
+        </View>
         <View style={styles.card}>
           <Text style={styles.cardLabel}>Perfil · {meta.chip}</Text>
           <Text style={styles.muted}>
@@ -170,6 +190,14 @@ export function RecipesScreen() {
         ))}
       </ScrollView>
 
+      {mealView ? (
+        <MealPlanning
+          visible
+          initialView={mealView}
+          focusFood={focusFood}
+          onClose={() => { setMealView(null); setFocusFood(null); }}
+        />
+      ) : null}
       <RecipeDetailSheet
         recipe={selected && compatible(selected) ? selected : null}
         visible={Boolean(selected && compatible(selected))}
