@@ -526,6 +526,25 @@ test('B04', 'Aclarar precio total o por kilo antes de guardar', async (t) => {
   }
 });
 
+test('precio-modo', 'Interpretar el valor escrito según el modo de precio seleccionado', async (t) => {
+  const a = await open(t);
+  await start(a, 400000);
+  await add(a, '3 cubetas de huevos 17 mil 500');
+  assert.equal((await cart(a))[0].amount, 17500);
+  await edit(a, 'huevos');
+  const total = dialog(a).getByLabel('Precio total', { exact: true });
+  const unit = dialog(a).getByLabel('Precio por cubeta', { exact: true });
+  await click(a, 'Por cubeta', 'button', dialog(a));
+  assert.equal(await unit.inputValue(), '17.500');
+  await click(a, 'Total', 'button', dialog(a));
+  assert.equal(await total.inputValue(), '17.500');
+  await click(a, 'Por cubeta', 'button', dialog(a));
+  await saveEdit(a);
+  await until(async () => (await cart(a))[0].amount === 52500, 'No se guardó el precio por cubeta');
+  await reload(a);
+  assert.equal((await cart(a))[0].amount, 52500);
+});
+
 test('B05', 'Rechazar cantidades y precios inválidos sin cambiar el carrito', async (t) => {
   const a = await open(t, { state: b01() });
   const before = await cart(a);

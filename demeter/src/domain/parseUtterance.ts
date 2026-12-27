@@ -346,7 +346,10 @@ export type ParsedItem = {
 
 export function parseUtterance(input: string) {
   const raw = String(input || '').trim();
-  const text = expandSpokenNumbers(normalize(raw));
+  const text = expandSpokenNumbers(normalize(raw)).replace(
+    /\b(\d+)\s*mil\s+([1-9]\d{1,2})\b(?![.\d])(?!\s*(?:kilos?|kg|libras?|lb|gramos?|g|ml|mililitros?|litros?|lt|huevos?|cubetas?|bolsas?|paquetes?|botellas?|latas?|unidades|und|mil)\b)/g,
+    (_match, thousands: string, rest: string) => String(Number(thousands) * 1000 + Number(rest)),
+  );
   if (!text) return { intent: 'unknown' as const, confidence: 0, raw };
   if (/(^|\s)-\s*\d/.test(raw) || /\bcantidad\s+negativa\b/.test(text)) {
     return { intent: 'invalid' as const, confidence: 1, raw, reason: 'Esa cantidad no cuadra. No cambié el carrito.' };

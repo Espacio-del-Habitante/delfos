@@ -45,4 +45,8 @@ assert.equal(parseUtterance('producto 1 por 1001').item.name, 'producto 1');
 assert.equal(parseUtterance('producto 1 por 1001').item.qty, 1);
 assert.equal(parseUtterance('producto 1 por 1001').item.amount, 1001);
 
+assert.equal(parseUtterance('3 cubetas de huevos 17 mil 500').item.amount, 17500);
+assert.equal(parseUtterance('arroz 17 mil 500 g').item.amount, 17000);
+assert.equal(parseUtterance('arroz 17 mil 500 g').item.qty, 500);
+
 console.log('parseUtterance check ok');

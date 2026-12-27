@@ -383,9 +383,24 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   }
 
   function setMode(next: PriceMode) {
+    if (next === priceMode) return;
     setPriceMode(next);
-    if (next === 'unit' && unitRateRef.current != null) {
-      setUnitDigits(String(Math.round(unitRateRef.current)));
+    // El modo seleccionado indica cómo interpretar el valor que se escribió.
+    const value = priceMode === 'unit' ? unitDigits : amountDigits;
+    if (!value) {
+      setAmountDigits('');
+      setUnitDigits('');
+      unitRateRef.current = null;
+      return;
+    }
+    const n = Number(value);
+    if (next === 'unit') {
+      setUnitDigits(value);
+      unitRateRef.current = n;
+      setAmountDigits(String(lineSubtotal(qty, n)));
+    } else {
+      setAmountDigits(value);
+      unitRateRef.current = qty > 0 ? n / qty : null;
     }
   }
 
