@@ -545,6 +545,37 @@ test('PRECIO-MODO', 'Interpretar el valor escrito según el modo de precio selec
   assert.equal((await cart(a))[0].amount, 52500);
 });
 
+test('TECLADO', 'Mantener visibles los campos al abrir el teclado móvil', async (t) => {
+  const a = await open(t, { state: b01(), width: 375, height: 667 });
+  await a.page.evaluate(() => {
+    const viewport = new EventTarget();
+    Object.assign(viewport, { height: innerHeight, offsetTop: 0, scale: 1 });
+    Object.defineProperty(window, 'visualViewport', { value: viewport, configurable: true });
+    window.setKeyboard = (height, offsetTop = 0) => {
+      Object.assign(viewport, { height, offsetTop });
+      viewport.dispatchEvent(new Event('resize'));
+    };
+  });
+  await edit(a, 'arroz');
+  for (const [label, offset] of [['Nombre del producto', 0], ['Precio total', 0], ['Cantidad (admite decimales)', 100]]) {
+    const input = dialog(a).getByLabel(label, { exact: true });
+    await input.focus();
+    await a.page.evaluate((offset) => window.setKeyboard(320, offset), offset);
+    await a.page.waitForTimeout(300);
+    const box = await input.boundingBox();
+    const footer = await dialog(a).getByRole('button', { name: 'Listo', exact: true }).boundingBox();
+    assert(box && footer, label);
+    assert(box.y >= offset && box.y + box.height <= footer.y, `${label}: ${JSON.stringify({ box, footer })}`);
+    assert(footer.y + footer.height <= offset + 320, 'El pie queda sobre el teclado');
+    assert(await input.evaluate((e) => e === document.activeElement), `${label} conserva el foco`);
+  }
+  const name = dialog(a).getByLabel('Nombre del producto', { exact: true });
+  await name.fill('arroz integral');
+  await a.page.evaluate(() => window.setKeyboard(innerHeight));
+  await saveEdit(a);
+  await until(async () => (await cart(a)).some((i) => i.name === 'arroz integral'), 'No se guardó el nombre');
+});
+
 test('B05', 'Rechazar cantidades y precios inválidos sin cambiar el carrito', async (t) => {
   const a = await open(t, { state: b01() });
   const before = await cart(a);

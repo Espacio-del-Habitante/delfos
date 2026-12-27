@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   Pressable,
   StyleSheet,
   ScrollView,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
@@ -17,7 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconButton } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import { mercadoFormsCopy as f } from '../../../shared/copy/mercadoForms';
-import { useKeyboardInset } from '../../../shared/keyboardInset';
+import { useKeyboardViewport } from '../../../shared/keyboardInset';
 import { colors, fonts, layout, motion, radius, shadow, space, field, typography } from '../../../shared/theme';
 import { categoryMeta, mergeCategories } from '../../../domain/categories';
 import {
@@ -143,7 +144,45 @@ function quoteUnitHint(q: PriceQuote, cartUnit: string) {
 
 export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Props) {
   const insets = useSafeAreaInsets();
-  const keyboardInset = useKeyboardInset();
+  const keyboardArea = useKeyboardViewport();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const priceBoxRef = useRef<ComponentRef<typeof View>>(null);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !visible) return;
+    let frame = 0;
+    const reveal = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const scroller = scrollRef.current?.getScrollableNode() as HTMLElement | null | undefined;
+        const active = document.activeElement;
+        if (!scroller || !(active instanceof HTMLElement) || !scroller.contains(active)) return;
+        if (!active.matches('input, textarea')) return;
+        const box = scroller.getBoundingClientRect();
+        const viewport = window.visualViewport;
+        const top = Math.max(box.top, viewport?.offsetTop ?? 0) + 8;
+        const bottom = Math.min(box.bottom, viewport ? viewport.offsetTop + viewport.height : window.innerHeight) - 8;
+        const priceBox = priceBoxRef.current as unknown as HTMLElement | null;
+        const priceRect = priceBox?.contains?.(active) ? priceBox.getBoundingClientRect() : null;
+        const rect = priceRect && priceRect.height <= bottom - top ? priceRect : active.getBoundingClientRect();
+        if (rect.top < top) scroller.scrollTop -= top - rect.top;
+        else if (rect.bottom > bottom) scroller.scrollTop += Math.min(rect.bottom - bottom, rect.top - top);
+      });
+    };
+    const viewport = window.visualViewport;
+    document.addEventListener('focusin', reveal);
+    viewport?.addEventListener('resize', reveal);
+    viewport?.addEventListener('scroll', reveal);
+    window.addEventListener('resize', reveal);
+    reveal();
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('focusin', reveal);
+      viewport?.removeEventListener('resize', reveal);
+      viewport?.removeEventListener('scroll', reveal);
+      window.removeEventListener('resize', reveal);
+    };
+  }, [visible, keyboardArea]);
   const reduced = useReducedMotion();
   const [name, setName] = useState('');
   const [qty, setQty] = useState(1);
@@ -543,13 +582,13 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
 
   return (
     <MotionModal visible={visible} onRequestClose={onClose}>
-      <View style={styles.overlay}>
+      <View style={[styles.overlay, keyboardArea && { paddingTop: keyboardArea.top, paddingBottom: keyboardArea.bottom }]}>
         <Pressable style={styles.backdrop} onPress={onClose} />
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={[styles.sheetWrap, { marginBottom: keyboardInset }]}
+          style={[styles.sheetWrap, keyboardArea && { maxHeight: keyboardArea.height, flexShrink: 1, minHeight: 0 }]}
         >
-          <View style={[styles.sheet, { paddingBottom: space.md + insets.bottom }]} accessibilityViewIsModal>
+          <View style={[styles.sheet, { paddingBottom: space.md + (keyboardArea ? 0 : insets.bottom) }]} accessibilityViewIsModal>
             <View style={styles.grabber} />
 
             <View style={styles.topBar}>
@@ -563,9 +602,13 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
             </View>
 
             <ScrollView
+              ref={scrollRef}
+              style={{ flexShrink: 1, minHeight: 0 }}
               contentContainerStyle={styles.body}
               keyboardShouldPersistTaps="handled"
-              keyboardDismissMode="on-drag"
+              keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'}
+              // En web, cualquier desplazamiento también cierra el teclado; solo cerrarlo si la persona arrastra.
+              onTouchMove={Platform.OS === 'web' ? () => Keyboard.dismiss() : undefined}
               showsVerticalScrollIndicator={false}
               nestedScrollEnabled
             >
@@ -724,7 +767,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                   </Text>
                 </Pressable>
               </View>
-              <View style={styles.priceBox}>
+              <View ref={priceBoxRef} style={styles.priceBox}>
                 <View style={styles.priceLine}>
                 <Text style={styles.priceCurrency}>$</Text>
                 {priceMode === 'unit' ? (
