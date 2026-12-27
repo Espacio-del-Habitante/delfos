@@ -10,8 +10,14 @@ import { BottomNav, type BottomNavId } from '../shared/BottomNav';
 import { TourBootstrap } from '../features/onboarding/TourBootstrap';
 import { colors } from '../shared/theme';
 import { AlertHost } from '../shared/AlertHost';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useKeyboardViewport, useAndroidKeyboard, useRevealFocusedInput } from '../shared/keyboardInset';
 
 export function AppRoot() {
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardViewport();
+  const android = useAndroidKeyboard();
+  useRevealFocusedInput();
   const [tab, setTab] = useState<BottomNavId>('mercado');
   const [tourForce, setTourForce] = useState(0);
   const [focusFood, setFocusFood] = useState<string | null>(null);
@@ -20,7 +26,18 @@ export function AppRoot() {
 
   return (
     <View style={styles.root}>
-      <View style={styles.body}>
+      <View
+        style={[
+          styles.body,
+          {
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+            // Mercado ajusta su propia lista y sus controles flotantes.
+            paddingBottom: tab === 'mercado' ? 0 : keyboard?.bottom ?? android,
+            paddingTop: keyboard?.top ?? 0,
+          },
+        ]}
+      >
         {tab === 'mercado' && (
           <MercadoScreen
             onOpenSettings={() => setTab('ajustes')}

@@ -1085,8 +1085,8 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
             styles.dock,
             {
               bottom: floatingDockBottom(insets.bottom) + keyboardInset,
-              left: Math.max(composerOpen && winW < 360 ? space.sm : space.lg, insets.left),
-              right: Math.max(composerOpen && winW < 360 ? space.sm : space.lg, insets.right),
+              left: composerOpen && winW < 360 ? space.sm : space.lg,
+              right: composerOpen && winW < 360 ? space.sm : space.lg,
             },
           ]}
         >
@@ -1158,19 +1158,19 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
           ) : null}
           {composerOpen ? (
             <View style={[styles.composer, winW < 360 && { paddingHorizontal: space.xs }]}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: winW < 360 ? 0 : space.xs, marginBottom: space.xs }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: winW < 360 ? 0 : space.xs, marginBottom: space.xs }}>
                 <Button
                   label={uiCopy.closeTrip}
                   variant="secondary"
                   onPress={onFinish}
                   disabled={!trip?.items?.length}
-                  style={{ paddingHorizontal: winW < 360 ? space.xs + 2 : space.sm }}
+                  style={{ flexShrink: 1, paddingHorizontal: winW < 360 ? space.xs + 2 : space.sm }}
                 />
                 <Button
                   label={uiCopy.expiry.composer}
                   accessibilityLabel={uiCopy.expiry.composerLabel}
                   variant="ghost"
-                  style={{ marginLeft: 'auto', paddingHorizontal: winW < 360 ? 2 : space.xs }}
+                  style={{ flexShrink: 1, marginLeft: 'auto', paddingHorizontal: winW < 360 ? 2 : space.xs }}
                   disabled={listening}
                   onPress={() => setExpiryDraft(draft)}
                 />

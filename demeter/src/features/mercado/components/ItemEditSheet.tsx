@@ -582,11 +582,11 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
 
   return (
     <MotionModal visible={visible} onRequestClose={onClose}>
-      <View style={[styles.overlay, keyboardArea && { paddingTop: keyboardArea.top, paddingBottom: keyboardArea.bottom }]}>
+      <View style={styles.overlay}>
         <Pressable style={styles.backdrop} onPress={onClose} />
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={[styles.sheetWrap, keyboardArea && { maxHeight: keyboardArea.height, flexShrink: 1, minHeight: 0 }]}
+          style={[styles.sheetWrap, keyboardArea && { flexShrink: 1, minHeight: 0 }]}
         >
           <View style={[styles.sheet, { paddingBottom: space.md + (keyboardArea ? 0 : insets.bottom) }]} accessibilityViewIsModal>
             <View style={styles.grabber} />

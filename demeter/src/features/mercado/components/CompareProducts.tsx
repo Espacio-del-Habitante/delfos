@@ -123,6 +123,12 @@ export function CompareProducts({ visible, onClose }: { visible: boolean; onClos
       if (Platform.OS === 'web') {
         const el = node as unknown as HTMLElement;
         if (el.focus) {
+          // Conserva el foco si la persona ya empezó a escribir en este paso.
+          const active = document.activeElement;
+          if (active instanceof HTMLElement && active.matches('input, textarea, select, [contenteditable="true"]')) {
+            const dialog = el.closest('[role="dialog"], [aria-modal="true"]');
+            if (!dialog || dialog.contains(active)) return;
+          }
           el.setAttribute('tabindex', '-1');
           el.focus({ preventScroll: true });
         }

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -745,6 +746,7 @@ const styles = StyleSheet.create({
   },
   btnGhostTxt: { fontFamily: fonts.semibold },
   iconBtn: {
+    flexShrink: 0,
     width: layout.minTouchTarget,
     height: layout.minTouchTarget,
     borderRadius: radius.pill,
@@ -763,7 +765,9 @@ const styles = StyleSheet.create({
     minHeight: layout.minTouchTarget,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
-    fontSize: typography.body.fontSize,
+    // Safari amplía la página al enfocar campos con texto menor de 16 px.
+    fontSize: Platform.OS === 'web' ? 16 : typography.body.fontSize,
+    minWidth: 0,
     color: colors.text,
     fontFamily: fonts.medium,
   },

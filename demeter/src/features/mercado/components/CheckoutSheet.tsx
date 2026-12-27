@@ -16,7 +16,6 @@ import { MotionModal, useReducedMotion } from '../../../shared/modalMotion';
 import { IconButton, Money, Surface } from '../../../shared/ui';
 import { Illustration } from '../../../shared/assets';
 import { mercadoFormsCopy as f } from '../../../shared/copy/mercadoForms';
-import { useKeyboardInset } from '../../../shared/keyboardInset';
 import { colors, fonts, layout, motion, radius, shadow, space, field, typography } from '../../../shared/theme';
 import { formatCop, formatPlural } from '../../../shared/format';
 import {
@@ -42,7 +41,6 @@ type Props = {
 /** Solo cierra y guarda en el teléfono. Sync va aparte (lote de pendientes). */
 export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
   const insets = useSafeAreaInsets();
-  const keyboardInset = useKeyboardInset();
   const reduced = useReducedMotion();
   const cart = tripTotal(trip);
   const [ticket, setTicket] = useState('');
@@ -105,7 +103,7 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
   return (
     <MotionModal visible={visible} onRequestClose={onClose}>
       <KeyboardAvoidingView
-        style={[styles.overlay, { paddingBottom: keyboardInset }]}
+        style={styles.overlay}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={f.close} />
