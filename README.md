@@ -39,6 +39,13 @@ No es un banco, no es un robo-advisor y **no es asesoría financiera ni fiscal**
 
 ---
 
+## Videos
+
+- Móvil, vertical: [`docs/assets/delfos_video_promocional.mp4`](docs/assets/delfos_video_promocional.mp4)
+- Escritorio, horizontal: [`docs/assets/delfos_video_promocional_desktop.mp4`](docs/assets/delfos_video_promocional_desktop.mp4)
+
+---
+
 ## Qué incluye (v1)
 
 - **Dashboard** — cuentas, saldos, resumen del mes, movimientos y gráficos
