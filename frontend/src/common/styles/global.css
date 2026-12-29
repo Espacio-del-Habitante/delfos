@@ -386,7 +386,8 @@ button {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.06);
   white-space: nowrap;
-  min-width: 0;
+  flex-shrink: 0;
+  min-width: max-content;
 }
 
 .island-chip__label {
@@ -404,8 +405,7 @@ button {
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow: visible;
 }
 
 .island-chip__sub {
@@ -584,29 +584,59 @@ button {
 
   .island-signal {
     flex-wrap: nowrap;
-    gap: 6px;
+    gap: 5px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
+
+/* Hasta que quepan las cuatro cifras completas, se muestran tres chips legibles. */
+@media (max-width: 799px) {
+  .island-signal__chips {
+    gap: 4px;
   }
 
   .island-chip {
-    padding: 2px 8px;
-    gap: 4px;
+    padding: 2px 6px;
+    gap: 3px;
   }
 
   .island-chip__label {
     font-size: 0.55rem;
+    letter-spacing: 0.02em;
   }
 
   .island-chip__value {
     font-size: 0.76rem;
   }
 
-  /* Keep peek readable: at most ~3 chips on narrow viewports */
+  .island-chip__sub {
+    display: none;
+  }
+
   .island-signal__chips .island-chip:nth-child(n + 4) {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .island-chip__label {
     display: none;
   }
 
   .island-status__text {
     display: none;
+  }
+}
+
+/* Cuando caben las cuatro cifras, la cápsula crece con los chips. */
+@media (min-width: 800px) {
+  .island-shell,
+  .island-zone:hover .island-shell,
+  .island-zone.is-near .island-shell,
+  .island-zone.is-expanded .island-shell,
+  .island-zone:focus-within .island-shell {
+    max-width: min(100%, 860px);
   }
 }
 
