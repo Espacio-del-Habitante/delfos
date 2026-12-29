@@ -35,6 +35,11 @@ Your data stays in local JSON files. No cloud account required.
 
 > 📷 _Screenshots coming soon._ Drop `dashboard.png` and `inversiones.png` into [`docs/assets/`](docs/assets/) and uncomment the image block above.
 
+Promo videos:
+
+- Mobile, vertical: [`docs/assets/delfos_video_promocional.mp4`](docs/assets/delfos_video_promocional.mp4)
+- Desktop, landscape: [`docs/assets/delfos_video_promocional_desktop.mp4`](docs/assets/delfos_video_promocional_desktop.mp4)
+
 ---
 
 ## ✨ What it does
