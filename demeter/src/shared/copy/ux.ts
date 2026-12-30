@@ -1,3 +1,6 @@
+const n = (v: number) => v.toLocaleString('es-CO');
+const plural = (v: number, one: string, many: string) => `${n(v)} ${v === 1 ? one : many}`;
+
 export const uxCopy = {
   date: {
     pick: 'Elegir fecha',
@@ -22,5 +25,35 @@ export const uxCopy = {
     keepNumbers: (to: string) => `Usar las mismas cantidades en ${to}`,
     clearNumbers: 'Dejar los lotes sin cantidad',
     converted: (from: string, to: string) => `Convertimos los lotes de ${from} a ${to}.`,
+  },
+  aiUsage: {
+    title: 'Uso de la IA en este dispositivo',
+    empty: 'Todavía no hay consultas de IA registradas.',
+    features: {
+      interpretacion: 'Interpretar productos',
+      comparacion: 'Comparar productos',
+      factura: 'Leer facturas',
+      propuesta: 'Proponer mercado',
+      recetas: 'Recetas',
+      precios: 'Buscar precios',
+      otra: 'Otras consultas',
+    },
+    unknownModel: 'Modelo sin identificar',
+    requests: (v: number) => plural(v, 'solicitud', 'solicitudes'),
+    errors: (v: number) => plural(v, 'error', 'errores'),
+    retries: (v: number) => plural(v, 'reintento', 'reintentos'),
+    latency: (ms: number) => `${(ms / 1000).toLocaleString('es-CO', { maximumFractionDigits: 1 })} s en promedio`,
+    tokens: (input: number, output: number) => `Tokens: ${n(input)} de entrada y ${n(output)} de salida`,
+    noTokens: 'El servicio no informó los tokens usados.',
+    cost: (cop: number | null, unpriced: number) => {
+      if (cop == null) return 'Costo estimado: desconocido';
+      const value = cop > 0 && cop < 0.1 ? 'menos de $0,1' : `$${cop.toLocaleString('es-CO', { maximumFractionDigits: 1 })}`;
+      return `Costo estimado: ${value}${unpriced ? ` (sin contar ${plural(unpriced, 'consulta', 'consultas')} de costo desconocido)` : ''}`;
+    },
+    trip: (current: boolean, text: string) => `${current ? 'En esta compra' : 'En la última compra con consultas'}: ${text}`,
+    byFeature: 'Por función',
+    byModel: 'Por modelo',
+    note: (limit: number) => `Guardamos solo cifras de las últimas ${limit} consultas en este dispositivo, sin tus textos, fotos ni claves. El costo usa tarifas de referencia y puede diferir del cobro real.`,
+    clear: 'Borrar registro de uso',
   },
 };

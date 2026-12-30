@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FoodProfileSettings } from '../components/FoodProfileSettings';
 import { VocabularySettings } from '../components/VocabularySettings';
+import { AiUsageSummary } from '../components/AiUsageSummary';
 import { settingsCopy as t } from '../../../shared/copy/settings';
 import { Button, IconButton, Input } from '../../../shared/ui';
 import { Notice } from '../../../shared/planningUi';
@@ -680,6 +681,8 @@ export function SettingsScreen({ onBack, onReplayTour, onReset }: Props) {
             <Button label={saving ? t.saving : t.save} wrap style={{ flex: 1 }} onPress={() => void save()} disabled={saving} />
           </View>
         </View>
+
+        <AiUsageSummary />
 
         <Text style={[styles.section, { color: colors.errorText }]} accessibilityRole="header">{t.dangerTitle}</Text>
         <View style={styles.card}>

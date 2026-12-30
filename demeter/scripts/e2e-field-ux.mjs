@@ -1,5 +1,5 @@
 /**
- * E2E de hallazgos de campo: fechas, unidades de lotes, navegación y teclado.
+ * E2E de hallazgos de campo: fechas, unidades de lotes, navegación, teclado y uso de IA.
  * Uso: E2E_BASE_URL=http://127.0.0.1:8081/ E2E_OUT=/tmp/out node scripts/e2e-field-ux.mjs
  */
 import { chromium } from 'playwright-core';
@@ -11,6 +11,8 @@ import path from 'node:path';
 const BASE = process.env.E2E_BASE_URL || 'http://127.0.0.1:8081/';
 const OUT = path.resolve(process.env.E2E_OUT || path.join(os.tmpdir(), 'e2e-field-ux'));
 const fixture = JSON.parse(fs.readFileSync(new URL('../fixtures/field/synthetic-ux.json', import.meta.url), 'utf8'));
+const aiFixture = JSON.parse(fs.readFileSync(new URL('../fixtures/field/synthetic-ux-ai.json', import.meta.url), 'utf8'));
+const AI_HOST = 'https://llm.example.test';
 const SIZES = [[320, 568, 240], [390, 844, 320]];
 const TABS = ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Ajustes'];
 fs.mkdirSync(OUT, { recursive: true });
@@ -42,6 +44,7 @@ async function open(t, prepare = () => {}) {
       static now() { return Real.now() + shift; }
     };
     if (!localStorage.getItem('demeter_mercado_v1')) {
+      if (state.settings.ai.cloud_enabled) localStorage.setItem('mercapp_ai_api_key_web', 'clave-e2e-falsa');
       localStorage.setItem('demeter_mercado_v1', JSON.stringify(state));
       localStorage.setItem('@tour_guide:mercapp-welcome-v3', 'completed');
     }
@@ -64,6 +67,14 @@ async function open(t, prepare = () => {}) {
   const origin = new URL(BASE).origin;
   await context.route('**/*', (route) => {
     const url = route.request().url();
+    if (t.ai && url.startsWith(AI_HOST)) {
+      const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+      if (!url.includes(':generateContent')) return route.fulfill({ status: 200, headers, json: { models: [] } });
+      const status = t.ai.shift() ?? 200;
+      if (status !== 200) return route.fulfill({ status, headers, body: 'error' });
+      return route.fulfill({ status, headers, json: { candidates: [{ content: { parts: [{ text: JSON.stringify(aiFixture.recipes) }] } }], usageMetadata: aiFixture.gemini.usageMetadata } });
+    }
     return url.startsWith(origin) || /^(data|blob):/.test(url) ? route.continue() : route.abort();
   });
   const page = await context.newPage();
@@ -370,6 +381,43 @@ test('teclado', async (t) => {
   await reachable(service, 0, limit, 'ajustes');
   await keyboard(t, 0);
   await btn(page, 'Ajustes', 'tab').waitFor();
+});
+
+test('uso-ia', async (t) => {
+  t.ai = [503, 200, 401];
+  const page = await open(t, (s) => {
+    s.settings.ai = { cloud_enabled: true, provider: 'gemini', base_url: AI_HOST, api_key: '', text_model: aiFixture.gemini.model, vision_model: aiFixture.gemini.model };
+  });
+  const usage = () => page.evaluate(() => localStorage.getItem('demeter_ai_usage_v1'));
+  await btn(page, 'Ajustes', 'tab').click();
+  await see(page, 'Todavía no hay consultas de IA registradas.');
+  await btn(page, 'Recetas', 'tab').click();
+  await btn(page, 'Recetas por porciones').click();
+  await btn(page, 'Generar recetas con IA').click();
+  await see(page, 'Recetas sugeridas');
+  await until(async () => JSON.parse(await usage() || '[]').length === 1);
+  await btn(dialog(page), 'Cerrar').first().click();
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  await btn(page, 'Recetas por porciones').click();
+  await btn(page, 'Generar recetas con IA').click();
+  await until(async () => JSON.parse(await usage()).length === 2);
+  const raw = await usage();
+  const [ok, failed] = JSON.parse(raw);
+  assert.deepEqual([ok.feature, ok.provider, ok.tripId, ok.requests, ok.retries, ok.inputTokens], ['recetas', 'gemini', 'trip_ux', 2, 1, 3115]);
+  assert.equal(failed.error, 'http_401');
+  assert.ok(!raw.includes('clave-e2e-falsa') && !raw.includes('Eres chef'));
+
+  await page.reload();
+  await btn(page, 'Ajustes', 'tab').click();
+  for (const text of ['3 solicitudes · 1 error · 1 reintento', 'Tokens: 3.115 de entrada y 2.470 de salida', 'Costo estimado: $4,4', 'En esta compra: 3 solicitudes', 'Por función']) {
+    await see(page, text);
+  }
+  await noOverflow(t, 'uso de IA');
+  await page.getByText('Uso de la IA en este dispositivo').evaluate((e) => e.scrollIntoView({ block: 'start' }));
+  await shot(t, 'uso-ia');
+  await btn(page, 'Borrar registro de uso').click();
+  await see(page, 'Todavía no hay consultas de IA registradas.');
+  assert.equal(await usage(), null);
 });
 
 const only = process.env.E2E_ONLY?.split(',');
