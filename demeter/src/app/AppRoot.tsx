@@ -6,19 +6,21 @@ import { RecipesScreen } from '../features/recipes/screens/RecipesScreen';
 import { HistoryScreen } from '../features/history/screens/HistoryScreen';
 import { StatsScreen } from '../features/stats/screens/StatsScreen';
 import { SettingsScreen } from '../features/settings/screens/SettingsScreen';
-import { BottomNav, type BottomNavId } from '../shared/BottomNav';
+import { BottomNav, navPillTop, type BottomNavId } from '../shared/BottomNav';
 import { TourBootstrap } from '../features/onboarding/TourBootstrap';
 import { colors } from '../shared/theme';
 import { AlertHost } from '../shared/AlertHost';
 import { ProductVisualProvider } from '../shared/ProductIcon';
-import { getState, subscribe } from '../services/store';
+import { getActiveTrip, getState, subscribe } from '../services/store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useKeyboardViewport, useAndroidKeyboard, useRevealFocusedInput } from '../shared/keyboardInset';
+import { useKeyboardViewport, useNativeKeyboardInset, useRevealFocusedInput } from '../shared/keyboardInset';
 
 export function AppRoot() {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardViewport();
-  const android = useAndroidKeyboard();
+  const native = useNativeKeyboardInset();
+  const inset = keyboard?.bottom ?? native;
+  const typing = !!keyboard || native > 0;
   useRevealFocusedInput();
   const [tab, setTab] = useState<BottomNavId>('mercado');
   const [tourForce, setTourForce] = useState(0);
@@ -27,6 +29,11 @@ export function AppRoot() {
 
   useEffect(() => startExpiryReminderSync(), []);
   useEffect(() => subscribe(() => setStoreTick((n) => n + 1)), []);
+
+  const nav = navPillTop(insets.bottom);
+  // Con el teclado abierto la navegación se oculta y se recupera el espacio que cada pantalla le reserva.
+  const paddingBottom = tab === 'mercado' && getActiveTrip() ? 0 : typing ? inset : tab === 'mercado' ? nav : 0;
+  const marginBottom = typing && (tab !== 'mercado' || getActiveTrip()) ? -nav : 0;
 
   return (
     <ProductVisualProvider state={getState()}>
@@ -37,8 +44,8 @@ export function AppRoot() {
           {
             paddingLeft: insets.left,
             paddingRight: insets.right,
-            // Mercado ajusta su propia lista y sus controles flotantes.
-            paddingBottom: tab === 'mercado' ? 0 : keyboard?.bottom ?? android,
+            paddingBottom,
+            marginBottom,
             paddingTop: keyboard?.top ?? 0,
           },
         ]}
@@ -81,6 +88,6 @@ export function AppRoot() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
+  root: { flex: 1, backgroundColor: colors.bg, overflow: 'hidden' },
   body: { flex: 1 },
 });

@@ -110,7 +110,6 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
     <MotionModal visible={visible} onRequestClose={onClose}>
       <KeyboardAvoidingView
         style={styles.overlay}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={f.close} />
         <View style={[styles.sheet, { paddingBottom: space.lg + insets.bottom }]} accessibilityViewIsModal>

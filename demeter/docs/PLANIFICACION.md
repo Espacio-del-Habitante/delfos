@@ -26,6 +26,7 @@ Las rutas son relativas a `demeter/src/`. Los componentes compartidos están en 
 - Las recetas se escalan desde sus cantidades originales. Las calorías provienen de USDA FoodData Central SR Legacy 2018 y se marcan como parciales si falta algún dato.
 - Las alergias, intolerancias y dietas se validan en `foodConflict` para propuestas, sugerencias y recetas.
 - Los vencimientos usan la zona horaria del dispositivo. Las notificaciones locales nativas usan `expo-notifications`. En web, los avisos del navegador solo funcionan con la aplicación abierta; los recordatorios visibles dentro de MercApp se mantienen.
+- Las cantidades de los lotes se guardan siempre en la unidad de compra. Si cada empaque trae varias unidades (`packQty`/`packUnit`), la interfaz las muestra y edita en unidades de contenido. Al cambiar de unidad se convierten directamente o a través del contenido del empaque; sin equivalencia, el formulario pide decidir y el store conserva la proporción de la compra.
 
 ### Proponer mi mercado
 

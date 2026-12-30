@@ -914,9 +914,7 @@ async function openExpiry(a) {
 }
 async function selectExpiryDate(a, n, date) {
   const [day, month, year] = date.split('/');
-  for (const [part, value] of [['Día', day], ['Mes', month], ['Año', year]]) {
-    await dialog(a).getByLabel(`${part} de vencimiento del lote ${n}`, { exact: true }).selectOption(value);
-  }
+  await dialog(a).getByLabel(`Fecha de vencimiento del lote ${n}`, { exact: true }).fill(`${year}-${month}-${day}`);
 }
 async function addExpiryProduct(a, { name = 'leche', dates = [], price = 9000 } = {}) {
   await click(a, 'Agregar alimento nuevo', 'button', dialog(a));
@@ -1088,9 +1086,10 @@ test('E23', 'Cambiar vencimiento y reprogramar sin duplicados', async (t) => {
   const original = (await batches(a))[0];
   await expiryDetail(a, '13/01/2027');
   await click(a, 'Actualizar vencimientos');
-  await selectExpiryDate(a, 1, '29/02/2027');
-  await see(a, /Esta fecha no existe/, dialog(a));
+  // El selector nativo no admite fechas inexistentes; una fecha vacía tampoco se guarda.
+  await dialog(a).getByLabel('Fecha de vencimiento del lote 1', { exact: true }).fill('');
   await click(a, 'Guardar vencimientos');
+  await see(a, /Revisa la fecha del lote 1/, dialog(a));
   assert.equal((await batches(a))[0].date, '2027-01-13');
   await selectExpiryDate(a, 1, '09/01/2027');
   await see(a, /La fecha 09\/01\/2027 ya pasó/, dialog(a));

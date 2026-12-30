@@ -35,7 +35,7 @@ import type { PriceSource } from '../domain/productModel';
 import { foldName, normalizeVocabulary, type LearnedWord } from '../domain/productIdentity';
 import { categorizeProduct } from '../domain/categories';
 import type { ReconciliationRecord } from '../domain/receiptReconciliation';
-import { consumeExpiryBatch, convertExpiryBatches, validateExpiryPurchase } from '../domain/expiry';
+import { consumeExpiryBatch, rebaseExpiryBatches, validateExpiryPurchase } from '../domain/expiry';
 
 const KEY = 'demeter_mercado_v1';
 
@@ -623,7 +623,7 @@ export async function updateItem(itemId: string, patch: Partial<CartItem>) {
   const nextUnit = patch.unit !== undefined ? patch.unit : row.unit;
   const unitChanged = (nextUnit || 'und') !== (row.unit || 'und');
   if (unitChanged && patch.expiryBatches === undefined && row.expiryBatches?.length) {
-    const converted = convertExpiryBatches(row.expiryBatches, row.unit, nextUnit);
+    const converted = rebaseExpiryBatches(row.expiryBatches, row, { ...row, ...patch });
     if (converted !== row.expiryBatches) patch = { ...patch, expiryBatches: converted };
   }
   if (

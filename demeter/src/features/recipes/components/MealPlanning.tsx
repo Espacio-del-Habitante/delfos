@@ -1,3 +1,5 @@
+import { DateField } from '../../../shared/DateField';
+import { uxCopy } from '../../../shared/copy/ux';
 import { ProductIcon } from '../../../shared/ProductIcon';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
@@ -527,19 +529,17 @@ export function MealPlanning({
                   icon="chevron-right"
                 />
               </View>
-              <Field
+              <DateField
                 label={range === 'week' ? c.startDate : c.date}
                 value={dateText}
-                placeholder={c.datePlaceholder}
-                accessibilityLabel={range === 'week' ? c.startDate : c.date}
-                onChangeText={(v) => {
+                onChange={(v) => {
                   setDateText(v);
                   if (validDateOnly(v)) {
                     setStart(v);
                     setDay(v);
                   }
                 }}
-                error={validDateOnly(dateText) ? null : c.invalidDate}
+                error={validDateOnly(dateText) ? null : uxCopy.date.required}
               />
               {range === 'week' ? (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.xs }}>

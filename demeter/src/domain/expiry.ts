@@ -1,7 +1,9 @@
 import { validDateOnly, type ExpiryBatch, type PlanningData } from './planning';
 import { uiCopy } from '../shared/uiCopy';
-import { formatQty } from '../shared/format';
-import { convertFoodQty, normalizeUnit } from './food';
+import { formatEggQty, formatQty, formatUnit } from '../shared/format';
+import { uxCopy } from '../shared/copy/ux';
+import { convertFoodQty, foodKey, normalizeUnit } from './food';
+import { describeProduct, isMeasuredUnit } from './productModel';
 
 const c = uiCopy.expiry;
 const DAY = 86400000;
@@ -288,19 +290,123 @@ export function validateExpiryPurchase(
   });
 }
 
-/** Convierte los lotes cuando cambia la unidad de masa o volumen del producto. */
-export function convertExpiryBatches(batches: ExpiryBatch[], from?: string, to?: string): ExpiryBatch[] {
-  const a = from || 'und';
-  const b = to || 'und';
-  if (sameUnit(a, b)) return batches;
-  if (convertFoodQty(1, a, b) == null) return batches;
+function scaleBatches(batches: ExpiryBatch[], factor: (n: number) => number): ExpiryBatch[] {
   return batches.map((batch) => {
     if (!batch) return batch;
     const next = { ...batch };
-    if (batch.qty != null) next.qty = clean(convertFoodQty(Number(batch.qty), a, b)!);
-    if (batch.consumedQty != null) next.consumedQty = clean(convertFoodQty(Number(batch.consumedQty), a, b)!);
+    if (batch.qty != null) next.qty = clean(factor(Number(batch.qty)));
+    if (batch.consumedQty != null) next.consumedQty = clean(factor(Number(batch.consumedQty)));
     return next;
   });
+}
+
+function packOf(p: ExpiryPurchase) {
+  const m = describeProduct({ ...p, name: p.name || '', qty: Number(p.qty) || 0 });
+  return !m.bulk && m.netContent && m.contentUnit
+    ? { qty: m.netContent, unit: m.contentUnit }
+    : null;
+}
+
+/**
+ * Cuántas unidades nuevas equivalen a una anterior. Usa el contenido del empaque
+ * para pasar de cubetas a unidades o de bolsas a kilos, y al revés. null si no hay equivalencia.
+ */
+export function expiryUnitFactor(from: ExpiryPurchase, to: ExpiryPurchase): number | null {
+  const a = from.unit || 'und';
+  const b = to.unit || 'und';
+  if (sameUnit(a, b)) return 1;
+  const direct = convertFoodQty(1, a, b);
+  if (direct != null) return direct;
+  const before = packOf(from);
+  const after = packOf(to);
+  const samePack = !!before && !!after && before.qty === after.qty && before.unit === after.unit;
+  // El contenido heredado sin cambios no describe la nueva unidad de compra.
+  if (before && (!after || samePack)) {
+    const out = convertFoodQty(before.qty, before.unit, b);
+    if (out != null) return out;
+  }
+  if (after && (!before || !samePack)) {
+    const into = convertFoodQty(after.qty, after.unit, a);
+    if (into != null) return 1 / into;
+  }
+  return null;
+}
+
+/** Lotes para la nueva unidad. Sin equivalencia conservan su proporción de la compra. */
+export function rebaseExpiryBatches(batches: ExpiryBatch[], from: ExpiryPurchase, to: ExpiryPurchase): ExpiryBatch[] {
+  if (sameUnit(from.unit, to.unit)) return batches;
+  let factor = expiryUnitFactor(from, to);
+  const purchased = positive(to.qty);
+  // Una corrección por voz que no ajusta la compra al contenido no puede dejar los lotes por encima.
+  if (factor != null && purchased && convertFoodQty(1, from.unit || 'und', to.unit || 'und') == null &&
+    expiryAssigned(batches) * factor > purchased + EPS) factor = null;
+  factor ??= positive(from.qty) && purchased ? purchased / Number(from.qty) : 1;
+  return factor === 1 ? batches : scaleBatches(batches, (n) => n * factor);
+}
+
+export function hasExpiryQuantities(batches: readonly ExpiryBatch[]) {
+  return batches.some((b) => b && b.qty != null);
+}
+
+/** Unidades contables dentro de cada empaque (30 en una cubeta); null si no aplica. */
+export function expiryContentPerPack(p: ExpiryPurchase): number | null {
+  const pack = packOf(p);
+  return pack && pack.unit === 'und' && pack.qty > 1 && canHoldContent(p.unit) ? pack.qty : null;
+}
+
+export function isEggPurchase(p: ExpiryPurchase) {
+  return foodKey(p.name || '').includes('huevo');
+}
+
+/** Lotes antiguos que superan la compra pero caben si se leen como contenido. */
+export function legacyContentBatches(p: ExpiryPurchase, batches: ExpiryBatch[]): ExpiryBatch[] | null {
+  const per = expiryContentPerPack(p);
+  const total = expiryAssigned(batches);
+  const purchased = positive(p.qty);
+  if (!per || !purchased || total <= purchased + EPS || total > purchased * per + EPS) return null;
+  return scaleBatches(batches, (n) => n / per);
+}
+
+export type ExpiryScale = {
+  /** Unidades mostradas por cada unidad guardada. */
+  per: number;
+  content: boolean;
+  show: (stored: number) => number;
+  store: (shown: number) => number;
+  unit: (shown?: number) => string;
+  format: (stored: number) => string;
+};
+
+/**
+ * Vista de cantidades de lotes. Se guardan siempre en la unidad de compra, que es la que
+ * leen comidas y recordatorios; la interfaz puede mostrarlas en unidades de contenido.
+ */
+export function expiryScale(
+  p: ExpiryPurchase,
+  batches: readonly ExpiryBatch[] = [],
+  preferContent = true,
+): ExpiryScale {
+  const per = expiryContentPerPack(p);
+  const purchased = positive(p.qty);
+  const inconsistent = purchased > 0 && expiryAssigned(batches) > purchased + EPS;
+  const content = !!per && preferContent && !inconsistent;
+  const factor = content ? per! : 1;
+  const unit = content ? 'und' : p.unit || 'und';
+  const eggs = normalizeUnit(unit) === 'und' && isEggPurchase(p);
+  const show = (n: number) => (content ? Math.round(n * factor * 1000) / 1000 : n);
+  return {
+    per: factor,
+    content,
+    show,
+    store: (n) => (content ? clean(n / factor) : n),
+    unit: (n = 2) => (eggs ? uxCopy.batches.egg(n) : formatUnit(unit, n)),
+    format: (n) => (eggs ? formatEggQty(show(n)) : formatQty(show(n), unit)),
+  };
+}
+
+export function canHoldContent(unit?: string) {
+  const u = normalizeUnit(unit || 'und');
+  return !!u && u !== 'und' && !isMeasuredUnit(u);
 }
 
 export function expiryBatchAmounts(

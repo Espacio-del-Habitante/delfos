@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState, type ComponentProps, type Component
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
   Platform,
   type TextInputProps,
   Pressable,
@@ -14,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MotionModal } from './modalMotion';
+import { useKeyboardOpen } from './keyboardInset';
 import { Button, IconButton, Input, ProgressBar } from './ui';
 import { colors, fonts, layout, radius, shadow, space, type, typography } from './theme';
 import { Icon } from './icons';
@@ -41,17 +41,17 @@ export function FeaturePage({
 }) {
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const typing = useKeyboardOpen();
   useEffect(() => {
     if (scrollKey !== undefined) scroll.current?.scrollTo({ y: 0, animated: false });
   }, [scrollKey]);
   return (
     <MotionModal visible={visible} kind="page" onRequestClose={onBack || onClose}>
-      <KeyboardAvoidingView
+      <View
         style={s.root}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         accessibilityViewIsModal
       >
-        <View style={[s.inner, wide && { maxWidth: layout.wideMaxWidth }, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }]}>
+        <View style={[s.inner, wide && { maxWidth: layout.wideMaxWidth }, { paddingTop: insets.top + 8, paddingBottom: (typing ? 0 : insets.bottom) + 8 }]}>
           <View style={s.header}>
             <Text style={s.title} accessibilityRole="header">{title}</Text>
             <IconButton onPress={onClose} accessibilityLabel={uiCopy.planning.close} icon="close" />
@@ -67,7 +67,7 @@ export function FeaturePage({
           </ScrollView>
           {footer ? <View style={s.footer}>{footer}</View> : null}
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </MotionModal>
   );
 }

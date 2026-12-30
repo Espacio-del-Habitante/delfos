@@ -10,6 +10,8 @@ import {
   localDate,
   addDays,
   expiryBatchAmounts,
+  expiryScale,
+  type ExpiryScale,
   withExpiryStatus,
 } from '../../../domain/expiry';
 import { foldFood, foodKey, hasFoodWord, parseDecimal } from '../../../domain/food';
@@ -38,7 +40,7 @@ import { Icon } from '../../../shared/icons';
 import { useReducedMotion } from '../../../shared/modalMotion';
 import { Choice, FeaturePage, Field, Notice, planningStyles, useStoreTick } from '../../../shared/planningUi';
 import { formatStoreName, formatQty, formatUnit } from '../../../shared/format';
-import { ExpiryAmounts, expiryPackContent } from '../../../shared/ExpiryEditor';
+import { ExpiryAmounts, expiryPackContent, expiryPurchased } from '../../../shared/ExpiryEditor';
 import { friendlyError } from '../../../shared/appError';
 import { categoryMeta } from '../../../domain/categories';
 import { colors, fonts, motion, radius, shadow, space, typography } from '../../../shared/theme';
@@ -337,7 +339,7 @@ export function ExpiryPanel({
           </View>
           <Text style={s.name}>{c.expiryDate(formatExpiryDate(batch.date))}</Text>
           <View style={planningStyles.divider}>
-            <Text style={planningStyles.body}>{c.purchasedQty(formatQty(item.qty, item.unit))}</Text>
+            <Text style={planningStyles.body}>{c.purchasedQty(expiryPurchased(item, item.expiryBatches))}</Text>
             {expiryPackContent(item) ? (
               <Text style={planningStyles.body}>
                 {c.packContent(formatUnit(item.unit, 1), expiryPackContent(item)!)}
@@ -346,7 +348,7 @@ export function ExpiryPanel({
             {(() => {
               const amounts = expiryBatchAmounts(batch, item, item.expiryBatches || []);
               if (!amounts) return <Text style={planningStyles.body}>{c.unknownAmount}</Text>;
-              const f = (n: number) => formatQty(n, item.unit);
+              const f = expiryScale(item, item.expiryBatches).format;
               return (
                 <>
                   <Text style={planningStyles.body}>{c.original(f(amounts.original))}</Text>
@@ -402,7 +404,7 @@ export function ExpiryPanel({
             {(expiryBatchAmounts(batch, item, item.expiryBatches || [])?.available ?? 0) > 0 ? (
               <PartialConsumption
                 key={expiryKey(trip.id, item.id, batch.id)}
-                unit={item.unit}
+                scale={expiryScale(item, item.expiryBatches)}
                 available={expiryBatchAmounts(batch, item, item.expiryBatches || [])!.available}
                 busy={busy}
                 onConsume={(amount) =>
@@ -688,12 +690,12 @@ export function ExpiryPanel({
 }
 
 function PartialConsumption({
-  unit,
+  scale,
   available,
   busy,
   onConsume,
 }: {
-  unit: string;
+  scale: ExpiryScale;
   available: number;
   busy: boolean;
   onConsume: (amount: number) => Promise<boolean>;
@@ -703,11 +705,13 @@ function PartialConsumption({
   const [error, setError] = useState<string | null>(null);
 
   async function save() {
-    const amount = parseDecimal(text);
-    if (amount == null || amount <= 0 || amount > available + 1e-8) {
+    const typed = parseDecimal(text);
+    if (typed == null || typed <= 0 || typed > scale.show(available) + 1e-8) {
       setError(c.partialInvalid);
       return;
     }
+    // Consumir todo lo que se muestra cierra el lote sin dejar residuos de redondeo.
+    const amount = typed >= scale.show(available) - 1e-8 ? available : scale.store(typed);
     setError(null);
     if (await onConsume(amount)) {
       setText('');
@@ -721,12 +725,12 @@ function PartialConsumption({
   return (
     <View style={planningStyles.stack}>
       <Field
-        label={c.partialUnit(formatUnit(unit, 2))}
+        label={c.partialUnit(scale.unit())}
         value={text}
         numeric
-        suffix={formatUnit(unit, parseDecimal(text) ?? 2)}
+        suffix={scale.unit(parseDecimal(text) ?? 2)}
         error={error}
-        hint={c.availableAmount(formatQty(available, unit))}
+        hint={c.availableAmount(scale.format(available))}
         onChangeText={(value) => {
           setText(value);
           setError(null);

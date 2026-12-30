@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TourTarget } from '@wrack/react-native-tour-guide';
 import { colors, layout, motion, radius, shadow } from './theme';
 import { uiCopy } from './uiCopy';
-import { useKeyboardInset } from './keyboardInset';
+import { useKeyboardOpen } from './keyboardInset';
 import { Icon } from './icons';
 import { useReducedMotion } from './modalMotion';
 
@@ -56,7 +56,7 @@ type Props = {
 /** Cápsula flotante de navegación; los nombres de las pestañas son accesibles. */
 export function BottomNav({ active, onChange }: Props) {
   const insets = useSafeAreaInsets();
-  const keyboardInset = useKeyboardInset();
+  const typing = useKeyboardOpen();
   const reduced = useReducedMotion();
   const inset = layout.navInsetHorizontal;
 
@@ -66,7 +66,8 @@ export function BottomNav({ active, onChange }: Props) {
       style={[
         styles.wrap,
         {
-          bottom: navDockBottom(insets.bottom) + keyboardInset,
+          bottom: navDockBottom(insets.bottom),
+          display: typing ? 'none' : 'flex',
           left: inset + Math.max(insets.left, 0),
           right: inset + Math.max(insets.right, 0),
         },

@@ -3,13 +3,62 @@ import { Keyboard, Platform } from 'react-native';
 
 type Area = { top: number; bottom: number; height: number };
 
+const TEXT_FIELD = 'input:not([type="date"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), textarea';
+
+/** Área visible con el teclado abierto; null si está cerrado o la vista tiene zoom. */
+export function keyboardArea(
+  layoutHeight: number,
+  viewport: { height: number; offsetTop: number; scale: number },
+): Area | null {
+  // El zoom con dos dedos también reduce el viewport visual; no es el teclado.
+  if (viewport.scale > 1.01 || layoutHeight - viewport.height <= 100) return null;
+  return {
+    top: Math.max(0, Math.round(viewport.offsetTop)),
+    bottom: Math.max(0, Math.round(layoutHeight - viewport.height - viewport.offsetTop)),
+    height: Math.round(viewport.height),
+  };
+}
+
+/** En iOS, innerHeight se encoge cuando la vista se desplaza con el teclado; clientHeight no. */
+function readArea() {
+  const viewport = window.visualViewport;
+  if (!viewport) return null;
+  return keyboardArea(Math.max(window.innerHeight, document.documentElement.clientHeight), viewport);
+}
+
+function watchViewport(sync: () => void) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // WebKit a veces termina de mover la vista después del último evento.
+  const later = () => {
+    sync();
+    clearTimeout(timer);
+    timer = setTimeout(sync, 350);
+  };
+  const viewport = window.visualViewport;
+  sync();
+  viewport?.addEventListener('resize', later);
+  viewport?.addEventListener('scroll', sync);
+  window.addEventListener('resize', later);
+  document.addEventListener('focusin', later);
+  document.addEventListener('focusout', later);
+  return () => {
+    clearTimeout(timer);
+    viewport?.removeEventListener('resize', later);
+    viewport?.removeEventListener('scroll', sync);
+    window.removeEventListener('resize', later);
+    document.removeEventListener('focusin', later);
+    document.removeEventListener('focusout', later);
+  };
+}
+
 function useNativeKeyboard(enabled: boolean) {
   const [height, setHeight] = useState(0);
   useEffect(() => {
     if (!enabled || Platform.OS === 'web') return;
+    const ios = Platform.OS === 'ios';
     setHeight(Keyboard.metrics()?.height ?? 0);
-    const show = Keyboard.addListener('keyboardDidShow', (e) => setHeight(Math.max(0, e.endCoordinates.height)));
-    const hide = Keyboard.addListener('keyboardDidHide', () => setHeight(0));
+    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => setHeight(Math.max(0, e.endCoordinates.height)));
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setHeight(0));
     return () => {
       show.remove();
       hide.remove();
@@ -18,36 +67,11 @@ function useNativeKeyboard(enabled: boolean) {
   return height;
 }
 
-/** Alto del teclado sobre el área segura inferior. */
+/** Alto del teclado sobre el borde inferior de la pantalla. */
 export function useKeyboardInset() {
-  const native = useNativeKeyboard(Platform.OS === 'android');
-  const [inset, setInset] = useState(0);
-  useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
-    const sync = () => {
-      const viewport = window.visualViewport;
-      if (!viewport) {
-        setInset(0);
-        return;
-      }
-      // El zoom con dos dedos también reduce el viewport visual; no es el teclado.
-      if (viewport.scale > 1.01) {
-        setInset(0);
-        return;
-      }
-      setInset(Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop)));
-    };
-    sync();
-    window.visualViewport?.addEventListener('resize', sync);
-    window.visualViewport?.addEventListener('scroll', sync);
-    window.addEventListener('resize', sync);
-    return () => {
-      window.visualViewport?.removeEventListener('resize', sync);
-      window.visualViewport?.removeEventListener('scroll', sync);
-      window.removeEventListener('resize', sync);
-    };
-  }, []);
-  return Platform.OS === 'android' ? native : inset;
+  const native = useNativeKeyboard(true);
+  const area = useKeyboardViewport();
+  return Platform.OS === 'web' ? area?.bottom ?? 0 : native;
 }
 
 /** Espacio visible para una hoja; Safari puede desplazar toda la vista al abrir el teclado. */
@@ -55,34 +79,24 @@ export function useKeyboardViewport() {
   const [area, setArea] = useState<Area | null>(null);
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined' || !window.visualViewport) return;
-    const viewport = window.visualViewport;
-    const sync = () => {
-      const top = Math.max(0, Math.round(viewport.offsetTop));
-      const height = Math.round(viewport.height);
-      const bottom = Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop));
-      const open = viewport.scale <= 1.01 && window.innerHeight - viewport.height > 100;
-      setArea((prev) => {
-        if (!open) return null;
-        if (prev && prev.top === top && prev.bottom === bottom && prev.height === height) return prev;
-        return { top, bottom, height };
-      });
-    };
-    sync();
-    viewport.addEventListener('resize', sync);
-    viewport.addEventListener('scroll', sync);
-    window.addEventListener('resize', sync);
-    return () => {
-      viewport.removeEventListener('resize', sync);
-      viewport.removeEventListener('scroll', sync);
-      window.removeEventListener('resize', sync);
-    };
+    return watchViewport(() => {
+      const next = readArea();
+      setArea((prev) =>
+        prev && next && prev.top === next.top && prev.bottom === next.bottom && prev.height === next.height ? prev : next);
+    });
   }, []);
   return area;
 }
 
-/** Android edge-to-edge no redimensiona la ventana al abrir el teclado. */
-export function useAndroidKeyboard() {
-  return useNativeKeyboard(Platform.OS === 'android');
+/** Ni Android edge-to-edge ni iOS redimensionan la ventana al abrir el teclado. */
+export function useNativeKeyboardInset() {
+  return useNativeKeyboard(true);
+}
+
+export function useKeyboardOpen() {
+  const area = useKeyboardViewport();
+  const native = useNativeKeyboard(true);
+  return !!area || native > 0;
 }
 
 /** Mantiene visible el campo enfocado sin cambiar el foco ni el texto. */
@@ -98,8 +112,8 @@ export function useRevealFocusedInput() {
       frame = requestAnimationFrame(() => {
         second = requestAnimationFrame(() => {
           const active = document.activeElement;
-          if (!(active instanceof HTMLElement) || !active.matches('input, textarea')) return;
-          if (viewport.scale > 1.01 || window.innerHeight - viewport.height <= 100) return;
+          if (!(active instanceof HTMLElement) || !active.matches(TEXT_FIELD)) return;
+          if (!readArea()) return;
           let scroller = active.parentElement;
           while (scroller && scroller !== document.body) {
             const overflow = getComputedStyle(scroller).overflowY;
@@ -117,15 +131,11 @@ export function useRevealFocusedInput() {
         });
       });
     };
-    document.addEventListener('focusin', reveal);
-    viewport.addEventListener('resize', reveal);
-    window.addEventListener('resize', reveal);
+    const stop = watchViewport(reveal);
     return () => {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(second);
-      document.removeEventListener('focusin', reveal);
-      viewport.removeEventListener('resize', reveal);
-      window.removeEventListener('resize', reveal);
+      stop();
     };
   }, []);
 }
