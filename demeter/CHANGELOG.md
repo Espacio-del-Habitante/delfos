@@ -2,7 +2,7 @@
 
 ## Correcciones de la prueba de campo 2026-12-30
 
-- El registro entiende más formas de hablar en Colombia, separa empaques, contenido y precio, y pide confirmación ante dudas. El catálogo solo se escribe al cerrar la compra.
+- El registro entiende más formas de hablar en Colombia, separa empaques, contenido y precio, y pide confirmación ante dudas, con opción de cancelar. El catálogo solo se escribe al cerrar la compra.
 - Marcas y alias aprendidos, categoría Despensa, iconos por producto, vencimiento en la misma frase y número corto por producto.
 - Conciliación opcional de la factura al cerrar la compra.
 - «Proponer mi mercado» calcula cantidades a partir de comidas y trata el presupuesto como techo.

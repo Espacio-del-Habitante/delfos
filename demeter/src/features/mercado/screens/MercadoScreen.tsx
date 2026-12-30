@@ -41,7 +41,7 @@ import { itemRef } from '../../../domain/parseUtterance';
 import { describeLine, type EntryItem } from '../../../domain/productEntry';
 import { entryCopy as e } from '../../../shared/copy/entry';
 import {
-  commitEntry, dictationVocabulary, reinterpretWithAi, resolvePending, saveEditedItem,
+  commitEntry, dictationVocabulary, discardPending, reinterpretWithAi, resolvePending, saveEditedItem,
   savedPending, submitEntry, type EntryResult, type PendingEntry,
 } from '../../../services/productEntry';
 import { categoryBars, categoryBreakdown, shareBlurb } from '../../../domain/stats';
@@ -269,6 +269,13 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
     if (pending) void run(() => resolvePending(pending, choice), pending.text);
   }
 
+  function cancelPending() {
+    void run(async () => {
+      await discardPending();
+      return { message: e.cancelled };
+    }, '');
+  }
+
   function fixPending() {
     if (!pending) return;
     setDraft(pending.text);
@@ -322,6 +329,8 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
   function closeComposer() {
     if (listening) stopListening();
     setComposerOpen(false);
+    // Un borrador que se estaba corrigiendo vuelve a la vista para poder cancelarlo.
+    setPending((p) => p || savedPending());
   }
 
   async function onMic() {
@@ -429,6 +438,20 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
     setStoreEdit(null);
     void updateActiveTripStore(value);
   };
+  const pendingHead = (
+    <View style={styles.confirmHead}>
+      <Text style={styles.dockTotalLabel}>{e.draft}</Text>
+      <Button
+        label={e.cancel}
+        accessibilityLabel={e.cancelLabel}
+        icon="close"
+        variant="ghost"
+        disabled={asking}
+        onPress={cancelPending}
+        style={{ paddingHorizontal: space.sm, gap: space.xs }}
+      />
+    </View>
+  );
   const dockTotal = allItems.length ? (
     <Pressable
       onPress={onFinish}
@@ -929,7 +952,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
         >
           {pending && pending.kind !== 'price' ? (
             <View style={styles.confirmCard} testID="entry-review">
-              <Text style={styles.dockTotalLabel}>{e.draft}</Text>
+              {pendingHead}
               <Text style={styles.confirmAsk} accessibilityLiveRegion="polite">{pending.ask}</Text>
               <View style={[styles.confirmRow, { flexWrap: 'wrap' }]}>
                 <Button
@@ -947,6 +970,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
           ) : null}
           {pending && pendingItem ? (
             <View style={styles.confirmCard}>
+              {pendingHead}
               <Text style={styles.confirmAsk}>{pending.ask}</Text>
               <View style={styles.confirmRow}>
                 <Pressable
@@ -1245,6 +1269,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   confirmAsk: { color: colors.text, fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20 },
+  confirmHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginVertical: -space.sm },
   confirmRow: { flexDirection: 'row', gap: space.sm },
   confirmBtn: {
     flex: 1,

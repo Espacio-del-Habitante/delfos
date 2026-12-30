@@ -71,7 +71,7 @@ El registro se detiene y pide confirmación cuando:
 - el precio es menos de la mitad o más del doble del último precio comparable;
 - una palabra desconocida se parece a una marca.
 
-Mientras tanto la entrada se guarda como borrador local (`draft` en el estado) y reaparece al reabrir la app. El borrador no viaja en el respaldo exportado. El catálogo definitivo solo se escribe al cerrar la compra.
+Mientras tanto la entrada se guarda como borrador local (`draft` en el estado) y reaparece al reabrir la app. «Cancelar» descarta el borrador sin cambiar el carrito. El borrador no viaja en el respaldo exportado. El catálogo definitivo solo se escribe al cerrar la compra.
 
 La IA es opcional. El botón "Preguntar a la IA" aparece solo en entradas dudosas, con la IA en la nube activada y conexión disponible. Su respuesta se valida y vuelve a revisión.
 

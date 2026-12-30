@@ -114,7 +114,26 @@ for (const width of [320, 390]) {
     await until(async () => (await a.items()).length === 2, 'quitar por número falló');
     await a.say('0 kg de papa');
     assert.equal((await a.items()).length, 2);
-    await a.page.getByRole('button', { name: 'Cerrar barra de escritura' }).click();
+    // Cancelar descarta la pregunta y el borrador sin tocar el carrito.
+    const cancel = a.page.getByRole('button', { name: 'Cancelar este registro' });
+    const before = await a.items();
+    for (const phrase of ['2 kilos de yuca por 8 mil', 'queso alpinna 9000', '40 yogures a 2000 cada uno']) {
+      await a.say(phrase);
+      await cancel.waitFor();
+      if (phrase.includes('yuca')) await a.shot('cancelar');
+      if (phrase.includes('yogures')) {
+        await a.page.getByRole('button', { name: 'Corregir' }).click();
+        await a.page.getByRole('button', { name: 'Cerrar barra de escritura' }).click();
+      }
+      await cancel.click();
+      await cancel.waitFor({ state: 'hidden' });
+      assert.equal((await a.state()).draft, undefined);
+      assert.deepEqual(await a.items(), before);
+      if (await a.input.isVisible()) assert.equal(await a.input.inputValue(), '');
+    }
+    await a.page.reload();
+    await a.page.getByTestId('dock-total').waitFor();
+    assert.equal(await cancel.count(), 0);
     await a.page.getByRole('button', { name: /Cambiar supermercado/ }).click();
     await a.page.getByRole('textbox', { name: 'Cambiar supermercado' }).fill('Mercamío');
     await a.page.keyboard.press('Enter');

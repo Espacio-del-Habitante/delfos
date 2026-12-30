@@ -1,6 +1,9 @@
 export const entryCopy = {
   accept: 'Sí, guardar',
   fix: 'Corregir',
+  cancel: 'Cancelar',
+  cancelLabel: 'Cancelar este registro',
+  cancelled: 'Cancelamos el registro. El carrito sigue igual.',
   useAi: 'Preguntar a la IA',
   thinking: 'Consultando…',
   useBrand: (w: string) => `Sí, es ${w}`,
