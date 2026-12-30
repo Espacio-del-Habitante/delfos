@@ -20,7 +20,7 @@ Registro: `domain/aiPrompts.ts`.
 | --- | --- | --- | --- |
 | `recipes` | 1 | Recetas del carrito | `parseRecipesJson` |
 | `price-cards` | 1 | Tarjetas de precio | `parseSearchCardsJson` |
-| `market-proposal` | 1 | Propuesta de mercado personalizada | `parseMarketProposal` |
+| `market-proposal` | 2 | Elección o propuesta de comidas para el mercado | `parseMarketProposal` |
 | `product-photo` | 2 | Lectura de producto, presentación y precio | `parseProductExtraction` |
 | `structured-recipes` | 1 | Recetas con porciones e ingredientes exactos | `parseStructuredRecipes` |
 | `receipt` | 1 | Lectura de factura para conciliar la compra | `parseReceipt` |
@@ -31,7 +31,7 @@ Los totales, el presupuesto y el redondeo a peso se calculan en `domain/money.ts
 
 ## Contratos de planificación
 
-- **Propuesta:** entrada con el perfil alimentario reducido por `profileForAi`, nombres de compras habituales y catálogo compatible. Salida: `items` con nombre, cantidad, unidad y categoría. El dominio excluye alimentos incompatibles, rechaza duplicados, unidades o categorías inválidas y descarta cualquier precio enviado por el modelo. Los precios estimados salen de compras cerradas.
+- **Propuesta:** entrada con el perfil alimentario reducido por `profileForAi`, los momentos del día, cuántas comidas elegir por momento, comidas e ingredientes compatibles, despensa y nombres de compras habituales. Salida: `meals`, cada una con `slot` y el `id` de una comida conocida, o con `slot`, `title` e `ingredients` (solo nombres). El dominio excluye comidas incompatibles, rechaza duplicados, ingredientes desconocidos y respuestas que dejen un momento sin cubrir, y completa con comidas locales hasta la variedad elegida. Ignora cantidades y precios del modelo: las cantidades salen de las porciones y los precios de compras cerradas.
 - **Foto:** entrada con una imagen. Salida: `name`, `brand`, `price`, `content`, `unit`, `contentBasis`, `packCount` y `ambiguousPromotion`. Un dato no visible debe ser `null`. El usuario revisa y completa los campos antes de comparar. Las promociones ambiguas requieren confirmación.
 - **Recetas:** entrada con perfil, alimentos disponibles, porciones y alimento opcional. Salida con nombre, porciones, minutos, ingredientes con cantidad, unidad y estado, pasos y momentos de comida. Las calorías se calculan con `domain/nutritionData.ts`.
 

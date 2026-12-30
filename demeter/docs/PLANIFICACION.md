@@ -4,7 +4,7 @@ Estas funciones amplían las capas existentes de MercApp sin agregar pestañas p
 
 | Función | Presentación | Servicios | Dominio |
 | --- | --- | --- | --- |
-| Proponer mi mercado | `features/mercado/components/MarketProposal.tsx` | `services/marketProposal.ts` | `domain/marketProposal.ts`, `domain/planning.ts` |
+| Proponer mi mercado | `features/mercado/components/MarketProposal.tsx`, `MarketProposalPlan.tsx` | `services/marketProposal.ts` | `domain/marketProposal.ts`, `domain/proposalCatalog.ts`, `domain/proposalPlan.ts`, `domain/planning.ts` |
 | Comparar productos | `features/mercado/components/CompareProducts.tsx` | `services/compareProducts.ts`, `services/pickPhoto.ts` | `domain/compareProducts.ts` |
 | Inflación personal | `features/stats/components/PersonalInflation.tsx` | `services/store.ts` | `domain/personalInflation.ts` |
 | Recetas y comidas | `features/recipes/components/MealPlanning.tsx` | `services/meals.ts` | `domain/meals.ts`, `domain/nutritionData.ts` |
@@ -26,6 +26,16 @@ Las rutas son relativas a `demeter/src/`. Los componentes compartidos están en 
 - Las recetas se escalan desde sus cantidades originales. Las calorías provienen de USDA FoodData Central SR Legacy 2018 y se marcan como parciales si falta algún dato.
 - Las alergias, intolerancias y dietas se validan en `foodConflict` para propuestas, sugerencias y recetas.
 - Los vencimientos usan la zona horaria del dispositivo. Las notificaciones locales nativas usan `expo-notifications`. En web, los avisos del navegador solo funcionan con la aplicación abierta; los recordatorios visibles dentro de MercApp se mantienen.
+
+### Proponer mi mercado
+
+- La propuesta parte de comidas: personas, días, momentos del día (desayuno, almuerzo, cena, adicional), preferencias, variedad (2, 4 o 6 almuerzos y cenas distintos) y despensa opcional, que puede tomar lotes vigentes de vencimientos.
+- Las comidas combinan el catálogo de `proposalCatalog.ts`, `LOCAL_RECIPES` de `meals.ts` y recetas guardadas cuyos ingredientes se reconocen. La necesidad de cada ingrediente es porción × personas × veces, menos la despensa, y se convierte a una presentación comercial.
+- Si el periodo supera 7 días, los perecederos se agrupan aparte y se puede llevar al carrito solo lo de la primera semana.
+- Precios: histórico (misma presentación, hasta 90 días), estimado (antiguo, otra presentación, producto parecido o equivalencia, con rango cuando hay varios) o pendiente. El total estimado y la confirmación de presupuesto exigen precio en todos los productos.
+- El presupuesto es solo un techo. Si se supera, se sugieren cambios de ingrediente o presentación con precio conocido.
+- Se guardan los campos opcionales `proposal.plan` y `items[].usage`. Las propuestas anteriores cargan sin ellos. Al carrito viajan `estimatedAmount` y, en empaques, `packQty` y `packUnit`.
+- Pruebas: `src/domain/proposalScenario.check.mjs`, `src/services/proposalScenario.check.mjs` y `node scripts/e2e-field-proposal.mjs`.
 
 ## Pruebas
 
