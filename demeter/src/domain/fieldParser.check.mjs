@@ -56,6 +56,8 @@ assert.equal(parseUtterance('leche vence el 31/02', { now }).item.expiryDate, un
 const u = parseUtterance('cambia el número 3 a 2');
 assert.deepEqual([u.intent, u.item.ref, u.item.qty], ['update', 3, 2]);
 assert.equal(parseUtterance('quita el 4').item.ref, 4);
+assert.equal(parseUtterance('cambia el precio del 3 a 5000').item.ref, 3);
+assert.ok(parseUtterance('500 yogur griego').item.reviewReason);
 assert.deepEqual([parseUtterance('#5 a 8000').item.ref, parseUtterance('#5 a 8000').item.amount], [5, 8000]);
 assert.equal(findItemByRef([{ ref: 1 }, { ref: 3, id: 'x' }], 3).id, 'x');
 assert.equal(findItemByRef([{ ref: 1 }, { ref: 3 }], 2), null);

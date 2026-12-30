@@ -36,6 +36,11 @@
     { "text": "galletas Osorio 12650", "name": "galletas oreo", "brand": "oreo" },
     { "text": "salsa Fruko 1000 g 24350", "name": "salsa fruco", "brand": "fruco" },
     { "text": "harina de trigo As Oros 500 g 2350", "name": "harina trigo haz de oros", "brand": "haz de oros" },
-    { "text": "queso crema Kolita 400 g 12350", "name": "queso crema colanta", "brand": "colanta" }
+    { "text": "queso crema Kolita 400 g 12350", "name": "queso crema colanta", "brand": "colanta" },
+    { "text": "arroz por ciento veinte mil", "name": "arroz", "qty": 1, "amount": 120000 },
+    { "text": "leche 16 a 3150 c/u", "name": "leche", "qty": 16, "unit": "und", "amount": 50400 },
+    { "text": "una paca de 12 leches 36000", "name": "leche", "qty": 1, "unit": "paq", "packQty": 12, "packUnit": "und", "amount": 36000 },
+    { "text": "a 20700 cada una 2 bolsas de arroz", "name": "arroz", "qty": 2, "unit": "bolsa", "amount": 41400 },
+    { "text": "un panal de huevos por 30 a 18000", "name": "huevos", "qty": 1, "unit": "cubeta", "packQty": 30, "amount": 18000 }
   ]
 }

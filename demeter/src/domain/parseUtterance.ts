@@ -447,7 +447,7 @@ function extractSale(text: string): QtyHit {
   }
 
   const nameThenQty = text.match(
-    /\b([a-záéíóúñ]{3,})\s+(\d{1,2})\s+(?:\d{4,}|\d{1,3}(?:\.\d{3})+|\d+\s*mil)\b/,
+    /\b([a-záéíóúñ]{3,})\s+(\d{1,2})\s+(?:a\s+)?(?:\d{4,}|\d{1,3}(?:\.\d{3})+|\d+\s*mil)\b/,
   );
   if (nameThenQty && !WORD_NUM[nameThenQty[1]]) {
     const start = nameThenQty.index! + nameThenQty[0].indexOf(nameThenQty[2], nameThenQty[1].length);
@@ -595,7 +595,9 @@ export function parseUtterance(input: string, opts: { vocabulary?: LearnedWord[]
       (m: string) => m.replace(/\./g, ''));
   let text = expandSpokenNumbers(
     normalize(prepared)
-      .replace(/\bpor\s*ciento\b/g, '%')
+      // "por ciento veinte mil" es un precio.
+      .replace(/\b(\S+)\s+por\s*ciento\b(?!\s+(?:un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci|veint|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|mil)\w*)/g,
+        (m: string, prev: string) => (/\d$/.test(prev) || WORD_NUM[prev] != null ? `${prev} %` : m))
       .replace(/\b(\d+)[.](?=\s|$)/g, '$1')
       .replace(/(^|\s)[.,;:!?¡¿"']+/g, '$1')
       .replace(/[.,;:!?"']+(?=\s|$)/g, '')
@@ -621,7 +623,7 @@ export function parseUtterance(input: string, opts: { vocabulary?: LearnedWord[]
   // "#3", "número 3", "el producto 3" al corregir o quitar.
   let ref: number | undefined;
   const refMatch = text.match(/(?:#\s*|\b(?:numero|num|nro|item|referencia|ref)\s+)(\d{1,3})\b/)
-    || (intent !== 'add' ? text.match(/\b(?:producto|el|la|al)\s+(\d{1,3})\b(?![.,]\d|\s*%|\s*(?:mil|k|pesos|kilos?|kg|gramos?|gr?|libras?|lb|ml|litros?|lt|unidades|und|paquetes?|bolsas?|cubetas?|botellas?|latas?)\b)/) : null);
+    || (intent !== 'add' ? text.match(/\b(?:producto|el|la|al|del)\s+(\d{1,3})\b(?![.,]\d|\s*%|\s*(?:mil|k|pesos|kilos?|kg|gramos?|gr?|libras?|lb|ml|litros?|lt|unidades|und|paquetes?|bolsas?|cubetas?|botellas?|latas?)\b)/) : null);
   if (refMatch && Number(refMatch[1]) > 0) {
     ref = Number(refMatch[1]);
     text = `${text.slice(0, refMatch.index)} ${text.slice(refMatch.index! + refMatch[0].length)}`.replace(/\s+/g, ' ').trim();
@@ -668,6 +670,8 @@ export function parseUtterance(input: string, opts: { vocabulary?: LearnedWord[]
     text = text.replace(/\bcon\s+(?:1\s+)?descuento\b/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
+  // "una paca de 12 leches": el contenido va en unidades.
+  text = text.replace(new RegExp(String.raw`\b((?:${PACK})\s+de\s+\d{1,3})\s+(?!(?:${CONTENT_UNIT}|mil|pesos|de|por|y|con)\b)(?=[a-z]{3,}s\b)`), '$1 unidades de ');
   const sale = extractSale(text);
   // "cambia el 3 a 2": una cifra pequeña sin unidad es la nueva cantidad.
   if (ref && !sale.raw) {
@@ -808,6 +812,7 @@ export function parseUtterance(input: string, opts: { vocabulary?: LearnedWord[]
   let reviewReason: string | undefined;
   if (intent === 'add') {
     if (sale.doubtful) reviewReason = `¿Son ${sale.qty} unidades de ${name}?`;
+    else if (!sale.raw && amount != null && amount < 1000 && /^\d{3}\s+[a-z]/.test(text)) reviewReason = `¿${amount} es el precio de ${name}? Si es el peso, di “${amount} gramos”.`;
     else if (discreteNow && sale.qty > 24 && !/\bhuevos?\b/.test(name)) reviewReason = `¿De verdad llevas ${sale.qty} de ${name}?`;
     else if (discreteNow && sale.qty >= 10 && amount != null && !needsConfirm && amount / sale.qty < 500) reviewReason = `Cada unidad de ${name} quedaría en ${formatLoose(roundCop(amount / sale.qty))}. ¿Está bien?`;
   }
