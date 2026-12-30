@@ -21,7 +21,8 @@ import { Icon } from '../../../shared/icons';
 import { mercadoFormsCopy as f } from '../../../shared/copy/mercadoForms';
 import { useKeyboardViewport } from '../../../shared/keyboardInset';
 import { colors, fonts, layout, motion, radius, shadow, space, field, typography } from '../../../shared/theme';
-import { categoryMeta, mergeCategories } from '../../../domain/categories';
+import { categoryMeta, categorizeProduct, mergeCategories } from '../../../domain/categories';
+import { ProductDetails } from './ProductDetails';
 import {
   UNITS,
   convertQty,
@@ -626,7 +627,14 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
               <TextInput
                 style={styles.nameInput}
                 value={name}
-                onChangeText={setName}
+                onChangeText={(t) => {
+                  setName(t);
+                  // Si la categoría venía de las reglas, acompaña al nombre corregido.
+                  if (category === 'otros' || category === categorizeProduct(name)) {
+                    const next = categorizeProduct(t);
+                    if (next !== 'otros') setCategory(next);
+                  }
+                }}
                 placeholder={f.productPlaceholder}
                 accessibilityLabel={f.productName}
                 placeholderTextColor={colors.muted}
@@ -660,6 +668,8 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                   );
                 })}
               </ScrollView>
+
+              <ProductDetails item={shownItem} name={name} qty={qty} unit={unit} amount={liveTotal} />
 
               <View style={styles.wheelsRow}>
                 <View style={styles.wheelCol}>

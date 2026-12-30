@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FoodProfileSettings } from '../components/FoodProfileSettings';
+import { VocabularySettings } from '../components/VocabularySettings';
 import { settingsCopy as t } from '../../../shared/copy/settings';
 import { Button, IconButton, Input } from '../../../shared/ui';
 import { Notice } from '../../../shared/planningUi';
@@ -308,6 +309,7 @@ export function SettingsScreen({ onBack, onReplayTour, onReset }: Props) {
         </View>
 
         <FoodProfileSettings />
+        <VocabularySettings />
 
         <Text style={styles.section} accessibilityRole="header">{uiCopy.planning.suggestionStyle}</Text>
         <View style={styles.card}>

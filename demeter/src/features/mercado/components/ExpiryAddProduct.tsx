@@ -4,7 +4,7 @@ import type { ExpiryBatch } from '../../../domain/planning';
 import { normalizeExpiryBatches, validateExpiryPurchase } from '../../../domain/expiry';
 import { parseDecimal, parseMoney } from '../../../domain/food';
 import { categorizeProduct } from '../../../domain/categories';
-import { parseUtterance } from '../../../domain/parseUtterance';
+import { interpret } from '../../../services/productEntry';
 import { UNITS } from '../../../domain/units';
 import {
   addItem,
@@ -26,7 +26,7 @@ import { uiCopy } from '../../../shared/uiCopy';
 const c = uiCopy.expiry;
 
 function initial(text: string) {
-  const parsed = text.trim() ? parseUtterance(text) : null;
+  const parsed = text.trim() ? interpret(text) : null;
   if (parsed && 'item' in parsed && parsed.item && parsed.intent === 'add') {
     return {
       name: parsed.item.name,
@@ -35,9 +35,10 @@ function initial(text: string) {
       price: parsed.item.amount != null ? String(parsed.item.amount) : '',
       packQty: parsed.item.packQty,
       packUnit: parsed.item.packUnit,
+      expiry: parsed.item.expiryDate || '',
     };
   }
-  return { name: text.trim(), qty: '1', unit: 'und', price: '', packQty: undefined, packUnit: undefined };
+  return { name: text.trim(), qty: '1', unit: 'und', price: '', packQty: undefined, packUnit: undefined, expiry: '' };
 }
 
 export function ExpiryAddProduct({
@@ -58,7 +59,7 @@ export function ExpiryAddProduct({
   const [price, setPrice] = useState(start.price);
   const [batches, setBatches] = useState<ExpiryBatch[]>(() =>
     initialText !== undefined && start.name
-      ? [{ id: uid('lote'), date: '', qty: null, status: 'available' }]
+      ? [{ id: uid('lote'), date: start.expiry, qty: null, status: 'available' }]
       : [],
   );
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +72,7 @@ export function ExpiryAddProduct({
     qty !== start.qty ||
     unit !== start.unit ||
     price !== start.price ||
-    batches.some((b) => b.date !== '' || b.qty != null);
+    batches.some((b) => b.date !== start.expiry || b.qty != null);
 
   useEffect(() => {
     onDirtyChange?.(dirty);

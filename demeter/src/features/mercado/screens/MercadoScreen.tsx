@@ -37,11 +37,15 @@ import { showAlert } from '../../../shared/alerts';
 import { shopProfileMeta } from '../../../domain/shopProfiles';
 import { formatCop, formatQty, formatUnit } from '../../../shared/format';
 import { categoryMeta, mergeCategories } from '../../../domain/categories';
-import { parseUtterance, findItemMatches, applyPendingDiscount } from '../../../domain/parseUtterance';
+import { itemRef } from '../../../domain/parseUtterance';
+import { describeLine, type EntryItem } from '../../../domain/productEntry';
+import { entryCopy as e } from '../../../shared/copy/entry';
+import {
+  commitEntry, dictationVocabulary, reinterpretWithAi, resolvePending, saveEditedItem,
+  savedPending, submitEntry, type EntryResult, type PendingEntry,
+} from '../../../services/productEntry';
 import { categoryBars, categoryBreakdown, shareBlurb } from '../../../domain/stats';
 import { budgetUsage, formatUsedPct } from '../../../domain/money';
-import { revisedLine } from '../../../domain/cartLine';
-import { lineFromSpokenUnitPrice, suggestMassCoerce } from '../../../domain/units';
 import {
   initStore,
   subscribe,
@@ -49,15 +53,11 @@ import {
   getState,
   getCustomCategories,
   startTrip,
-  addItem,
-  updateItem,
+  updateActiveTripStore,
   updateActiveTripBudget,
   removeItem,
   tripTotal,
   findCartItemByName,
-  nameKey,
-  lastPriceFor,
-  suggestFromHistory,
   recentHabitSuggestions,
   getShopProfile,
   setShopProfile,
@@ -133,21 +133,11 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
   const [swipeOpenId, setSwipeOpenId] = useState<string | null>(null);
   const [trackOpen, setTrackOpen] = useState(false);
   const [trackQuery, setTrackQuery] = useState('');
-  const [pendingAsk, setPendingAsk] = useState<string | null>(null);
-  const [pendingIntent, setPendingIntent] = useState<'add' | 'update' | 'remove' | 'repeat'>('add');
-  const [pendingItem, setPendingItem] = useState<{
-    name: string;
-    qty: number;
-    unit: string;
-    amount: number | null;
-    category: string;
-    unitPrice?: number | null;
-    packQty?: number;
-    packUnit?: string;
-    needsConfirm?: boolean;
-    discount?: number;
-    discountPercent?: number;
-  } | null>(null);
+  const [pending, setPending] = useState<PendingEntry | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [storeDraft, setStoreDraft] = useState('');
+  const [storeEdit, setStoreEdit] = useState<string | null>(null);
+  const pendingItem = pending?.kind === 'price' ? pending.item : null;
   // RN tipado de TextInput cambia por SDK; solo necesitamos .focus()
   const draftRef = useRef<any>(null);
   const trackRef = useRef<any>(null);
@@ -160,11 +150,18 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
     showAlert(msg, tone);
   }, []);
 
-  const applyTextRef = useRef<(text: string) => Promise<void>>(async () => {});
+  const applyTextRef = useRef<(text: string, source?: 'dictado' | 'manual') => Promise<void>>(async () => {});
 
   useEffect(() => {
     void initStore()
-      .then(() => setReady(true))
+      .then(() => {
+        const saved = savedPending();
+        if (saved) {
+          setPending(saved);
+          setDraft(saved.text);
+        }
+        setReady(true);
+      })
       .catch((e: unknown) => showToast(friendlyError(e, c.readError)));
     return subscribe(() => setTick((n) => n + 1));
   }, []);
@@ -179,7 +176,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
     if (!text) return;
     setDraft(text);
     if (ev.isFinal) {
-      void applyTextRef.current(text).then(() => setDraft(''));
+      void applyTextRef.current(text, 'dictado');
     }
   });
   useSpeechRecognitionEvent('error', (ev) => {
@@ -248,264 +245,46 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
     };
   }, [tick, trip]);
 
-  async function ensureTrip(): Promise<Trip> {
-    const t = getActiveTrip();
-    if (t && t.status !== 'closed') return t;
-    return startTrip({ budget: getState().settings.budgetDefault });
-  }
-
-  async function commitAdd(
-    parsedItem: {
-      name: string;
-      qty: number;
-      unit: string;
-      amount: number | null;
-      category: string;
-      qtyExplicit?: boolean;
-      amountExplicit?: boolean;
-      unitPrice?: number | null;
-      packQty?: number;
-      packUnit?: string;
-      needsConfirm?: boolean;
-      confirmReason?: string;
-    },
-    opts?: { fromHabit?: boolean },
-  ) {
-    await ensureTrip();
-    const item = { ...parsedItem };
-    const habit = suggestFromHistory(item.name);
-    const bare = !item.qtyExplicit && !item.amountExplicit;
-
-    // Solo nombre → llena qty/unidad/precio como el mes pasado / última vez.
-    if (habit && (bare || opts?.fromHabit)) {
-      if (!item.qtyExplicit || opts?.fromHabit) {
-        item.qty = habit.qty;
-        item.unit = habit.unit;
-      }
-      if (!item.amountExplicit || opts?.fromHabit) {
-        item.amount = habit.amount;
-      }
-      if (!item.category || item.category === 'otros') item.category = habit.category;
-    } else {
-      const prev = lastPriceFor(item.name);
-      if (item.amount == null && prev) {
-        const amt = prev.amountFor(Number(item.qty) || 1);
-        if (amt != null) item.amount = amt;
-        if (!item.unit || item.unit === 'und') item.unit = prev.unit;
-      }
-    }
-
-    const qty = Number(item.qty) || 1;
-    const unit = item.unit || 'und';
-    const mass = suggestMassCoerce(qty, unit);
-    if (mass) {
-      showToast(`¿${mass.from} ${formatUnit(unit, mass.from)} eran ${mass.to} ${formatUnit(unit, mass.to)}? Ábrelo y confirma la cantidad.`);
-    }
-    let existing = findCartItemByName(item.name);
-    // Conserva separadas las presentaciones distintas del mismo producto.
-    if (existing && item.packQty) {
-      const samePack = (other: CartItem) =>
-        (other.unit || 'und') === unit &&
-        (!other.packQty || (other.packQty === item.packQty && other.packUnit === item.packUnit));
-      const candidates = (getActiveTrip()?.items || []).filter((other) => nameKey(other.name) === nameKey(item.name));
-      const match = candidates.find(samePack);
-      if (match) existing = match;
-      else if (existing.packQty && (existing.unit || 'und') === unit) existing = null;
-    }
-    if (existing) {
-      const sameUnit = (existing.unit || 'und') === unit;
-      if (!sameUnit) {
-        await addItem({
-          name: item.name,
-          qty,
-          unit,
-          amount: item.amount ?? null,
-          category: item.category || existing.category || 'otros',
-          unitPrice: item.unitPrice ?? null,
-          packQty: item.packQty ?? null,
-          packUnit: item.packUnit ?? null,
-        });
-        showToast(c.added(item.name));
-        return;
-      }
-      const nextQty = Number(existing.qty) + qty;
-      const nextAmount =
-        item.amount != null && existing.amount != null
-          ? Number(existing.amount) + Number(item.amount)
-          : item.amount ?? existing.amount;
-      await updateItem(existing.id, {
-        qty: nextQty,
-        unit: existing.unit,
-        amount: nextAmount,
-        category: existing.category || item.category,
-        packQty: item.packQty ?? existing.packQty,
-        packUnit: item.packUnit ?? existing.packUnit,
-      });
-      showToast(c.addedAgain(existing.name));
-    } else {
-      await addItem({
-        name: item.name,
-        qty,
-        unit,
-        amount: item.amount ?? null,
-        category: item.category || 'otros',
-        unitPrice: item.unitPrice ?? null,
-        packQty: item.packQty ?? null,
-        packUnit: item.packUnit ?? null,
-      });
-      if (habit && (bare || opts?.fromHabit)) showToast(`Agregué ${item.name} · ${habit.label}`);
-      else showToast(c.added(item.name));
-    }
-  }
-
-  async function settlePending(
-    item: {
-      name: string;
-      qty: number;
-      unit: string;
-      amount: number | null;
-      category: string;
-      unitPrice?: number | null;
-      packQty?: number;
-      packUnit?: string;
-      needsConfirm?: boolean;
-      discount?: number;
-      discountPercent?: number;
-    },
-    confirmedAmount: number | null,
-    intent: 'add' | 'update' | 'remove' | 'repeat',
-    unitPrice?: number,
-  ) {
-    const amount = applyPendingDiscount(confirmedAmount, item);
-    if (confirmedAmount != null && amount == null) {
-      showToast('El descuento debe ser menor que el precio. No cambié el carrito.', 'warn');
-      return;
-    }
-    if (intent === 'update') {
-      const tripNow = getActiveTrip();
-      const match =
-        item.name === 'producto' && tripNow?.items.length
-          ? tripNow.items[tripNow.items.length - 1]
-          : tripNow
-            ? findItemMatches(tripNow.items, item.name)[0]
-            : null;
-      if (match) {
-        await updateItem(match.id, { qty: item.qty, unit: item.unit, amount, unitPrice: unitPrice ?? null,
-          ...(item.packQty ? { packQty: item.packQty, packUnit: item.packUnit } : {}) });
-        showToast(`Actualicé ${match.name}`);
-        return;
-      }
-    }
-    await commitAdd({
-      ...item,
-      amount,
-      unitPrice: unitPrice ?? item.unitPrice ?? null,
-      qtyExplicit: true,
-      amountExplicit: true,
-    });
-  }
-
-  async function applyText(text: string) {
+  async function run(task: () => Promise<EntryResult>, text?: string) {
     if (applyingRef.current) return;
     applyingRef.current = true;
     try {
-    const parsed = parseUtterance(text);
-    if (parsed.intent === 'invalid') {
-      showToast(parsed.reason || 'Esa entrada no cuadra. No cambié el carrito.', 'warn');
-      return;
-    }
-    if (parsed.intent === 'unknown' || parsed.confidence < 0.35) {
-      showToast('No entendí ese producto. Prueba así: “papa 8 mil”', 'warn');
-      return;
-    }
-    if (parsed.item?.name && !/[a-záéíóúñü]/i.test(parsed.item.name)) {
-      showToast('No entendí ese producto. Escribe el nombre, por ejemplo “papa 8 mil”.', 'warn');
-      return;
-    }
-    if (parsed.intent === 'checkout') {
-      showToast('Cuando termines, dale a Cerrar compra');
-      return;
-    }
-    if (parsed.intent === 'sync') {
-      showToast('El envío a Delfos todavía no está disponible');
-      return;
-    }
-
-    const t = await ensureTrip();
-
-    if (parsed.intent === 'update' && /\bmarca\b/.test(text.toLowerCase()) && parsed.item?.amount == null) {
-      showToast('Dime el nombre nuevo. No cambio la marca solo.');
-      return;
-    }
-
-    if (parsed.item?.needsConfirm) {
-      setPendingAsk(parsed.item.confirmReason || 'Confirma cantidad y precio antes de sumar.');
-      setPendingItem(parsed.item);
-      setPendingIntent(parsed.intent === 'update' ? 'update' : 'add');
-      setDraft(text);
-      return;
-    }
-    setPendingAsk(null);
-    setPendingItem(null);
-
-    if (parsed.intent === 'repeat' && parsed.item) {
-      const prev = findCartItemByName(parsed.item.name) || findItemMatches(t.items, parsed.item.name)[0];
-      if (!prev) {
-        showToast('No encontré ese producto para volver a comprarlo');
-        return;
-      }
-      await commitAdd({
-        name: prev.name,
-        qty: prev.qty,
-        unit: prev.unit,
-        amount: prev.amount,
-        category: prev.category,
-        qtyExplicit: true,
-        amountExplicit: prev.amount != null,
-      });
-      return;
-    }
-
-    if (parsed.intent === 'add' && parsed.item) {
-      await commitAdd(parsed.item);
-      return;
-    }
-
-    if (!parsed.item) return;
-    const sameUnit =
-      parsed.item.name === 'producto'
-        ? t.items.filter((it) => it.unit === parsed.item!.unit)
-        : [];
-    const matches =
-      parsed.item.name === 'producto' && t.items.length
-        ? [sameUnit.length ? sameUnit[sameUnit.length - 1] : t.items[t.items.length - 1]]
-        : findItemMatches(t.items, parsed.item.name);
-    if (!matches.length) {
-      if (parsed.intent === 'update') {
-        await commitAdd(parsed.item);
-        return;
-      }
-      showToast('Eso no está en el carrito todavía');
-      return;
-    }
-    const m = matches[0];
-    if (parsed.intent === 'remove') {
-      await removeItem(m.id);
-      showToast(c.removedGeneric);
-      return;
-    }
-    const next = revisedLine(m, parsed.item);
-    await updateItem(m.id, {
-      qty: next.qty,
-      unit: parsed.item.unit && parsed.item.qtyExplicit ? parsed.item.unit : m.unit,
-      amount: next.amount,
-      ...(parsed.item.packQty ? { packQty: parsed.item.packQty, packUnit: parsed.item.packUnit } : {}),
-    });
-    showToast(`Actualicé ${m.name}`);
+      const result = await task();
+      setPending(result.pending || savedPending());
+      if (result.pending) setDraft(result.pending.text);
+      else if (text != null) setDraft('');
+      if (result.message) showToast(result.message, result.tone);
+    } catch (err) {
+      if (text) setDraft(text);
+      showToast(friendlyError(err, c.saveError), 'warn');
     } finally {
       applyingRef.current = false;
     }
   }
+
+  function applyText(text: string, source: 'dictado' | 'manual' = 'manual') {
+    return run(() => submitEntry(text, source), text);
+  }
+
+  function resolve(choice: 'total' | 'each' | 'accept' | 'keep') {
+    if (pending) void run(() => resolvePending(pending, choice), pending.text);
+  }
+
+  function fixPending() {
+    if (!pending) return;
+    setDraft(pending.text);
+    setPending(null);
+    openComposer();
+  }
+
+  async function askAi() {
+    if (!pending || asking) return;
+    setAsking(true);
+    await run(() => reinterpretWithAi(pending));
+    setAsking(false);
+  }
+
+  const commitAdd = (item: EntryItem, opts?: { fromHabit?: boolean }) => run(() => commitEntry(item, opts));
 
   applyTextRef.current = applyText;
 
@@ -560,7 +339,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
       }
       setDraft('');
       showToast('Te escucho…');
-      await startListening('es-CO');
+      await startListening('es-CO', dictationVocabulary());
     } catch (e: unknown) {
       showToast(friendlyError(e, c.micError));
       setListening(false);
@@ -583,7 +362,8 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
   async function onStart() {
     const raw = String(startBudget).replace(/\D/g, '');
     const budget = raw ? Number(raw) : getState().settings.budgetDefault;
-    await startTrip({ budget });
+    await startTrip({ budget, storeName: storeDraft });
+    setStoreDraft('');
     showToast(c.started);
   }
 
@@ -597,9 +377,6 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
   }
 
   async function quickHabit(h: HistorySuggestion) {
-    if (applyingRef.current) return;
-    applyingRef.current = true;
-    try {
     await commitAdd(
       {
         name: h.name,
@@ -612,9 +389,6 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
       },
       { fromHabit: true },
     );
-    } finally {
-      applyingRef.current = false;
-    }
   }
 
   async function quickProfileHint(h: {
@@ -624,9 +398,6 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
     amount: number | null;
     category: string;
   }) {
-    if (applyingRef.current) return;
-    applyingRef.current = true;
-    try {
     await commitAdd(
       {
         name: h.name,
@@ -639,10 +410,6 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
       },
       { fromHabit: true },
     );
-    showToast(c.added(h.name));
-    } finally {
-      applyingRef.current = false;
-    }
   }
 
   if (!ready) {
@@ -654,8 +421,31 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
   }
 
   const allItems = [...(trip?.items || [])].reverse();
+  const refOf = (it: CartItem) => itemRef(trip?.items || [], (trip?.items || []).indexOf(it));
+  const missing = allItems.filter((it) => it.amount == null).length;
+  const storeName = trip?.storeName && trip.storeName !== 'MercApp' ? trip.storeName : '';
+  const commitStore = () => {
+    if (storeEdit == null) return;
+    const value = storeEdit;
+    setStoreEdit(null);
+    void updateActiveTripStore(value);
+  };
+  const dockTotal = allItems.length ? (
+    <Pressable
+      onPress={onFinish}
+      accessibilityRole="button"
+      accessibilityLabel={`${e.dockTotal(allItems.length)} ${formatCop(total)}`}
+      testID="dock-total"
+      style={styles.dockTotal}
+    >
+      <Text style={styles.dockTotalLabel} numberOfLines={1}>
+        {e.dockTotal(allItems.length)}{missing ? ` · ${e.dockMissing(missing)}` : ''}
+      </Text>
+      <Text style={[styles.dockTotalValue, usage.over && { color: colors.danger }]} accessibilityLiveRegion="polite">{formatCop(total)}</Text>
+    </Pressable>
+  ) : null;
   const items = trackQuery.trim()
-    ? allItems.filter((it) => textMatches(it.name || '', trackQuery))
+    ? allItems.filter((it) => textMatches(it.name || '', trackQuery) || trackQuery.trim().replace('#', '') === String(refOf(it)))
     : allItems;
 
   const suggestionInner =
@@ -880,6 +670,16 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
               onSubmitEditing={() => void onStart()}
             />
             <Text style={[typography.caption, { color: colors.onPrimary }]}>{uiCopy.startBudgetHint}</Text>
+            <Text style={styles.startBudgetLabel}>{e.store}</Text>
+            <Input
+              value={storeDraft}
+              onChangeText={setStoreDraft}
+              placeholder={e.storePlaceholder}
+              accessibilityLabel={e.store}
+              maxLength={80}
+              returnKeyType="done"
+              onSubmitEditing={() => void onStart()}
+            />
             <TourTarget id="tour-start">
               <Button
                 label={uiCopy.startCta}
@@ -969,6 +769,31 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
                     </Text>
                   </View>
                 ) : null}
+                {storeEdit == null ? (
+                  <Pressable
+                    onPress={() => setStoreEdit(storeName)}
+                    accessibilityRole="button"
+                    accessibilityLabel={storeName ? `${e.editStore}: ${storeName}` : e.addStore}
+                    style={({ pressed }) => [styles.budgetHit, pressed && { opacity: 0.8 }]}
+                  >
+                    <Text style={styles.heroBudget} numberOfLines={1}>{storeName || e.addStore}</Text>
+                    <Icon name="chevron-right" size={16} color={colors.onPrimary} />
+                  </Pressable>
+                ) : (
+                  <TextInput
+                    value={storeEdit}
+                    onChangeText={setStoreEdit}
+                    placeholder={e.storePlaceholder}
+                    placeholderTextColor={colors.muted}
+                    autoFocus
+                    maxLength={80}
+                    returnKeyType="done"
+                    accessibilityLabel={e.editStore}
+                    onSubmitEditing={commitStore}
+                    onBlur={commitStore}
+                    style={[styles.budgetInput, { fontSize: 16 }]}
+                  />
+                )}
               </Surface>
               {planningActions}
 
@@ -1046,6 +871,8 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
               items.length === 1 ? 'only' : index === 0 ? 'first' : index === items.length - 1 ? 'last' : 'middle';
             const pack = item.packQty ? c.pack(String(item.packQty).replace('.', ','), formatUnit(item.packUnit || c.unit, item.packQty)) : '';
             const review = item.needsReview ? ` · ${uiCopy.reviewQty}` : '';
+            const detail = describeLine(item);
+            const brand = item.brand && !item.name.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').includes(item.brand.toLowerCase()) ? ` · ${item.brand}` : '';
             return (
               <View style={styles.cartRow}>
                 <SwipeableRow
@@ -1076,7 +903,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
                     category={item.category}
                     photo={item.photoDataUrl}
                     name={item.name}
-                    meta={`${formatQty(item.qty, item.unit)} · ${meta.label}${review}${pack}${item.brand ? ` · ${item.brand}` : ''}${item.amount == null && item.estimatedAmount ? ` · ${uiCopy.planning.estimated(formatCop(item.estimatedAmount))}` : ''}`}
+                    meta={`#${refOf(item)} · ${formatQty(item.qty, item.unit)} · ${meta.label}${review}${pack}${detail ? ` · ${detail}` : ''}${brand}${item.amount == null && item.estimatedAmount ? ` · ${uiCopy.planning.estimated(formatCop(item.estimatedAmount))}` : ''}`}
                     amount={item.amount == null ? (item.estimatedAmount ? uiCopy.planning.pending : uiCopy.noPrice) : formatCop(item.amount)}
                     missing={item.amount == null}
                     edge={edge}
@@ -1101,24 +928,30 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
             },
           ]}
         >
-          {pendingAsk && pendingItem ? (
+          {pending && pending.kind !== 'price' ? (
+            <View style={styles.confirmCard} testID="entry-review">
+              <Text style={styles.dockTotalLabel}>{e.draft}</Text>
+              <Text style={styles.confirmAsk} accessibilityLiveRegion="polite">{pending.ask}</Text>
+              <View style={[styles.confirmRow, { flexWrap: 'wrap' }]}>
+                <Button
+                  label={pending.suggestion ? e.useBrand(pending.suggestion.word) : e.accept}
+                  variant="plan" wrap disabled={asking} onPress={() => resolve('accept')} style={styles.reviewBtn}
+                />
+                {pending.suggestion ? (
+                  <Button label={e.keepHeard(pending.suggestion.heard)} variant="secondary" wrap onPress={() => resolve('keep')} style={styles.reviewBtn} />
+                ) : (
+                  <Button label={e.fix} variant="secondary" wrap disabled={asking} onPress={fixPending} style={styles.reviewBtn} />
+                )}
+              </View>
+              {pending.canUseAi ? <Button label={asking ? e.thinking : e.useAi} variant="ghost" disabled={asking} onPress={() => void askAi()} /> : null}
+            </View>
+          ) : null}
+          {pending && pendingItem ? (
             <View style={styles.confirmCard}>
-              <Text style={styles.confirmAsk}>{pendingAsk}</Text>
+              <Text style={styles.confirmAsk}>{pending.ask}</Text>
               <View style={styles.confirmRow}>
                 <Pressable
-                  onPress={() => {
-                    if (applyingRef.current) return;
-                    const item = pendingItem;
-                    setPendingAsk(null);
-                    setPendingItem(null);
-                    setDraft('');
-                    const low = item.amount != null && item.amount > 0 && item.amount < 100;
-                    const amount = low ? Number(item.amount) * 1000 : item.amount;
-                    applyingRef.current = true;
-                    void settlePending(item, amount, pendingIntent).finally(() => {
-                      applyingRef.current = false;
-                    });
-                  }}
+                  onPress={() => resolve('total')}
                   style={({ pressed }) => [styles.confirmBtn, pressed && { opacity: 0.85 }]}
                   accessibilityRole="button"
                   accessibilityLabel={c.totalPrice}
@@ -1130,24 +963,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
                   </Text>
                 </Pressable>
                 <Pressable
-                  onPress={() => {
-                    if (applyingRef.current) return;
-                    const item = pendingItem;
-                    const raw = Number(item.amount) || 0;
-                    const unitPrice = raw > 0 && raw < 100 ? raw * 1000 : raw;
-                    setPendingAsk(null);
-                    setPendingItem(null);
-                    setDraft('');
-                    applyingRef.current = true;
-                    void settlePending(
-                      item,
-                      lineFromSpokenUnitPrice(Number(item.qty) || 1, item.unit, unitPrice),
-                      pendingIntent,
-                      unitPrice,
-                    ).finally(() => {
-                      applyingRef.current = false;
-                    });
-                  }}
+                  onPress={() => resolve('each')}
                   style={({ pressed }) => [styles.confirmBtn, pressed && { opacity: 0.85 }]}
                   accessibilityRole="button"
                   accessibilityLabel={c.unitPrice}
@@ -1169,6 +985,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
           ) : null}
           {composerOpen ? (
             <View style={[styles.composer, winW < 360 && { paddingHorizontal: space.xs }]}>
+              {dockTotal}
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: winW < 360 ? 0 : space.xs, marginBottom: space.xs }}>
                 <Button
                   label={uiCopy.closeTrip}
@@ -1259,6 +1076,8 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
               {listening && <Text style={styles.listenHint}>{c.listeningHint}</Text>}
             </View>
           ) : (
+            <View style={[styles.fabBox, dockTotal && { borderRadius: radius.lg }]}>
+            {dockTotal}
             <View style={styles.fabRow}>
               <Button
                 label={uiCopy.closeTrip}
@@ -1277,6 +1096,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
                   style={{ alignSelf: 'stretch', paddingHorizontal: space.sm, gap: space.xs }}
                 />
               </View>
+            </View>
             </View>
           )}
         </View>
@@ -1305,9 +1125,9 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
         onClose={() => setEditItem(null)}
         onSave={(patch) => {
           if (!editItem) return;
-          void updateItem(editItem.id, patch).then(() => {
+          void saveEditedItem(editItem, patch).then((learned) => {
             setEditItem(null);
-            showToast(c.saved);
+            showToast(learned ? e.learned(learned.word) : c.saved);
           }).catch((err) => {
             showToast(friendlyError(err, c.saveError), 'warn');
           });
@@ -1458,11 +1278,12 @@ const styles = StyleSheet.create({
   cartRow: { marginHorizontal: space.lg },
   dock: { position: 'absolute', zIndex: 40 },
   addGrow: { flex: 1, minWidth: 0 },
-  fabRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space.sm,
+  fabRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, maxWidth: '100%' },
+  dockTotal: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, minHeight: 32, paddingHorizontal: space.sm },
+  dockTotalLabel: { ...typography.caption, color: colors.secondary, flexShrink: 1 },
+  dockTotalValue: { color: colors.text, fontFamily: fonts.bold, fontSize: 16, fontVariant: ['tabular-nums'] },
+  reviewBtn: { flexGrow: 1, flexBasis: 120 },
+  fabBox: {
     maxWidth: '100%',
     backgroundColor: colors.surface,
     borderRadius: radius.pill,
