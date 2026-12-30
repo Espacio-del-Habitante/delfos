@@ -29,8 +29,11 @@ function imageParts(image?: AiImage) {
   return { mime: m[1], base64: m[2], dataUrl: image.dataUrl };
 }
 
+export type AiFeature = 'interpretacion' | 'comparacion' | 'factura' | 'propuesta' | 'recetas' | 'precios' | 'otra';
+export type AiCallOptions = { feature?: AiFeature; timeoutMs?: number };
+
 /** Completar texto o imagen → JSON, usando la config de MercApp. */
-export async function completeJson(ai: AiSettings, prompt: string, image?: AiImage): Promise<string> {
+export async function completeJson(ai: AiSettings, prompt: string, image?: AiImage, opts: AiCallOptions = {}): Promise<string> {
   imageParts(image);
   if (
     effectiveProvider(ai) !== 'local' &&
@@ -40,15 +43,15 @@ export async function completeJson(ai: AiSettings, prompt: string, image?: AiIma
     throw new Error('offline');
   }
   try {
-    return await completeJsonOnce(ai, prompt, image);
+    return await completeJsonOnce(ai, prompt, image, opts);
   } catch (e) {
     const msg = e instanceof Error ? e.message : '';
     if (/Falta la clave|HTTP 4\d\d|timeout|offline/.test(msg)) throw e;
-    return completeJsonOnce(ai, prompt, image);
+    return completeJsonOnce(ai, prompt, image, opts);
   }
 }
 
-async function completeJsonOnce(ai: AiSettings, prompt: string, image?: AiImage): Promise<string> {
+async function completeJsonOnce(ai: AiSettings, prompt: string, image?: AiImage, opts: AiCallOptions = {}): Promise<string> {
   const provider = effectiveProvider(ai);
   const meta = providerMeta(provider);
   const base = (ai.base_url || meta.default_base_url).replace(/\/$/, '');
@@ -56,7 +59,7 @@ async function completeJsonOnce(ai: AiSettings, prompt: string, image?: AiImage)
   const model = img
     ? ai.vision_model || meta.suggested_vision_model
     : ai.text_model || meta.suggested_text_model;
-  const timeout = img ? 20000 : 8000;
+  const timeout = opts.timeoutMs ?? (img ? 20000 : 8000);
 
   if (provider === 'local') {
     const res = await withTimeout(

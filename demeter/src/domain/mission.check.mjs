@@ -208,7 +208,7 @@ assert.equal(eggsSpark[0].steps[1].pct, 5.56);
 assert.equal(eggsSpark[0].overallPct, 15.15);
 
 assert.equal(categorizeProduct('fresas'), 'frutas');
-assert.equal(categorizeProduct('aceite'), 'otros');
+assert.equal(categorizeProduct('aceite'), 'despensa');
 assert.equal(categorizeProduct('champiñones'), 'verduras');
 
 const nl = [

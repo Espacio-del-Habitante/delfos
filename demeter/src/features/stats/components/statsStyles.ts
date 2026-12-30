@@ -12,6 +12,7 @@ const categoryColors: Record<string, string> = {
   frutas: chartColors.fruit,
   bebidas: colors.plan,
   snacks: chartColors.fruit,
+  despensa: colors.warning,
   otros: chartColors.other,
 };
 

@@ -100,7 +100,7 @@ export async function generateMarketProposal(
         let raw: string;
         try {
           raw = await Promise.race([
-            completeJson(ai, prompt),
+            completeJson(ai, prompt, undefined, { feature: 'propuesta' }),
             new Promise<string>((_, reject) => {
               timer = setTimeout(() => reject(new Error('timeout')), options.timeoutMs ?? 10000);
             }),

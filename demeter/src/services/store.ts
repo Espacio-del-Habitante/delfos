@@ -31,6 +31,7 @@ import {
   type PlanningData,
 } from '../domain/planning';
 import { convertFoodQty, foodKey } from '../domain/food';
+import type { PriceSource } from '../domain/productModel';
 import { consumeExpiryBatch, convertExpiryBatches, validateExpiryPurchase } from '../domain/expiry';
 
 const KEY = 'demeter_mercado_v1';
@@ -58,6 +59,10 @@ export type CartItem = {
   brand?: string | null;
   /** Lotes opcionales con vencimientos independientes. */
   expiryBatches?: ExpiryBatch[];
+  /** Número corto dentro de la compra, para corregir por voz. */
+  ref?: number;
+  variant?: string | null;
+  priceSource?: PriceSource | null;
 };
 
 export type Trip = {
@@ -497,6 +502,11 @@ function historyFromClosed(
   });
 }
 
+function nextRef(trip: Trip | null, offset = 0) {
+  const items = trip && trip.status !== 'closed' ? trip.items : [];
+  return items.reduce((max, it, i) => Math.max(max, it.ref || i + 1), 0) + 1 + offset;
+}
+
 export async function addItem(item: Omit<CartItem, 'id' | 'createdAt'> & { id?: string }) {
   const trip = getActiveTrip();
   if (!trip || trip.status === 'closed') throw new Error('Abre un mercado primero');
@@ -526,6 +536,9 @@ export async function addItem(item: Omit<CartItem, 'id' | 'createdAt'> & { id?: 
     ...(item.estimatedAmount != null ? { estimatedAmount: roundCop(item.estimatedAmount) } : {}),
     ...(item.brand ? { brand: String(item.brand).trim().slice(0, 100) } : {}),
     ...(item.expiryBatches?.length ? { expiryBatches: checkBatches(item.expiryBatches) } : {}),
+    ref: nextRef(trip),
+    ...(item.variant ? { variant: String(item.variant).trim().slice(0, 100) } : {}),
+    ...(item.priceSource && amount != null ? { priceSource: item.priceSource } : {}),
   };
   if (row.expiryBatches) validateExpiryPurchase(row, row.expiryBatches);
   trip.items.push(row);
@@ -954,6 +967,7 @@ export async function addPlannedItems(
       needsReview: false,
       ...(estimate != null && estimate > 0 ? { estimatedAmount: estimate } : {}),
       ...(item.brand ? { brand: item.brand } : {}),
+      ref: nextRef(current, rows.length),
     });
   }
   if (!rows.length) return { added: 0, skipped };
