@@ -1,5 +1,5 @@
 import { applyAliases } from './productIdentity';
-import { convertExpiryBatches, expiryAssigned } from './expiry';
+import { rebaseExpiryBatches, expiryAssigned } from './expiry';
 import { baseUnit, convertFoodQty, foldFood, foodCategory, foodKey, normalizeUnit, parseDecimal, parseMoney } from './food';
 import { lineSubtotal, roundCop } from './money';
 import type { ExpiryBatch } from './planning';
@@ -596,11 +596,9 @@ export function fitExpiryBatches(before: ReconItem, after: LineValues): ExpiryBa
   const batches = before.expiryBatches;
   if (!batches?.length) return batches;
   if (before.qty === after.qty && before.unit === after.unit) return batches;
-  let next = convertExpiryBatches(batches, before.unit, after.unit);
-  const convertible = convertFoodQty(1, before.unit || 'und', after.unit) != null;
+  let next = rebaseExpiryBatches(batches, before, { ...before, ...after });
   const assigned = expiryAssigned(next);
   let factor = 1;
-  if (!convertible && before.qty > 0) factor = after.qty / before.qty;
   if (assigned * factor > after.qty) factor = after.qty / assigned;
   if (factor === 1) return next;
   const scale = (n: number) => Math.floor(n * factor * 1e6) / 1e6;
