@@ -192,7 +192,8 @@ async function applyUpdate(m: CartItem, item: EntryItem, amount = item.amount): 
 }
 
 async function reviewOrAdd(text: string, item: EntryItem, skipBrand = false): Promise<EntryResult> {
-  if (item.name === 'producto') {
+  // Con cantidad y precio explícitos ("dos cubetas por 30 mil") se conserva el registro genérico.
+  if (item.name === 'producto' && !(item.qtyExplicit && item.amount != null)) {
     return ask({ kind: 'review', ask: 'No entendí el nombre del producto. Corrígelo o guárdalo así.', text, item, intent: 'add', canUseAi: aiAvailable() });
   }
   if (!skipBrand && !getProducts()[nameKey(item.name)]) {
