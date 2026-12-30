@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import type { ExpiryBatch } from '../../../domain/planning';
-import { normalizeExpiryBatches, validateExpiryPurchase } from '../../../domain/expiry';
+import { normalizeExpiryBatches, rebaseExpiryBatches, validateExpiryPurchase } from '../../../domain/expiry';
 import { parseDecimal, parseMoney } from '../../../domain/food';
 import { categorizeProduct } from '../../../domain/categories';
+import { mergeTarget } from '../../../domain/productEntry';
 import { interpret } from '../../../services/productEntry';
 import { UNITS } from '../../../domain/units';
 import {
   addItem,
-  findCartItemByName,
+  nameKey,
   getActiveTrip,
   getState,
   startTrip,
@@ -65,7 +66,16 @@ export function ExpiryAddProduct({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const lock = useRef(false);
-  const existing = findCartItemByName(name);
+  // El contenido dictado solo describe la unidad con la que se abrió el formulario.
+  const packFor = (u: string) => (u === start.unit && start.packQty ? { packQty: start.packQty, packUnit: start.packUnit } : { packQty: null, packUnit: null });
+  const pack = packFor(unit);
+  const findMatch = (n: string) => mergeTarget(getActiveTrip()?.items || [], { name: n, qty: 1, unit, amount: null, category: '', packQty: pack.packQty ?? undefined, packUnit: pack.packUnit ?? undefined }, nameKey);
+  const existing = findMatch(name);
+  const changeUnit = (next: string) => {
+    const q = parseDecimal(qty) ?? 0;
+    setBatches((list) => rebaseExpiryBatches(list, { name, qty: q, unit, ...pack }, { name, qty: q, unit: next, ...packFor(next) }));
+    setUnit(next);
+  };
 
   const dirty =
     name !== start.name ||
@@ -92,7 +102,7 @@ export function ExpiryAddProduct({
         batches.filter((b) => b.date.trim() !== '' || b.qty != null),
       );
       validateExpiryPurchase({ qty: quantity, unit }, checked);
-      const existingMatch = findCartItemByName(product);
+      const existingMatch = findMatch(product);
       if (existingMatch && (existingMatch.unit || 'und') === unit && checked.length) {
         validateExpiryPurchase(
           { qty: Number(existingMatch.qty) + quantity, unit },
@@ -106,7 +116,7 @@ export function ExpiryAddProduct({
       if (!current || current.status === 'closed') {
         await startTrip({ budget: getState().settings.budgetDefault });
       }
-      const match = findCartItemByName(product);
+      const match = findMatch(product);
       if (match && (match.unit || 'und') === unit) {
         await updateItem(match.id, {
           qty: Number(match.qty) + quantity,
@@ -123,8 +133,7 @@ export function ExpiryAddProduct({
           unit,
           amount,
           category: categorizeProduct(product),
-          packQty: start.packQty ?? null,
-          packUnit: start.packUnit ?? null,
+          ...pack,
           ...(checked.length ? { expiryBatches: checked } : {}),
         });
       }
@@ -162,7 +171,7 @@ export function ExpiryAddProduct({
               label={u.label}
               accessibilityLabel={`${c.productUnit}: ${u.label}`}
               selected={unit === u.id}
-              onPress={() => setUnit(u.id)}
+              onPress={() => changeUnit(u.id)}
             />
           ))}
         </View>
@@ -177,8 +186,8 @@ export function ExpiryAddProduct({
             name,
             qty: parseDecimal(qty) ?? 0,
             unit,
-            packQty: start.packQty ?? (existing && (existing.unit || 'und') === unit ? existing.packQty : null),
-            packUnit: start.packUnit ?? (existing && (existing.unit || 'und') === unit ? existing.packUnit : null),
+            packQty: pack.packQty ?? existing?.packQty ?? null,
+            packUnit: pack.packUnit ?? existing?.packUnit ?? null,
           }}
         />
         <Text style={planningStyles.muted}>{c.safety}</Text>

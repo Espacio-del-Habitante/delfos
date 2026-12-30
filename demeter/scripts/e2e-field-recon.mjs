@@ -202,7 +202,9 @@ const cases = {
   },
 
   async 'Mercamío: agrupación, varias diferencias y posible coincidencia'(w, ctx) {
-    const a = (ctx.a = await open(w, MM.cart, { reply: MM.receipt }));
+    // «osorio» ya es un alias confirmado; otra grafía conserva el caso de posible coincidencia.
+    const cart = MM.cart.map((i) => (i.name === 'galletas osorio' ? { ...i, name: 'galletas osoria' } : i));
+    const a = (ctx.a = await open(w, cart, { reply: MM.receipt }));
     await a.click('Comparar con la factura');
     await a.photo('Elegir de la galería');
     await a.see('IVA · Impuesto');
@@ -218,7 +220,7 @@ const cases = {
     await audit(a, 'mercamío');
     await a.click(/^Aceptar \d+ cambios confiables/);
     await a.click(/^Aceptar: Aceptar/);
-    await a.btn('Sí, es el mismo: galletas osorio').waitFor();
+    await a.btn('Sí, es el mismo: galletas osoria').waitFor();
     await a.btn('Agregar: Acemas Kuty 300 g 8 unidades').waitFor();
     await a.click('Continuar');
     await a.see('sin decidir');

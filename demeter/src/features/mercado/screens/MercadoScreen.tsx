@@ -84,7 +84,6 @@ import { ExpiryPanel, useExpiryNavigation } from '../components/ExpiryPanel';
 import { MarketProposal } from '../components/MarketProposal';
 import { CompareProducts } from '../components/CompareProducts';
 import { ScrollView } from 'react-native';
-import { navPillTop } from '../../../shared/BottomNav';
 import { CheckoutSheet } from '../components/CheckoutSheet';
 import { TripStatsSheet } from '../components/TripStatsSheet';
 import { SwipeableRow } from '../components/SwipeableRow';
@@ -647,7 +646,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
         <ScrollView
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingBottom: navPillTop(insets.bottom) + keyboardInset + space.lg }}
+          contentContainerStyle={{ paddingBottom: space.lg }}
         >
         {pageTitle}
         <Surface tone="brand" style={[styles.hero, small && { padding: space.lg }]}>
