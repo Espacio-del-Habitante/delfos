@@ -184,6 +184,7 @@ async function openMonthChip(page, pattern) {
   if (!(await chip.count())) {
     await page.getByRole('button', { name: 'Elegir periodo' }).click();
     chip = page.getByRole('button', { name: pattern });
+    await chip.first().waitFor({ timeout: 3000 }).catch(() => {});
   }
   const found = (await chip.count()) > 0;
   if (found) await chip.first().click();
