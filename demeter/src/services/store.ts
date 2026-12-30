@@ -34,6 +34,7 @@ import { convertFoodQty, foodKey } from '../domain/food';
 import type { PriceSource } from '../domain/productModel';
 import { foldName, normalizeVocabulary, type LearnedWord } from '../domain/productIdentity';
 import { categorizeProduct } from '../domain/categories';
+import type { ReconciliationRecord } from '../domain/receiptReconciliation';
 import { consumeExpiryBatch, convertExpiryBatches, validateExpiryPurchase } from '../domain/expiry';
 
 const KEY = 'demeter_mercado_v1';
@@ -75,7 +76,7 @@ export type Trip = {
   budget: number;
   status: 'open' | 'checkout' | 'closed';
   items: CartItem[];
-  receipt: { photoDataUrl?: string | null; ticketTotal?: number | null; notes?: string } | null;
+  receipt: { photoDataUrl?: string | null; ticketTotal?: number | null; notes?: string; reconciliation?: ReconciliationRecord } | null;
   sync: { at: string; ok: boolean; error?: string } | null;
   /** Compra de prueba: visible en historial, fuera de estadísticas. */
   excludeFromStats?: boolean;
@@ -737,6 +738,43 @@ export async function closeTrip() {
     delete cache.draft;
     await persist();
     return trip;
+  } finally {
+    closingTrip = false;
+  }
+}
+
+/** Aplica la conciliación, cierra y abre la siguiente compra en una sola escritura. */
+export async function closeReconciledTrip(
+  tripId: string,
+  reconId: string,
+  build: (trip: Trip) => Pick<Trip, 'items' | 'receipt' | 'storeName'>,
+) {
+  const trip = cache.trips.find((t) => t.id === tripId);
+  if (!trip) throw new Error('Ese mercado no está');
+  if (trip.status === 'closed' && trip.receipt?.reconciliation?.id === reconId) return trip;
+  if (closingTrip) throw new Error('Ese mercado ya se está cerrando');
+  if (trip.status === 'closed' || trip.id !== cache.activeTripId) throw new Error('Ese mercado ya cerró');
+  const patch = build(structuredClone(trip));
+  if (!patch.items.length) throw new Error('El carrito está vacío · suma algo primero');
+  const previous = { trips: cache.trips, products: cache.products, activeTripId: cache.activeTripId };
+  closingTrip = true;
+  try {
+    const now = todayIso();
+    const closed: Trip = { ...trip, ...patch, status: 'closed', closedAt: now };
+    const next: Trip = {
+      id: uid('trip'), createdAt: now, closedAt: null, storeName: 'MercApp',
+      budget: Number(cache.settings.budgetDefault) || 0, status: 'open', items: [], receipt: null, sync: null,
+    };
+    cache.products = structuredClone(cache.products);
+    for (const item of closed.items) rememberProduct(item, closed.id);
+    cache.trips = [next, ...cache.trips.map((t) => (t.id === tripId ? closed : t))];
+    cache.activeTripId = next.id;
+    await persist();
+    return closed;
+  } catch (e) {
+    Object.assign(cache, previous);
+    emit();
+    throw e;
   } finally {
     closingTrip = false;
   }
