@@ -1,0 +1,5 @@
+PASS registro-natural @320
+PASS borradores-y-correcciones @320
+PASS registro-natural @390
+PASS borradores-y-correcciones @390
+PASS carrito-extenso-sin-conexion @320

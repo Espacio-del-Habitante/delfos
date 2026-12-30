@@ -1,0 +1,14 @@
+PASS fechas 320px
+PASS lotes-contenido 320px
+PASS lotes-antiguos 320px
+PASS cambio-unidad 320px
+PASS navegacion 320px
+PASS teclado 320px
+PASS uso-ia 320px
+PASS fechas 390px
+PASS lotes-contenido 390px
+PASS lotes-antiguos 390px
+PASS cambio-unidad 390px
+PASS navegacion 390px
+PASS teclado 390px
+PASS uso-ia 390px

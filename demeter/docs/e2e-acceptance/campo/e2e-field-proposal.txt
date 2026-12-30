@@ -1,0 +1,7 @@
+PASS Flujo completo, edición y carrito (320px)
+PASS Presupuesto insuficiente y sustitución (320px)
+PASS Flujo completo, edición y carrito (390px)
+PASS Presupuesto insuficiente y sustitución (390px)
+PASS Sin historial, vegetariano con alergia y respuesta inválida
+PASS Historial parcial y sin conexión
+PASS Propuesta anterior del respaldo real

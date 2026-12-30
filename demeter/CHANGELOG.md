@@ -1,5 +1,14 @@
 # Changelog MercApp
 
+## Correcciones de la prueba de campo 2026-12-30
+
+- El registro entiende más formas de hablar en Colombia, separa empaques, contenido y precio, y pide confirmación ante dudas. El catálogo solo se escribe al cerrar la compra.
+- Marcas y alias aprendidos, categoría Despensa, iconos por producto, vencimiento en la misma frase y número corto por producto.
+- Conciliación opcional de la factura al cerrar la compra.
+- «Proponer mi mercado» calcula cantidades a partir de comidas y trata el presupuesto como techo.
+- Selector de fechas, lotes en unidades de contenido, ajustes de teclado, total fijo en el carrito y supermercado opcional al iniciar.
+- Resumen local del uso y costo estimado de la IA en Ajustes.
+
 ## Alertas generales y ajustes de arquitectura 2026-12-24
 
 - Hay un solo sistema de alertas para toda la app. El aviso aparece encima de la pantalla, se cierra solo y también con la X.
