@@ -19,7 +19,7 @@ export async function ensureSpeechPermission() {
   return result.granted === true;
 }
 
-export async function startListening(lang = 'es-CO') {
+export async function startListening(lang = 'es-CO', contextualStrings: string[] = []) {
   const ok = await ensureSpeechPermission();
   if (!ok) throw new Error('Necesitamos permiso del micrófono');
   if (!speechAvailable()) {
@@ -34,6 +34,7 @@ export async function startListening(lang = 'es-CO') {
     interimResults: true,
     continuous: false,
     maxAlternatives: 1,
+    ...(contextualStrings.length ? { contextualStrings } : {}),
   });
 }
 

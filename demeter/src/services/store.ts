@@ -32,6 +32,8 @@ import {
 } from '../domain/planning';
 import { convertFoodQty, foodKey } from '../domain/food';
 import type { PriceSource } from '../domain/productModel';
+import { foldName, normalizeVocabulary, type LearnedWord } from '../domain/productIdentity';
+import { categorizeProduct } from '../domain/categories';
 import { consumeExpiryBatch, convertExpiryBatches, validateExpiryPurchase } from '../domain/expiry';
 
 const KEY = 'demeter_mercado_v1';
@@ -112,7 +114,12 @@ export type AppSettings = {
   customCategories?: CategoryDef[];
   /** Perfil de compra: guía recomendaciones y recetas. */
   shopProfile?: ShopProfileId;
+  /** Marcas y palabras que el usuario enseñó. */
+  vocabulary?: LearnedWord[];
 };
+
+/** Registro sin confirmar. Sobrevive a un reinicio y no entra al catálogo. */
+export type EntryDraft = { text: string; savedAt: string; payload: Record<string, unknown> };
 
 type State = {
   settings: AppSettings;
@@ -120,6 +127,7 @@ type State = {
   trips: Trip[];
   products: Record<string, Product>;
   planning?: PlanningData;
+  draft?: EntryDraft | null;
 };
 
 const DEFAULT: State = {
@@ -432,7 +440,7 @@ export function getActiveTrip() {
   return cache.trips.find((t) => t.id === cache.activeTripId) || null;
 }
 
-export async function startTrip({ budget }: { budget?: number } = {}) {
+export async function startTrip({ budget, storeName }: { budget?: number; storeName?: string } = {}) {
   const current = getActiveTrip();
   // No spawnear otro open si ya hay uno (evita basura / mercados fantasma).
   if (current && current.status !== 'closed') return current;
@@ -441,7 +449,7 @@ export async function startTrip({ budget }: { budget?: number } = {}) {
     id: uid('trip'),
     createdAt: todayIso(),
     closedAt: null,
-    storeName: 'MercApp',
+    storeName: cleanStoreName(storeName),
     budget: Number(budget ?? cache.settings.budgetDefault) || 0,
     status: 'open',
     items: [],
@@ -452,6 +460,48 @@ export async function startTrip({ budget }: { budget?: number } = {}) {
   cache.activeTripId = trip.id;
   await persist();
   return trip;
+}
+
+function cleanStoreName(name?: string | null) {
+  return String(name || '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'MercApp';
+}
+
+export async function updateActiveTripStore(name: string) {
+  const trip = getActiveTrip();
+  if (!trip || trip.status === 'closed') throw new Error('Abre un mercado primero');
+  trip.storeName = cleanStoreName(name);
+  await persist();
+  return trip;
+}
+
+export function getVocabulary(): LearnedWord[] {
+  return normalizeVocabulary(cache.settings.vocabulary);
+}
+
+export async function learnWord(entry: LearnedWord) {
+  const list = getVocabulary();
+  const prev = list.find((w) => foldName(w.word) === foldName(entry.word));
+  const merged = prev ? { ...prev, heard: [...(prev.heard || []), ...(entry.heard || [])] } : entry;
+  cache.settings.vocabulary = normalizeVocabulary([...list.filter((w) => w !== prev), merged]);
+  await persist();
+  return cache.settings.vocabulary;
+}
+
+export async function forgetWord(word: string) {
+  cache.settings.vocabulary = getVocabulary().filter((w) => foldName(w.word) !== foldName(word));
+  await persist();
+}
+
+export function getDraft(): EntryDraft | null {
+  const d = cache.draft;
+  return d && typeof d.text === 'string' && d.payload && typeof d.payload === 'object' ? d : null;
+}
+
+export async function saveDraft(draft: { text: string; payload: Record<string, unknown> } | null) {
+  if (!draft && !cache.draft) return;
+  if (draft) cache.draft = { text: draft.text, payload: draft.payload, savedAt: todayIso() };
+  else delete cache.draft;
+  await persist();
 }
 
 function touchProductMeta(item: CartItem) {
@@ -541,8 +591,8 @@ export async function addItem(item: Omit<CartItem, 'id' | 'createdAt'> & { id?: 
     ...(item.priceSource && amount != null ? { priceSource: item.priceSource } : {}),
   };
   if (row.expiryBatches) validateExpiryPurchase(row, row.expiryBatches);
+  // El catálogo definitivo solo se escribe al cerrar la compra.
   trip.items.push(row);
-  touchProductMeta(row);
   await persist();
   return { trip, item: row };
 }
@@ -601,7 +651,6 @@ export async function updateItem(itemId: string, patch: Partial<CartItem>) {
   if (patch.amount !== undefined && patch.amount != null) delete row.estimatedAmount;
   if (row.amount != null && row.qty) row.unitPrice = roundCop(row.amount / row.qty);
   row.needsReview = Boolean(suggestMassCoerce(row.qty, row.unit));
-  touchProductMeta(row);
   await persist();
   return { trip, item: row };
 }
@@ -685,6 +734,7 @@ export async function closeTrip() {
     trip.status = 'closed';
     trip.closedAt = todayIso();
     cache.activeTripId = null;
+    delete cache.draft;
     await persist();
     return trip;
   } finally {
@@ -763,6 +813,8 @@ export type HistorySuggestion = {
   unit: string;
   amount: number | null;
   category: string;
+  packQty?: number;
+  packUnit?: string;
   source: 'last-month' | 'usual' | 'last';
   label: string;
 };
@@ -814,7 +866,8 @@ export function suggestFromHistory(name: string): HistorySuggestion | null {
     qty,
     unit,
     amount: amount != null && Number.isFinite(amount) ? amount : null,
-    category: product.category || 'otros',
+    category: product.category && product.category !== 'otros' ? product.category : categorizeProduct(product.name),
+    ...(best.packQty && best.packUnit ? { packQty: best.packQty, packUnit: best.packUnit } : {}),
     source,
     label: `${prefix} · ${formatQty(qty, unit)}`,
   };
@@ -975,7 +1028,6 @@ export async function addPlannedItems(
     budget: opts.budget && opts.budget > 0 ? opts.budget : cache.settings.budgetDefault,
   });
   trip.items.push(...rows);
-  for (const row of rows) touchProductMeta(row);
   await persist();
   return { added: rows.length, skipped };
 }
@@ -1016,6 +1068,7 @@ export async function deleteAppData(scope: 'markets' | 'all') {
   const run = persistChain.then(async () => {
     if (scope === 'markets') {
       const next: State = { ...cache, trips: [], activeTripId: null, products: {} };
+      delete next.draft;
       await AsyncStorage.setItem(
         KEY,
         JSON.stringify({ ...next, settings: stripAiKeyFromSettings(next.settings) }),
