@@ -178,6 +178,7 @@ const cases = {
     await a.see('4 correcciones confirmadas');
     await a.page.getByRole('checkbox', { name: 'Conservar la factura original' }).click();
     await audit(a, 'confirmación');
+    await a.page.getByText('Confirma el cierre').evaluate((el) => el.scrollIntoView({ block: 'start' }));
     await a.shot('confirmacion');
     await a.btn('Confirmar y guardar compra').dblclick();
     const t = await closedTrip(a);

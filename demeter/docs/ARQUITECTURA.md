@@ -118,7 +118,7 @@ Más detalle: `docs/ARCHITECTURE.md`, `docs/SYSTEM_DESIGN.md`, `docs/AI_ARCHITEC
 | Recetas IA bajo demanda (+ fallback local) | ✅ |
 | Sugerencias “deberías sumar” por perfil | ✅ |
 | Backup / restore JSON | ✅ |
-| OCR visión de factura | ⏸ opcional |
+| OCR visión de factura y conciliación | ✅ opcional al cerrar (`receipt.reconciliation`) |
 
 ## Checks auditables
 

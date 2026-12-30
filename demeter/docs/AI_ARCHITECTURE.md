@@ -23,8 +23,9 @@ Registro: `domain/aiPrompts.ts`.
 | `market-proposal` | 1 | Propuesta de mercado personalizada | `parseMarketProposal` |
 | `product-photo` | 2 | Lectura de producto, presentación y precio | `parseProductExtraction` |
 | `structured-recipes` | 1 | Recetas con porciones e ingredientes exactos | `parseStructuredRecipes` |
+| `receipt` | 1 | Lectura de factura para conciliar la compra | `parseReceipt` |
 
-La interpretación de productos es local (`parseUtterance`). No hay prompt de carrito. El OCR de factura no está en esta versión.
+La interpretación de productos es local (`parseUtterance`). No hay prompt de carrito. La lectura de factura (`receipt`, espera de 45 s) es opcional al cerrar: `domain/receiptReconciliation.ts` valida y compara, y cada corrección requiere aceptación del usuario.
 
 Los totales, el presupuesto y el redondeo a peso se calculan en `domain/money.ts` y `domain/stats.ts`. El modelo no escribe esos números en la compra.
 

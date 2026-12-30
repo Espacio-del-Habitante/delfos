@@ -606,11 +606,11 @@ export function ReceiptReconciliation({ trip, storeName, ticket, attachedPhoto, 
         </View>
         {totals.pending ? <Note tone="warn" text={c.pending(totals.pending)} /> : null}
         {!totals.items.length ? <Note tone="error" text={c.emptyResult} /> : null}
+        <Choice multiple tone="plan" label={c.keepReceipt} description={c.keepReceiptHint} selected={keep} onPress={() => setKeep(!keep)} />
         <View style={p.card}>
           <Text style={p.heading} accessibilityRole="header">{c.corrections(totals.corrections.length)}</Text>
           {totals.corrections.length ? <Corrections list={totals.corrections} /> : <Text style={p.muted}>{c.noCorrections}</Text>}
         </View>
-        <Choice multiple tone="plan" label={c.keepReceipt} description={c.keepReceiptHint} selected={keep} onPress={() => setKeep(!keep)} />
       </>
     );
     footer = (
