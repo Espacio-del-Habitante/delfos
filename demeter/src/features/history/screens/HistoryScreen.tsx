@@ -40,6 +40,7 @@ import { uiCopy } from '../../../shared/uiCopy';
 import { historyCopy as c } from '../../../shared/copy/history';
 import { mercadoFormsCopy } from '../../../shared/copy/mercadoForms';
 import { HistoryExpiry } from '../../mercado/components/ExpiryItemEditor';
+import { ReconciliationSummary } from '../../mercado/components/ReceiptReconciliation';
 import { Button, EmptyState, IconButton, Input, Money } from '../../../shared/ui';
 import { BottomSheet, InfoModal } from '../../../shared/InfoModal';
 import { Field, Loading } from '../../../shared/planningUi';
@@ -489,6 +490,7 @@ function TripDetail({
               ) : null}
               {sync ? <Text style={typography.caption}>{sync}</Text> : null}
             </View>
+            <ReconciliationSummary trip={t} />
             <View style={{ gap: space.sm }}>
               <View style={styles.between}>
                 <Text accessibilityRole="header" style={typography.section}>{c.productsTitle}</Text>

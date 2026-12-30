@@ -31,6 +31,7 @@ import { pickProductPhoto } from '../../../services/pickPhoto';
 import { friendlyError } from '../../../shared/appError';
 import { featureEnabled } from '../../../shared/featureFlags';
 import { ticketCartDiff, ticketGapRisky } from '../../../domain/checkoutGuard';
+import { ReconciliationEntry, ReceiptReconciliation } from './ReceiptReconciliation';
 
 type Props = {
   visible: boolean;
@@ -50,6 +51,7 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [gapAck, setGapAck] = useState(false);
+  const [reconciling, setReconciling] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
@@ -58,6 +60,7 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
     setPhotoDataUrl(trip.receipt?.photoDataUrl || null);
     setErr(null);
     setGapAck(false);
+    setReconciling(false);
   }, [visible, trip.id]);
 
   const ticketN = Number(String(ticket).replace(/\D/g, '')) || null;
@@ -176,6 +179,8 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
               </View>
             )}
 
+            <ReconciliationEntry items={trip.items} onOpen={() => setReconciling(true)} />
+
             <View style={{ gap: space.sm }}>
               <Text style={styles.label}>{f.receiptPhoto}</Text>
               <View style={styles.photoRow}>
@@ -236,6 +241,20 @@ export function CheckoutSheet({ visible, trip, onClose, onDone }: Props) {
           </View>
         </View>
       </KeyboardAvoidingView>
+      {visible && reconciling ? (
+        <ReceiptReconciliation
+          trip={trip}
+          storeName={storeName}
+          ticket={ticketN}
+          attachedPhoto={photoDataUrl}
+          onClose={() => setReconciling(false)}
+          onDone={() => {
+            setReconciling(false);
+            onDone(featureEnabled('delfosSync') ? f.checkoutSavedSync : f.checkoutSaved);
+            onClose();
+          }}
+        />
+      ) : null}
     </MotionModal>
   );
 }
