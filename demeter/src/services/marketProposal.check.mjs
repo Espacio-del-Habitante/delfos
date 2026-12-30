@@ -30,13 +30,12 @@ function respond(content) {
 }
 
 const items = [
-  { name: 'Arroz', qty: 0.5, unit: 'kg', category: 'granos', price: 1, amount: 1 },
-  { name: 'Papa', qty: 1, unit: 'kg', category: 'verduras', price: 2000 },
-  { name: 'Banano', qty: 5, unit: 'und', category: 'frutas' },
-  { name: 'Lentejas', qty: 0.25, unit: 'kg', category: 'granos' },
+  { slot: 'desayuno', title: 'Banano con avena', ingredients: ['Banano', 'Avena'], price: 1, amount: 1 },
+  { slot: 'almuerzo', title: 'Arroz con lentejas', ingredients: ['Arroz', 'Lentejas'], qty: 99 },
+  { slot: 'cena', title: 'Papa con zanahoria', ingredients: ['Papa', 'Zanahoria'], price: 2000 },
 ];
 const profile = { ...defaultFoodProfile(), diet: 'vegana', restrictions: 'declared', allergies: ['Maní'] };
-respond({ items });
+respond({ meals: items });
 assert.deepEqual(await generateMarketProposal(profile), { ok: true });
 assert.match(lastPrompt, /Maní/);
 assert.match(lastPrompt, /vegana/);
@@ -54,7 +53,7 @@ const rice = proposal.items.find((i) => i.name === 'Arroz');
 await editMarketProposalQuantity(rice.id, 1, proposal.createdAt);
 assert.equal(getPlanning().proposal.items.find((i) => i.id === rice.id).qty, 1);
 
-const three = proposal.items.slice(0, 3).map((i) => ({ id: i.id, qty: i.id === rice.id ? 1 : i.qty }));
+const three = ['Arroz', 'Papa', 'Banano'].map((n) => proposal.items.find((i) => i.name === n)).map((i) => ({ id: i.id, qty: i.id === rice.id ? 1 : i.qty }));
 const results = await Promise.all([
   addMarketProposalToCart(three, proposal.createdAt),
   addMarketProposalToCart(three, proposal.createdAt),
@@ -65,7 +64,8 @@ assert.equal(getActiveTrip().items.length, 3);
 const cartRice = getActiveTrip().items.find((i) => i.name === 'Arroz');
 assert.equal(cartRice.qty, 1);
 assert.equal(cartRice.amount, null);
-assert.equal(cartRice.estimatedAmount, 4000);
+assert.equal(cartRice.estimatedAmount, rice.usage.size * 4);
+assert.ok(cartRice.packQty > 0 && cartRice.packUnit);
 const potato = getActiveTrip().items.find((i) => i.name === 'Papa');
 assert.equal(potato.amount, null);
 assert.equal(potato.estimatedAmount ?? null, null);
@@ -81,7 +81,9 @@ async function expectFailure(error, options) {
   assert.equal(JSON.stringify(JSON.parse(await AsyncStorage.getItem('demeter_mercado_v1')).planning), before);
 }
 
-respond({ items: [{ name: 'Maní', qty: 0.1, unit: 'kg', category: 'snacks' }] });
+respond({ meals: [{ slot: 'desayuno', title: 'Maní tostado', ingredients: ['Maní'] }] });
+await expectFailure('invalid');
+respond({ meals: items.slice(0, 1) });
 await expectFailure('invalid');
 respond('respuesta inválida');
 await expectFailure('invalid');
@@ -99,7 +101,7 @@ await updateAiSettings({ cloud_enabled: true, provider: 'gemini', api_key: 'test
 const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
 Object.defineProperty(globalThis, 'navigator', { value: { onLine: false }, configurable: true });
 calls = 0;
-respond({ items });
+respond({ meals: items });
 await expectFailure('offline');
 assert.equal(calls, 0);
 if (descriptor) Object.defineProperty(globalThis, 'navigator', descriptor);

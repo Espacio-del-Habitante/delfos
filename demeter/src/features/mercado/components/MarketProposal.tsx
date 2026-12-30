@@ -1,21 +1,32 @@
 import { ProductIcon } from '../../../shared/ProductIcon';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { FOOD_GROUPS, foldFood, parseMoney } from '../../../domain/food';
 import {
+  budgetSubstitutions,
+  coveredByPantry,
+  defaultProposalOptions,
+  expiryPantry,
   initialMarketProfile,
   marketFoodConflict,
-  proposalEstimate,
+  mealAlternatives,
+  priceBook,
   proposalGroup,
+  proposalPrice,
   proposalTotals,
   validMarketProfile,
+  weeklyQty,
 } from '../../../domain/marketProposal';
 import { DIETS, splitFoodList, type DietId, type FoodProfile, type MarketStyle, type ProposalItem } from '../../../domain/planning';
+import type { ProposalOptions } from '../../../domain/proposalPlan';
 import {
   addMarketProposalToCart,
   cancelMarketProposal,
   deleteMarketProfile,
+  editMarketProposal,
   editMarketProposalQuantity,
+  savedProposalOptions,
+  type ProposalEdit,
   generateMarketProposal,
   marketProposalInCart,
   parseProposalQuantity,
@@ -33,13 +44,13 @@ import {
   planningStyles as p,
   useStoreTick,
 } from '../../../shared/planningUi';
-import { colors, fonts, radius, shadow, space, typography } from '../../../shared/theme';
+import { colors, fonts, radius, space, typography } from '../../../shared/theme';
 import { Illustration, type IllustrationName } from '../../../shared/assets';
 import { Icon } from '../../../shared/icons';
 import { Button, IconButton, Input, SoftCard } from '../../../shared/ui';
 import { uiCopy } from '../../../shared/uiCopy';
-
-const c = uiCopy.proposal;
+import { proposalCopy as c } from '../../../shared/copy/proposal';
+import { Action, ItemEditor, ItemUsage, MealsPanel, PantryPicker, SlotsPicker, Substitutions, VarietyPicker, priceLabel } from './MarketProposalPlan';
 type RestrictionKey = 'allergies' | 'intolerances' | 'avoids' | 'dislikes';
 const RESTRICTIONS: RestrictionKey[] = ['allergies', 'intolerances', 'avoids', 'dislikes'];
 const SUGGESTIONS: Record<RestrictionKey, string[]> = {
@@ -63,10 +74,12 @@ type Draft = {
   foods: Record<RestrictionKey, string>;
   style: MarketStyle;
   budget: string;
+  plan: ProposalOptions;
 };
 
 function toDraft(profile: FoodProfile, fresh = false): Draft {
   return {
+    plan: fresh ? defaultProposalOptions(profile) : savedProposalOptions(),
     peopleMode: fresh ? null : profile.people <= 3 ? String(profile.people) as '1' | '2' | '3' : 'more',
     people: String(profile.people),
     daysMode: fresh ? null : [7, 14, 30].includes(profile.days) ? String(profile.days) as '7' | '14' | '30' : 'custom',
@@ -92,9 +105,13 @@ function integer(text: string, min: number, max: number) {
   return n >= min && n <= max ? n : null;
 }
 
+function stepError(d: Draft, step: number) {
+  return step === 1 && !d.plan.slots.length ? c.slotsRequired : c.invalid[step];
+}
+
 function stepValid(d: Draft, step: number): boolean {
   if (step === 0) return d.peopleMode != null && integer(d.people, d.peopleMode === 'more' ? 4 : 1, 30) != null;
-  if (step === 1) return d.daysMode != null && integer(d.days, 1, 90) != null;
+  if (step === 1) return d.daysMode != null && integer(d.days, 1, 90) != null && d.plan.slots.length > 0;
   if (step === 2) return d.diet !== 'personalizada' || d.customDiet.trim().length <= 300;
   if (step === 3) {
     if (d.restrictionMode !== 'declared') return true;
@@ -167,6 +184,9 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
   const [adding, setAdding] = useState(false);
   const [confirmation, setConfirmation] = useState<'delete' | 'exit' | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [weeklyOnly, setWeeklyOnly] = useState(false);
+  const [editing, setEditing] = useState(false);
   const cartLock = useRef(false);
   const generateLock = useRef(false);
   const session = useRef(0);
@@ -178,6 +198,11 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
   const saved = planning.profile;
   const proposal = planning.proposal;
   const trips = getState().trips;
+  const book = useMemo(() => priceBook(trips), [trips, ready, proposal?.createdAt]);
+  const substitutions = useMemo(
+    () => (saved && proposal?.plan ? budgetSubstitutions({ items: proposal.items, plan: proposal.plan }, saved, book) : []),
+    [saved, proposal, book],
+  );
 
   function startFresh() {
     const d = toDraft(initialMarketProfile(), true);
@@ -196,6 +221,8 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
     const profile = getPlanning().profile;
     setQuantities({});
     setSelected([]);
+    setExpanded(null);
+    setWeeklyOnly(false);
     setError('');
     setNotice('');
     setFailure(null);
@@ -332,7 +359,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
     if (!profile) {
       const invalid = [0, 1, 2, 3, 4].find((i) => !stepValid(d, i)) ?? 0;
       setStep(invalid);
-      setError(c.invalid[invalid]);
+      setError(stepError(d, invalid));
       setView('wizard');
       return;
     }
@@ -342,11 +369,13 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
     setError('');
     setNotice('');
     try {
-      const result = await generateMarketProposal(profile, { localOnly });
+      const result = await generateMarketProposal(profile, { localOnly, plan: d.plan });
       if (current !== session.current) return;
       if (result.ok) {
         setSelected([]);
         setQuantities({});
+        setExpanded(null);
+        setWeeklyOnly(false);
         setBaseline(JSON.stringify(d));
         setFresh(false);
         setSingle(false);
@@ -380,7 +409,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
 
   function next() {
     if (!stepValid(draft, step)) {
-      setError((step === 0 && !draft.peopleMode) || (step === 1 && !draft.daysMode) ? c.choose : c.invalid[step]);
+      setError((step === 0 && !draft.peopleMode) || (step === 1 && !draft.daysMode) ? c.choose : stepError(draft, step));
       return;
     }
     advance(draft);
@@ -402,6 +431,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
     } else if (step === 4) {
       d.style = base.style;
       d.budget = base.budget;
+      d.plan = { ...d.plan, variety: base.plan.variety, pantry: base.plan.pantry };
     }
     advance(d);
   }
@@ -471,7 +501,11 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
 
   async function add(list: ProposalItem[]) {
     if (cartLock.current || !proposal || !list.length) return;
-    const entries = list.map((item) => ({ id: item.id, qty: parseProposalQuantity(quantityText(item), item.unit) }));
+    const entries = list.map((item) => {
+      const qty = parseProposalQuantity(quantityText(item), item.unit);
+      const week = qty != null && weeklyOnly && saved ? weeklyQty({ ...item, qty }, saved.days) : null;
+      return { id: item.id, qty: week ?? qty };
+    });
     if (entries.some((e) => e.qty == null)) {
       const bad = list.find((item) => parseProposalQuantity(quantityText(item), item.unit) == null)!;
       setError(c.invalidQuantity(DISCRETE.includes(bad.unit)));
@@ -494,6 +528,25 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
     } finally {
       cartLock.current = false;
       setAdding(false);
+    }
+  }
+
+  async function edit(change: ProposalEdit) {
+    if (!proposal || editing) return;
+    setEditing(true);
+    setError('');
+    setNotice('');
+    try {
+      await flushQuantities();
+      await editMarketProposal(change, proposal.createdAt);
+      setQuantities({});
+      if (change.kind === 'ingredient' || change.kind === 'substitution') setExpanded(null);
+      setNotice(c.applied);
+    } catch (e) {
+      const code = e instanceof Error ? e.message : '';
+      setError(change.kind === 'ingredient' ? (code === 'conflict' ? c.conflict(change.to) : c.invalidSwap) : c.editError);
+    } finally {
+      setEditing(false);
     }
   }
 
@@ -563,6 +616,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
             {draft.daysMode === 'custom' ? (
               <Field label={c.daysCount} value={draft.days} onChangeText={(days) => patch({ days })} numeric />
             ) : null}
+            <SlotsPicker value={draft.plan.slots} onChange={(slots) => patch({ plan: { ...draft.plan, slots } })} />
           </>
         ) : null}
 
@@ -653,12 +707,15 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
                     description={c.styles[style].description}
                     icon={c.styles[style].icon}
                     selected={draft.style === style}
-                    onPress={() => patch({ style })}
+                    onPress={() => patch({ style, plan: { ...draft.plan, variety: defaultProposalOptions({ style }).variety } })}
                   />
               ))}
             </View>
+            <VarietyPicker value={draft.plan.variety} onChange={(variety) => patch({ plan: { ...draft.plan, variety } })} />
+            <PantryPicker value={draft.plan.pantry} onChange={(pantry) => patch({ plan: { ...draft.plan, pantry } })}
+              expiring={expiryPantry(trips, toProfile(draft))} profile={toProfile(draft)} />
             <Field label={c.budget} value={draft.budget} onChangeText={(budget) => patch({ budget })}
-              placeholder={c.budgetPlaceholder} numeric />
+              placeholder={c.budgetPlaceholder} hint={c.budgetHint} numeric />
           </>
         ) : null}
         {error ? <Notice text={error} tone="error" /> : null}
@@ -695,7 +752,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
     const shown = pendingProfile || saved;
     const answers = [
       c.peopleSummary(shown.people),
-      duration(shown.days),
+      `${duration(shown.days)} · ${(savedDraftChanged ? draft.plan : savedProposalOptions()).slots.map((x) => c.slots[x]).join(', ')}`,
       dietLabel(shown),
       restrictionSummary(shown),
       `${c.styles[shown.style].label} · ${shown.budget == null ? c.noBudget : c.budgetValue(formatCop(shown.budget))}`,
@@ -746,7 +803,16 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
   function resultsView() {
     if (!saved) return null;
     const priced = items.map(currentItem);
-    const totals = proposalTotals(priced, trips);
+    const totals = proposalTotals(priced, book, saved.budget);
+    const plan = proposal?.plan;
+    const split = !!plan && saved.days > 7;
+    const covered = plan ? coveredByPantry(plan, saved) : [];
+    const fresh = split ? items.filter((i) => i.usage?.perishable) : [];
+    const rest = split ? items.filter((i) => !i.usage?.perishable) : items;
+    const sections = [
+      ...(fresh.length ? [{ id: 'fresh', label: c.weeklyTitle, items: fresh }] : []),
+      ...FOOD_GROUPS.map((g) => ({ id: g.id as string, label: g.label as string, items: rest.filter((i) => proposalGroup(i) === g.id) })),
+    ];
     const active = getActiveTrip();
     const hasHistory = trips.some((t) => t.status === 'closed' && !t.voided && !t.excludeFromStats && t.items.length > 0);
     return (
@@ -756,22 +822,23 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
             {c.summary(c.peopleSummary(saved.people), duration(saved.days), DIETS.find((d) => d.id === saved.diet)?.label || '')}
           </Text>
           <View>
-            <Text style={[p.muted, { color: colors.onPlan }]}>{totals.pending ? c.partial(totals.pending) : c.total}</Text>
+            <Text style={[p.muted, { color: colors.onPlan }]}>{totals.total == null && items.length ? c.partial(totals.pending) : c.total}</Text>
             <View style={styles.intro}>
-              <Text style={[styles.total, styles.flex]}>{totals.pending === items.length && items.length > 0 ? c.pending : formatCop(totals.known)}</Text>
+              <Text style={[styles.total, styles.flex]}>{totals.priced === 0 && items.length > 0 ? c.pending : formatCop(totals.known)}</Text>
               <Illustration name="propuesta-lista" size={width < 360 ? 56 : 72} />
             </View>
           </View>
           {saved.budget != null ? (
             <Text style={[p.body, { color: colors.onPlan, fontFamily: fonts.semibold }]}>
-              {totals.known > saved.budget
-                ? `⚠️ ${c.over(formatCop(totals.known - saved.budget))}`
-                : totals.pending > 0
-                  ? c.budgetValue(formatCop(saved.budget))
-                  : c.within(formatCop(saved.budget))}
+              {totals.budget === 'over'
+                ? (totals.pending ? c.overAtLeast : c.over)(formatCop(-totals.difference))
+                : totals.budget === 'within'
+                  ? `${c.within(formatCop(saved.budget))} · ${c.remaining(formatCop(totals.difference))}`
+                  : c.budgetValue(formatCop(saved.budget))}
             </Text>
           ) : null}
-          <Text style={[p.muted, { color: colors.onPlan }]}>{c.estimateHint}</Text>
+          {totals.estimated ? <Text style={[p.muted, { color: colors.onPlan }]}>{c.estimatedCount(totals.estimated)}</Text> : null}
+          <Text style={[p.muted, { color: colors.onPlan }]}>{totals.priced === 0 && items.length ? c.noPrices : c.estimateHint}</Text>
           <View style={p.between}>
             <Text style={[p.muted, { color: colors.onPlan, flexShrink: 1 }]}>{proposal?.source === 'ai' ? c.sourceAi : c.sourceLocal}</Text>
             <Button label={c.change} accessibilityLabel={c.modify} variant="secondary" disabled={adding}
@@ -779,7 +846,14 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
               onPress={() => void leaveResults(() => editProfile(0))} />
           </View>
         </SoftCard>
-        {saved.budget != null && totals.pending > 0 ? <Notice text={c.pendingBudget} tone="warn" /> : null}
+        {totals.budget === 'unknown' && items.length ? <Notice text={c.pendingBudget} tone="warn" /> : null}
+        {proposal && !plan && items.length ? (
+          <Notice text={c.legacy} action={c.legacyAction} onAction={() => void generate(toDraft(saved))} />
+        ) : null}
+        {plan && totals.budget === 'over' ? (
+          <Substitutions list={substitutions} items={items} disabled={editing || adding}
+            onApply={(substitution) => void edit({ kind: 'substitution', substitution })} />
+        ) : null}
         {saved.budget != null && active && active.status !== 'closed' && active.budget !== saved.budget ? (
           <Button label={c.useBudget(formatCop(saved.budget))} variant="secondary" wrap onPress={() => {
             void updateActiveTripBudget(saved.budget!).then(() => setNotice(c.budgetUpdated)).catch(() => setError(c.errors.storage));
@@ -795,12 +869,20 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
         {error ? <Notice text={error} tone="error" /> : null}
         {notice ? <Notice text={notice} /> : null}
 
-        {!items.length ? (
+        {plan ? (
+          <MealsPanel plan={plan} disabled={editing || adding}
+            alternatives={(index) => mealAlternatives({ items: proposal!.items, plan }, saved, index, { trips, book, recipes: planning.savedRecipes })}
+            onVariety={(variety) => void edit({ kind: 'variety', variety })}
+            onSwap={(index, mealId) => void edit({ kind: 'meal', index, mealId })} />
+        ) : null}
+        {covered.length ? <Notice text={c.covered(covered.join(', '))} /> : null}
+
+        {!items.length ? (covered.length ? null : (
           <SoftCard style={styles.card}>
             <Text style={p.body}>{c.empty}</Text>
             <Button label={c.changeAnswers} variant="plan" onPress={() => editProfile(0)} wrap />
           </SoftCard>
-        ) : (
+        )) : (
           <View>
             <Text style={typography.section} accessibilityRole="header">{c.recommendations}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
@@ -817,19 +899,29 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
           </View>
         )}
 
-        {FOOD_GROUPS.map((group) => {
-          const groupItems = items.filter((item) => proposalGroup(item) === group.id);
+        {sections.map((group, index) => {
+          const groupItems = group.items;
           if (!groupItems.length) return null;
+          const firstStable = fresh.length > 0 && index === sections.findIndex((g, n) => n > 0 && g.items.length > 0);
           return (
             <View key={group.id} style={p.stack}>
-              <Text style={p.heading} accessibilityRole="header">{group.label}</Text>
+              {firstStable ? <Text style={typography.section} accessibilityRole="header">{c.stableTitle}</Text> : null}
+              <Text style={group.id === 'fresh' ? typography.section : p.heading} accessibilityRole="header">{group.label}</Text>
+              {group.id === 'fresh' ? (
+                <>
+                  <Text style={p.muted}>{c.weeklyHint}</Text>
+                  <Choice variant="row" multiple label={c.weeklyOnly} selected={weeklyOnly} onPress={() => setWeeklyOnly(!weeklyOnly)} />
+                </>
+              ) : null}
               <View style={desktop ? styles.grid : undefined}>
                 {groupItems.map((item) => {
                   const inCart = marketProposalInCart(item.name);
                   const checked = !inCart && selected.includes(item.id);
                   const text = quantityText(item);
                   const qty = parseProposalQuantity(text, item.unit);
-                  const price = qty == null ? null : proposalEstimate(trips, { ...item, qty });
+                  const shown = currentItem(item);
+                  const price = proposalPrice(book, shown);
+                  const open = expanded === item.id;
                   const discrete = DISCRETE.includes(item.unit);
                   return (
                     <View key={item.id} style={[styles.product, width < 360 && { paddingHorizontal: space.xs }, desktop && { flexBasis: '48%' }, checked && styles.checked]}>
@@ -848,9 +940,10 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
                         <ProductIcon name={item.name} category={item.category} size={24} />
                         <View style={{ flex: 1, minWidth: 0 }}>
                           <Text style={p.heading}>{item.name}</Text>
-                          <Text style={price == null ? p.muted : p.amount}>{price == null ? c.pending : c.estimated(formatCop(price))}</Text>
+                          <Text style={price.kind === 'none' ? p.muted : p.amount}>{priceLabel(price)}</Text>
                         </View>
                       </Pressable>
+                      {item.usage || price.kind !== 'none' ? <ItemUsage item={shown} price={price} weekly={weeklyQty(shown, saved.days)} /> : null}
                       <View style={styles.quantityRow}>
                         <Text style={[p.label, { flex: 1, minWidth: width < 360 ? 88 : 100 }]}>{c.quantityLabel(formatUnit(item.unit, qty ?? item.qty))}</Text>
                         <IconButton icon="minus" disabled={inCart || adding} accessibilityLabel={c.decrease(item.name)} onPress={() => { if (!inCart && !adding) nudge(item, -1); }}>
@@ -872,6 +965,11 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
                         </IconButton>
                       </View>
                       {qty == null ? <Text style={p.error}>{c.invalidQuantity(discrete)}</Text> : null}
+                      <View style={[p.between, { justifyContent: item.usage ? 'space-between' : 'flex-end' }]}>
+                      {item.usage ? (
+                        <Action label={open ? c.hideDetails : c.details} accessibilityLabel={c.detailsLabel(item.name, open)} expanded={open}
+                          onPress={() => setExpanded(open ? null : item.id)} />
+                      ) : null}
                       {inCart ? (
                         <View style={p.row}>
                           <Icon name="check" size={16} color={colors.primary} />
@@ -881,6 +979,12 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
                         <Button label={c.add} accessibilityLabel={c.addOne(item.name)} variant="ghost"
                           disabled={adding || qty == null} onPress={() => void add([item])} wrap style={{ alignSelf: 'flex-end', paddingHorizontal: space.sm }} />
                       )}
+                      </View>
+                      {open ? (
+                        <ItemEditor item={shown} book={book} profile={saved} disabled={inCart || adding || editing}
+                          onPack={(option) => void edit({ kind: 'presentation', id: item.id, option })}
+                          onSwap={(to) => void edit({ kind: 'ingredient', id: item.id, to })} />
+                      ) : null}
                     </View>
                   );
                 })}
@@ -903,7 +1007,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
       </View>
     ) : (
       <View style={styles.footer}>
-        <Button label={c.stay} onPress={() => setConfirmation(null)} wrap style={styles.flex} />
+        <Button label={c.stay} variant="plan" onPress={() => setConfirmation(null)} wrap style={styles.flex} />
         <Button label={c.exit} variant="ghost" onPress={closeNow} wrap style={styles.flex} />
       </View>
     );
@@ -959,7 +1063,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
               <SoftCard style={styles.card}>
                 <Text style={p.body}>{failure.local.length ? c.localPreview(failure.local.length) : c.noLocal}</Text>
                 {failure.local.length ? <Text style={p.muted}>{failure.local.map((i) => i.name).join(', ')}</Text> : null}
-                {failure.local.length ? <Button label={c.useLocal} onPress={() => void generate(draft, true)} wrap /> : null}
+                {failure.local.length ? <Button label={c.useLocal} variant="plan" onPress={() => void generate(draft, true)} wrap /> : null}
               </SoftCard>
               {saved ? <Button label={c.viewSaved} variant="ghost" onPress={restore} wrap /> : null}
             </>
