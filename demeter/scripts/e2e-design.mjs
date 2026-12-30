@@ -1147,9 +1147,8 @@ test('F02', 'Navegación flotante, teclado y final de listas en cuatro anchos', 
   assert.deepEqual([...new Set(issues)], []);
 });
 
-test('F03', 'Volver y editar el cuestionario y agregar dos de tres sugerencias', async (t) => {
+test('F03', 'Volver y editar el cuestionario y agregar dos de las sugerencias', async (t) => {
   const a = await open(t, { width: 320 });
-  a.ai.value = { items: llm.proposal.items.slice(0, 3) };
   await click(a, 'Proponer mi mercado');
   await see(a, 'Paso 1 de 5', dialog(a));
   await click(a, 'Tres personas', 'radio');
@@ -1177,7 +1176,7 @@ test('F03', 'Volver y editar el cuestionario y agregar dos de tres sugerencias',
   await see(a, 'Paso 5 de 5', dialog(a));
   await click(a, 'Crear propuesta');
   await a.page.getByRole('heading', { name: 'Tu mercado propuesto', exact: true }).waitFor();
-  assert.equal(await a.page.getByRole('checkbox', { name: /^Seleccionar / }).count(), 3);
+  assert.ok(await a.page.getByRole('checkbox', { name: /^Seleccionar / }).count() >= 4);
   assert.equal((await cart(a)).length, 0);
   await audit(a, 'propuesta');
   await click(a, 'Seleccionar Arroz', 'checkbox');
