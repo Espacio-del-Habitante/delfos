@@ -756,7 +756,7 @@ export async function closeReconciledTrip(
   if (trip.status === 'closed' || trip.id !== cache.activeTripId) throw new Error('Ese mercado ya cerró');
   const patch = build(structuredClone(trip));
   if (!patch.items.length) throw new Error('El carrito está vacío · suma algo primero');
-  const previous = { trips: cache.trips, products: cache.products, activeTripId: cache.activeTripId };
+  const previous = { trips: cache.trips, products: cache.products, activeTripId: cache.activeTripId, ...(cache.draft ? { draft: cache.draft } : {}) };
   closingTrip = true;
   try {
     const now = todayIso();
@@ -769,6 +769,7 @@ export async function closeReconciledTrip(
     for (const item of closed.items) rememberProduct(item, closed.id);
     cache.trips = [next, ...cache.trips.map((t) => (t.id === tripId ? closed : t))];
     cache.activeTripId = next.id;
+    delete cache.draft;
     await persist();
     return closed;
   } catch (e) {

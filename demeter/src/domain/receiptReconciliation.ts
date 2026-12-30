@@ -1,3 +1,4 @@
+import { applyAliases } from './productIdentity';
 import { convertExpiryBatches, expiryAssigned } from './expiry';
 import { baseUnit, convertFoodQty, foldFood, foodCategory, foodKey, normalizeUnit, parseDecimal, parseMoney } from './food';
 import { lineSubtotal, roundCop } from './money';
@@ -310,7 +311,7 @@ const ALIAS: Record<string, string> = { yogurt: 'yogur', yoghurt: 'yogur', yogur
 const stem = (w: string) => ALIAS[w] || (w.length > 4 && w.endsWith('es') && /[lnrdj]es$/.test(w) ? w.slice(0, -2) : w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w);
 
 function tokens(name: string) {
-  const words = foldFood(name)
+  const words = applyAliases(foldFood(name))
     .replace(/\bc\/\s*/g, 'con ').replace(/\bs\/\s*/g, 'sin ')
     .replace(/\d+(?:[.,]\d+)?\s*[a-z]{0,9}\b/g, ' ')
     .split(/[^a-z]+/)
