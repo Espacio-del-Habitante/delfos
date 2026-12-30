@@ -1,0 +1,129 @@
+{
+ "origin": "real",
+ "source": "Informe de la prueba del 2026-12-29 y respaldo exportado ese día. Líneas de factura transcritas del informe.",
+ "store": "D1 La Flora",
+ "date": "2026-12-29",
+ "receiptTotal": 90800,
+ "cartTotal": 165740,
+ "difference": -74940,
+ "taxes": [],
+ "cart": [
+  {
+   "id": "item_my985nb5_yr6fx",
+   "name": "granola chunks amarillo",
+   "qty": 1,
+   "unit": "und",
+   "amount": 7350,
+   "category": "otros",
+   "unitPrice": 7350,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my987fri_owess",
+   "name": "bocadillo leno",
+   "qty": 21,
+   "unit": "und",
+   "amount": 5150,
+   "category": "otros",
+   "unitPrice": 245,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my989u5h_rktyq",
+   "name": ". paquetito arandanos",
+   "qty": 1,
+   "unit": "und",
+   "amount": null,
+   "category": "otros",
+   "unitPrice": null,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my98b3h9_tj6w8",
+   "name": "jamon serrano",
+   "qty": 2,
+   "unit": "und",
+   "amount": 17400,
+   "category": "proteina",
+   "unitPrice": 8700,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my98gacd_em871",
+   "name": "leche entera latti",
+   "qty": 16,
+   "unit": "und",
+   "amount": 135840,
+   "category": "lacteos",
+   "unitPrice": 8490,
+   "packQty": null,
+   "packUnit": null
+  }
+ ],
+ "receiptLines": [
+  {
+   "name": "Jamón serrano",
+   "qty": 2,
+   "unit": "und",
+   "unitPrice": 8700,
+   "total": 17400,
+   "packQty": null,
+   "packUnit": null,
+   "cartName": "jamon serrano"
+  },
+  {
+   "name": "Bocadillo",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 5150,
+   "total": 5150,
+   "packQty": null,
+   "packUnit": null,
+   "cartName": "bocadillo leno"
+  },
+  {
+   "name": "Granola chunk",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 7350,
+   "total": 7350,
+   "packQty": null,
+   "packUnit": null,
+   "cartName": "granola chunks amarillo"
+  },
+  {
+   "name": "Leche entera",
+   "qty": 16,
+   "unit": "und",
+   "unitPrice": 3150,
+   "total": 50400,
+   "packQty": null,
+   "packUnit": null,
+   "cartName": "leche entera latti"
+  },
+  {
+   "name": "Arándanos",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 7600,
+   "total": 7600,
+   "packQty": null,
+   "packUnit": null,
+   "cartName": ". paquetito arandanos"
+  },
+  {
+   "name": "Trident",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 2900,
+   "total": 2900,
+   "packQty": null,
+   "packUnit": null,
+   "cartName": null
+  }
+ ]
+}
