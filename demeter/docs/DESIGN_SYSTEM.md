@@ -22,7 +22,7 @@
 - Violeta `#6135C5`: propuestas personalizadas y planificación.
 - Amarillo `#FFDE21`: comparación y precios; siempre con texto oscuro `#3D3420`.
 - Coral `#D24E58`: acento de vencimientos sobre blanco. Para texto se usa `#B42335`, que cumple contraste 4,5:1.
-- Fondo neutro `#F4F5F4`, superficies blancas, títulos `#333C37` y texto secundario `#454F49`.
+- Fondo neutro `#F4F5F4`, superficies blancas, títulos `#55615B`, texto principal `#333C37` y texto secundario `#454F49`.
 
 Los botones principales son píldoras de al menos 53 dp. Los controles tienen áreas táctiles de al menos 44 × 44 dp. Los estados se comunican con texto o símbolos además del color. `useReducedMotion()` de `shared/modalMotion.tsx` permite desactivar desplazamientos y escalas cuando el sistema solicita reducir el movimiento.
 

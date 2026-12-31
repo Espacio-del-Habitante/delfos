@@ -5,7 +5,7 @@ export const tokens = {
   color: {
     background: '#F4F5F4',
     surface: '#FFFFFF',
-    text: { primary: '#333C37', secondary: '#454F49', muted: '#53615A', onBrand: '#FFFFFF', onViolet: '#FFFFFF', onYellow: '#3D3420' },
+    text: { primary: '#333C37', title: '#55615B', secondary: '#454F49', muted: '#53615A', onBrand: '#FFFFFF', onViolet: '#FFFFFF', onYellow: '#3D3420' },
     border: '#ECEFEC',
     borderStrong: '#D8DFDA',
     controlBorder: '#A7B2AB',
@@ -89,6 +89,7 @@ export const colors = {
   surface: c.surface,
   surfaceSoft: c.surface,
   text: c.text.primary,
+  title: c.text.title,
   secondary: c.text.secondary,
   muted: c.text.secondary,
   subtle: c.text.muted,
@@ -224,8 +225,8 @@ const tabular: TextStyle['fontVariant'] = ['tabular-nums'];
 
 /** Escala completa del kit. Los pesos 750 se aproximan con Inter Bold 700. */
 export const typography = {
-  title: { fontSize: 28, lineHeight: 34, fontWeight: '800', fontFamily: fonts.extrabold, color: colors.text, letterSpacing: -0.5 },
-  section: { fontSize: 20, lineHeight: 26, fontWeight: '700', fontFamily: fonts.bold, color: colors.text, letterSpacing: -0.2 },
+  title: { fontSize: 28, lineHeight: 34, fontWeight: '800', fontFamily: fonts.extrabold, color: colors.title, letterSpacing: -0.5 },
+  section: { fontSize: 20, lineHeight: 26, fontWeight: '700', fontFamily: fonts.bold, color: colors.title, letterSpacing: -0.2 },
   heroAmount: { fontSize: 36, lineHeight: 42, fontWeight: '800', fontFamily: fonts.extrabold, color: colors.text, fontVariant: tabular, letterSpacing: -0.8 },
   amount: { fontSize: 22, lineHeight: 28, fontWeight: '700', fontFamily: fonts.bold, color: colors.text, fontVariant: tabular },
   body: { fontSize: 15, lineHeight: 22, fontWeight: '500', fontFamily: fonts.medium, color: colors.text },
@@ -244,7 +245,7 @@ export const type = {
   title: {
     fontFamily: fonts.extrabold,
     fontWeight: '800',
-    color: colors.text,
+    color: colors.title,
     letterSpacing: -0.3,
   } as TextStyle,
   body: {

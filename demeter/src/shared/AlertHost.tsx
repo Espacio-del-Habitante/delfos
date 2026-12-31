@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
     ...shadow.floatingNav,
   },
   copy: { flex: 1, minWidth: 0, gap: 2 },
-  title: { ...typography.label, color: colors.text, fontFamily: fonts.bold },
+  title: { ...typography.label, color: colors.title, fontFamily: fonts.bold },
   txt: { ...typography.body, fontSize: 13, lineHeight: 18, color: colors.secondary },
   close: {
     width: layout.minTouchTarget,

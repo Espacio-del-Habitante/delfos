@@ -41,7 +41,7 @@ export const ds = StyleSheet.create({
     gap: space.lg,
   },
   card: { ...card(), padding: space.lg, gap: space.md },
-  title: { ...typography.section, color: colors.text },
+  title: { ...typography.section, color: colors.title },
   name: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 21, color: colors.text },
   body: { ...typography.body, fontSize: 14, lineHeight: 20, color: colors.secondary },
   meta: { ...typography.caption, fontVariant: ['tabular-nums'] },
