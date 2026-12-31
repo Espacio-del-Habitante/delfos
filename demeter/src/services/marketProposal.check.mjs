@@ -110,6 +110,11 @@ await updateAiSettings({ cloud_enabled: false, provider: 'local', api_key: '' })
 
 const local = await generateMarketProposal({ ...profile, people: 2, budget: 3000 }, { localOnly: true });
 assert.equal(local.ok, true);
+calls = 0;
+const habitual = await generateMarketProposal({ ...profile, people: 2 }, { plan: { mode: 'habitual' } });
+assert.equal(habitual.ok, true);
+assert.equal(calls, 0, 'el mercado habitual no llama a la IA');
+assert.equal(getPlanning().proposal.plan.mode, 'habitual');
 assert.equal(getPlanning().proposal.source, 'local');
 assert.equal(getPlanning().profile.people, 2);
 

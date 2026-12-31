@@ -5,9 +5,12 @@ import type { MealSlot } from './planning';
 
 export type Variety = 'baja' | 'media' | 'alta';
 export type BaseUnit = 'g' | 'ml' | 'und';
+export type ProposalMode = 'planificado' | 'habitual';
+export type HabitConfidence = 'none' | 'low' | 'medium' | 'high';
 
 export const PROPOSAL_SLOTS: MealSlot[] = ['desayuno', 'almuerzo', 'cena', 'adicional'];
 export const VARIETIES: Variety[] = ['baja', 'media', 'alta'];
+export const PROPOSAL_MODES: ProposalMode[] = ['planificado', 'habitual'];
 
 export type PantryItem = {
   name: string;
@@ -16,7 +19,7 @@ export type PantryItem = {
   expires?: string;
 };
 
-export type ProposalOptions = { slots: MealSlot[]; variety: Variety; pantry: PantryItem[] };
+export type ProposalOptions = { slots: MealSlot[]; variety: Variety; pantry: PantryItem[]; mode: ProposalMode };
 
 export type ProposalMeal = {
   id: string;
@@ -44,6 +47,15 @@ export type ProposalUsage = {
   perishable?: boolean;
   edited?: boolean;
   replaced?: string;
+  /** Cantidad salida de porciones, sin hábito de compra que la respalde. */
+  estimated?: boolean;
+  confidence?: HabitConfidence;
+  /** Compras del producto. No equivale a consumo. */
+  purchases?: number;
+  lastPrice?: number;
+  intervalDays?: number;
+  qtyLow?: number;
+  qtyHigh?: number;
 };
 
 const MAX = 100000000;
@@ -60,6 +72,7 @@ export function validateProposalOptions(v: unknown): ProposalOptions {
   return {
     slots: slots.length ? slots : ['desayuno', 'almuerzo', 'cena'],
     variety: VARIETIES.includes(o.variety) ? o.variety : 'media',
+    mode: PROPOSAL_MODES.includes(o.mode) ? o.mode : 'planificado',
     pantry: rows<PantryItem>(o.pantry, 60, (r) => {
       const name = str(r.name, 100);
       if (!name) return null;
@@ -109,5 +122,12 @@ export function validateProposalUsage(v: unknown): ProposalUsage | null {
     ...(v.perishable === true ? { perishable: true } : {}),
     ...(v.edited === true ? { edited: true } : {}),
     ...(replaced ? { replaced } : {}),
+    ...(v.estimated === true ? { estimated: true } : {}),
+    ...(['none', 'low', 'medium', 'high'].includes(v.confidence) ? { confidence: v.confidence } : {}),
+    ...(Number.isInteger(v.purchases) && v.purchases >= 0 && v.purchases <= 400 ? { purchases: v.purchases } : {}),
+    ...(positiveNumber(v.lastPrice, MAX) != null ? { lastPrice: positiveNumber(v.lastPrice, MAX)! } : {}),
+    ...(positiveNumber(v.intervalDays, 400) != null ? { intervalDays: positiveNumber(v.intervalDays, 400)! } : {}),
+    ...(positiveNumber(v.qtyLow, MAX) != null ? { qtyLow: positiveNumber(v.qtyLow, MAX)! } : {}),
+    ...(positiveNumber(v.qtyHigh, MAX) != null ? { qtyHigh: positiveNumber(v.qtyHigh, MAX)! } : {}),
   };
 }

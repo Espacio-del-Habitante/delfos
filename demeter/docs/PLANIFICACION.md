@@ -30,13 +30,15 @@ Las rutas son relativas a `demeter/src/`. Los componentes compartidos están en 
 
 ### Proponer mi mercado
 
-- La propuesta parte de comidas: personas, días, momentos del día (desayuno, almuerzo, cena, adicional), preferencias, variedad (2, 4 o 6 almuerzos y cenas distintos) y despensa opcional, que puede tomar lotes vigentes de vencimientos.
+- Hay dos modalidades. El mercado planificado parte de comidas: personas, días, momentos del día (desayuno, almuerzo, cena, adicional), preferencias, variedad (2, 4 o 6 almuerzos y cenas distintos) y despensa opcional, que puede tomar lotes vigentes de vencimientos. El mercado habitual parte de productos comprados en al menos dos mercados cerrados; si el historial no alcanza, usa el plan de comidas y marca las cantidades como estimación.
 - Las comidas combinan el catálogo de `proposalCatalog.ts`, `LOCAL_RECIPES` de `meals.ts` y recetas guardadas cuyos ingredientes se reconocen. La necesidad de cada ingrediente es porción × personas × veces, menos la despensa, y se convierte a una presentación comercial.
+- La variedad fija cuántas comidas distintas se eligen al inicio. Si el periodo pasa de 7 días, ninguna comida ni el mismo alimento principal se repite más de `ceil(días / 7)` veces cuando hay otra comida compatible. El exceso se mueve a otra comida, aunque eso sume comidas por encima de la variedad elegida, y las cantidades se recalculan desde ese plan. Con historial recurrente, si un empaque supera en 25 % la cantidad habitual del horizonte, también se replanifican las comidas de origen.
+- El hábito de compra registra frecuencia, cantidad mediana, intervalo, último precio, rango de cantidades y precios, y confianza. Una compra atípica no mueve la mediana. La frecuencia no se trata como consumo. Sin dos mercados y tres productos recurrentes, no se inventan precios y no se exigen tres meses de historial.
 - Si el periodo supera 7 días, los perecederos se agrupan aparte y se puede llevar al carrito solo lo de la primera semana.
 - Precios: histórico (misma presentación, hasta 90 días), estimado (antiguo, otra presentación, producto parecido o equivalencia, con rango cuando hay varios) o pendiente. El total estimado y la confirmación de presupuesto exigen precio en todos los productos.
-- El presupuesto es solo un techo. Si se supera, se sugieren cambios de ingrediente o presentación con precio conocido.
+- El presupuesto es solo un techo. Si el perfil no trae presupuesto y el periodo es de 28 días o más, se usa el presupuesto mensual prorrateado. Si se supera, se sugieren cambios de ingrediente o presentación con precio conocido. El subtotal conocido se separa de los productos sin precio. No se quitan productos ni se cambian cantidades en silencio.
 - Se guardan los campos opcionales `proposal.plan` y `items[].usage`. Las propuestas anteriores cargan sin ellos. Al carrito viajan `estimatedAmount` y, en empaques, `packQty` y `packUnit`.
-- Pruebas: `src/domain/proposalScenario.check.mjs`, `src/services/proposalScenario.check.mjs` y `node scripts/e2e-field-proposal.mjs`.
+- Pruebas: `src/domain/proposalScenario.check.mjs`, `src/domain/proposalEngine.check.mjs`, `src/services/proposalScenario.check.mjs` y `node scripts/e2e-field-proposal.mjs`.
 
 ## Pruebas
 

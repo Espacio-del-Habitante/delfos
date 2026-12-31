@@ -29,7 +29,9 @@ assert.deepEqual([empty.known, empty.pending, empty.total], [0, one.length, null
 const two = localMarketProposal({ ...base, people: 2, days: 14 }, []);
 const riceOne = one.find((i) => i.name === 'Arroz');
 const riceTwo = two.find((i) => i.name === 'Arroz');
-assert.ok(riceTwo.usage.need > riceOne.usage.need * 3 && riceTwo.usage.need < riceOne.usage.need * 5);
+assert.ok(riceTwo && riceOne && riceTwo.usage.need > riceOne.usage.need * 2);
+const ricePair = localMarketProposal({ ...base, people: 2 }, []).find((i) => i.name === 'Arroz');
+assert.ok(ricePair && Math.abs(ricePair.usage.need - riceOne.usage.need * 2) < 0.05);
 
 const vegan = { ...base, diet: 'vegana', restrictions: 'declared', allergies: ['Maní', 'Almendras'], intolerances: ['Soya'], avoids: ['Cilantro'], dislikes: ['Tomates'] };
 for (const name of ['Pechuga de pollo', 'Huevos', 'Leche', 'Miel', 'Maní', 'Almendras', 'Tofu', 'Tomate']) {

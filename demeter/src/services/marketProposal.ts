@@ -1,6 +1,7 @@
 import { buildMarketProposalPrompt } from '../domain/aiPrompts';
 import { parseDecimal } from '../domain/food';
 import {
+  annotateProposal,
   applySubstitution,
   availableMeals,
   buildMarketProposal,
@@ -105,7 +106,7 @@ export async function generateMarketProposal(
   try {
     let draft: ProposalDraft;
     let source: 'ai' | 'local' = 'local';
-    if (options.localOnly) {
+    if (options.localOnly || plan.mode === 'habitual') {
       draft = local();
     } else {
       const available = availableMeals(profile, plan, ctx).filter((m) => m.slots.some((s) => plan.slots.includes(s)));
@@ -214,7 +215,7 @@ export async function editMarketProposal(edit: ProposalEdit, createdAt: string) 
       }
     }
     if (!next) throw new Error('invalid');
-    current.proposal = { ...proposal, items: next.items, plan: next.plan };
+    current.proposal = { ...proposal, items: annotateProposal(next.items, getState().trips, ctx.book), plan: next.plan };
     return current;
   });
 }

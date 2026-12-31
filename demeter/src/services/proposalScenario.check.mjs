@@ -22,7 +22,7 @@ await editMarketProposalQuantity(legacy.items[0].id, 5, legacy.createdAt);
 assert.equal((await addMarketProposalToCart([{ id: legacy.items[0].id, qty: 5 }], legacy.createdAt)).added, 1);
 const profile = getPlanning().profile;
 assert.deepEqual(await generateMarketProposal(profile, { localOnly: true, plan: { slots: ['almuerzo', 'cena'], variety: 'alta', pantry: [{ name: 'Sal', qty: null }] } }), { ok: true });
-assert.deepEqual(savedProposalOptions(), { slots: ['almuerzo', 'cena'], variety: 'alta', pantry: [{ name: 'Sal', qty: null }] });
+assert.deepEqual(savedProposalOptions(), { slots: ['almuerzo', 'cena'], variety: 'alta', mode: 'planificado', pantry: [{ name: 'Sal', qty: null }] });
 assert.equal(JSON.stringify(getState().trips.filter((t) => t.status === 'closed')), history, 'no reescribe compras');
 const backup = exportBackupObject();
 const before = JSON.stringify(getPlanning());

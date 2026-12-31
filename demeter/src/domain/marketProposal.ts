@@ -35,6 +35,8 @@ import {
   type PantryItem,
   type ProposalMeal,
   type ProposalOptions,
+  type HabitConfidence,
+  type ProposalMode,
   type ProposalPlan,
   type ProposalUse,
   type Variety,
@@ -347,6 +349,90 @@ export function priceBook(trips: TripLike[], now: Date = new Date()): PriceBook 
   return book;
 }
 
+export type PurchaseHabit = {
+  key: string;
+  name: string;
+  category: string;
+  purchases: number;
+  recurrent: boolean;
+  medianQty: number;
+  unit: string;
+  intervalDays: number | null;
+  lastDate: string | null;
+  lastPrice: number | null;
+  qtyLow: number;
+  qtyHigh: number;
+  priceLow: number | null;
+  priceHigh: number | null;
+  confidence: HabitConfidence;
+};
+
+function medianOf(values: number[]) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+/** Hábitos de compra. La frecuencia no se interpreta como consumo. */
+export function purchaseHabits(book: PriceBook): PurchaseHabit[] {
+  const out: PurchaseHabit[] = [];
+  for (const [key, list] of book.byKey) {
+    const rows = list.filter((o) => o.qty > 0);
+    if (!rows.length) continue;
+    const mid = medianOf(rows.map((o) => o.qty));
+    const floor = Math.min(...rows.map((o) => o.qty));
+    // Una compra muy por encima del resto no define la cantidad habitual.
+    const kept = rows.length === 2 ? rows.filter((o) => o.qty <= floor * 3)
+      : rows.length >= 3 ? rows.filter((o) => o.qty <= mid * 3) : rows;
+    const use = kept.length ? kept : rows;
+    const dates = [...new Set(use.map((o) => o.date.slice(0, 10)))].sort();
+    const gaps: number[] = [];
+    for (let i = 1; i < dates.length; i++) gaps.push((Date.parse(dates[i]) - Date.parse(dates[i - 1])) / DAY);
+    const purchases = book.frequency.get(key) || dates.length;
+    const recurrent = purchases >= 2;
+    const qtys = use.map((o) => o.qty);
+    const medianQty = medianOf(qtys);
+    const spread = medianQty > 0 ? (Math.max(...qtys) - Math.min(...qtys)) / medianQty : 0;
+    const prices = use.map((o) => o.amount).filter((n) => n > 0);
+    const food = catalogFood(rows[0].name) || matchPurchase(rows[0].name)?.food;
+    out.push({
+      key,
+      name: food?.name || rows[0].name,
+      category: food?.category || 'otros',
+      purchases,
+      recurrent,
+      medianQty: round(medianQty),
+      unit: use[0].unit,
+      intervalDays: gaps.length ? round(medianOf(gaps)) : null,
+      lastDate: rows[0].date,
+      lastPrice: rows[0].amount > 0 ? rows[0].amount : null,
+      qtyLow: Math.min(...qtys),
+      qtyHigh: Math.max(...qtys),
+      priceLow: prices.length ? Math.min(...prices) : null,
+      priceHigh: prices.length ? Math.max(...prices) : null,
+      confidence: !recurrent ? 'low' : purchases >= 4 && spread <= 0.5 ? 'high' : 'medium',
+    });
+  }
+  return out;
+}
+
+export function historyReady(trips: TripLike[], book: PriceBook = priceBook(trips)) {
+  const closed = trips.filter(isRealClosedTrip).length;
+  return closed >= 2 && purchaseHabits(book).filter((h) => h.recurrent).length >= 3;
+}
+
+export function horizonQty(habit: PurchaseHabit, days: number) {
+  const span = habit.intervalDays && habit.intervalDays > 0 ? habit.intervalDays : 30;
+  return habit.medianQty * (days / span);
+}
+
+/** Presupuesto de la propuesta, o el mensual prorrateado si el horizonte es de un mes. */
+export function proposalBudgetRef(profile: Pick<FoodProfile, 'budget' | 'days'>, monthlyBudget = 0) {
+  if (profile.budget != null && profile.budget > 0) return profile.budget;
+  if (monthlyBudget > 0 && profile.days >= 28) return Math.round(monthlyBudget * profile.days / 30);
+  return null;
+}
+
 export type PriceReason = 'antiguo' | 'presentacion' | 'variedad' | 'equivalencia';
 export type ProposalPrice =
   | { kind: 'none'; amount: null }
@@ -519,7 +605,12 @@ function context(ctx: ProposalContext) {
 }
 
 export function defaultProposalOptions(profile?: Pick<FoodProfile, 'style'> | null): ProposalOptions {
-  return validateProposalOptions({ variety: profile?.style === 'economico' ? 'baja' : 'media' });
+  return validateProposalOptions({ variety: profile?.style === 'economico' ? 'baja' : 'media', mode: 'planificado' });
+}
+
+/** Tope de repetición de una misma comida cuando el periodo pasa de una semana. */
+export function mealRepeatCap(days: number) {
+  return days <= 7 ? days : Math.max(2, Math.ceil(days / 7));
 }
 
 function rankedMeals(profile: FoodProfile, options: ProposalOptions, ctx: ProposalContext, book: PriceBook): MealOption[] {
@@ -613,7 +704,77 @@ function schedule(profile: FoodProfile, options: ProposalOptions, ranked: MealOp
     }
     meals.push(...distribute(pickMeals(ranked, slot, count, used, taken, chosen, basket), slot, profile.days));
   }
-  return meals.sort((a, b) => options.slots.indexOf(a.slot) - options.slots.indexOf(b.slot));
+  return capMainFood(spreadRepeats(meals, profile, options, ranked), profile, options, ranked)
+    .sort((a, b) => options.slots.indexOf(a.slot) - options.slots.indexOf(b.slot));
+}
+
+/** Pasa una vez de una comida a otra del mismo momento. Primero usa una comida ya elegida. */
+function shiftOnce(
+  meals: ProposalMeal[],
+  from: ProposalMeal,
+  profile: FoodProfile,
+  ranked: MealOption[],
+  accept: (meal: { ingredients: Array<{ name: string }> }) => boolean,
+  room: (meal: ProposalMeal) => boolean,
+) {
+  const slotMeals = meals.filter((m) => m.slot === from.slot && m.times > 0);
+  const host = slotMeals.filter((m) => m !== from && accept(m) && room(m)).sort((a, b) => a.times - b.times)[0];
+  if (host) {
+    from.times -= 1;
+    host.times += 1;
+    return true;
+  }
+  const used = new Set(slotMeals.map((m) => m.id));
+  const alt = ranked.find((m) => m.slots.includes(from.slot) && !used.has(m.id) && !mealConflict(profile, m) && accept(m));
+  if (!alt) return false;
+  from.times -= 1;
+  meals.push({
+    id: alt.id, title: alt.title, slot: from.slot, times: 1, minutes: alt.minutes,
+    ingredients: alt.ingredients.map((x) => ({ ...x })),
+  });
+  return true;
+}
+
+/** El mismo alimento principal no cubre más veces que el tope del periodo, aunque cambie de comida. */
+function capMainFood(meals: ProposalMeal[], profile: FoodProfile, options: ProposalOptions, ranked: MealOption[]) {
+  if (profile.days <= 7) return meals;
+  const cap = mealRepeatCap(profile.days);
+  const next = meals.map((m) => ({ ...m, ingredients: m.ingredients.map((i) => ({ ...i })) }));
+  let guard = 0;
+  while (guard++ < 80) {
+    const counts = new Map<string, number>();
+    for (const meal of next) counts.set(mainFood(meal), (counts.get(mainFood(meal)) || 0) + meal.times);
+    const over = [...counts.entries()].find(([, n]) => n > cap)?.[0];
+    if (!over) break;
+    const target = next.filter((m) => mainFood(m) === over && m.times > 0).sort((a, b) => b.times - a.times)[0];
+    if (!target) break;
+    const moved = shiftOnce(next, target, profile, ranked,
+      (m) => mainFood(m) !== over && (counts.get(mainFood(m)) || 0) < cap,
+      (m) => m.times < cap);
+    if (!moved) break;
+  }
+  return next.filter((m) => m.times > 0);
+}
+
+/**
+ * Si una comida se repite más de lo que el periodo permite, pasa esas veces a otra comida.
+ * Las cantidades se recalculan después, desde el plan nuevo.
+ */
+function spreadRepeats(meals: ProposalMeal[], profile: FoodProfile, options: ProposalOptions, ranked: MealOption[]) {
+  if (profile.days <= 7) return meals;
+  const cap = mealRepeatCap(profile.days);
+  const next = meals.map((m) => ({ ...m, ingredients: m.ingredients.map((i) => ({ ...i })) }));
+  for (const slot of options.slots) {
+    let guard = 0;
+    while (guard++ < 80) {
+      const heavy = next.find((m) => m.slot === slot && m.times > cap);
+      if (!heavy) break;
+      const moved = shiftOnce(next, heavy, profile, ranked, (m) => mainFood(m) !== mainFood(heavy), (m) => m.times < cap)
+        || shiftOnce(next, heavy, profile, ranked, () => true, (m) => m.times < cap);
+      if (!moved) break;
+    }
+  }
+  return next.filter((m) => m.times > 0);
 }
 
 // ---------- Consolidación ----------
@@ -703,12 +864,109 @@ export function coveredByPantry(plan: ProposalPlan, profile: FoodProfile) {
 
 export type ProposalDraft = { items: ProposalItem[]; plan: ProposalPlan };
 
+function markEstimated(items: ProposalItem[], estimated: boolean, book: PriceBook): ProposalItem[] {
+  const habits = new Map(purchaseHabits(book).map((h) => [h.key, h]));
+  return items.map((item) => {
+    if (!item.usage) return item;
+    const habit = habits.get(proposalKey(item.name));
+    return {
+      ...item,
+      usage: {
+        ...item.usage,
+        ...(estimated ? { estimated: true } : {}),
+        confidence: habit?.confidence || 'none',
+        ...(habit ? { purchases: habit.purchases } : {}),
+        ...(habit?.lastPrice != null ? { lastPrice: habit.lastPrice } : {}),
+        ...(habit?.intervalDays != null ? { intervalDays: habit.intervalDays } : {}),
+        ...(habit && habit.qtyHigh > habit.qtyLow ? { qtyLow: habit.qtyLow, qtyHigh: habit.qtyHigh } : {}),
+      },
+    };
+  });
+}
+
+export function annotateProposal(items: ProposalItem[], trips: TripLike[], book: PriceBook = priceBook(trips)) {
+  return markEstimated(items, !historyReady(trips, book), book);
+}
+
+function alignToHistory(plan: ProposalPlan, profile: FoodProfile, book: PriceBook, ranked: MealOption[]): ProposalPlan {
+  const habits = purchaseHabits(book).filter((h) => h.recurrent && (h.confidence === 'medium' || h.confidence === 'high'));
+  if (!habits.length) return plan;
+  let meals = plan.meals.map((m) => ({ ...m, ingredients: m.ingredients.map((i) => ({ ...i })) }));
+  for (let n = 0; n < 24; n++) {
+    const draftPlan = { ...plan, meals };
+    const items = consolidate(draftPlan, profile, book);
+    const over = items.find((item) => {
+      const habit = habits.find((h) => h.key === proposalKey(item.name));
+      if (!habit || item.unit !== habit.unit) return false;
+      const ceiling = horizonQty(habit, profile.days) * 1.25;
+      return item.qty > ceiling && item.qty - ceiling >= 1;
+    });
+    if (!over) return { ...plan, meals };
+    const target = meals.filter((m) => mainFood(m) === over.name && m.times > 1).sort((a, b) => b.times - a.times)[0];
+    if (!target) return { ...plan, meals };
+    const moved = shiftOnce(meals, target, profile, ranked, (m) => mainFood(m) !== over.name, () => true);
+    if (!moved) return { ...plan, meals };
+  }
+  return { ...plan, meals };
+}
+
+function habitualQty(habit: PurchaseHabit, days: number) {
+  const raw = horizonQty(habit, days);
+  if (DISCRETE.has(habit.unit)) return Math.max(1, Math.ceil(raw - 1e-9));
+  const step = habit.unit === 'kg' || habit.unit === 'lt' || habit.unit === 'lb' ? 0.25 : 1;
+  return round(Math.max(step, Math.ceil(raw / step - 1e-9) * step));
+}
+
+function buildHabitual(profile: FoodProfile, options: ProposalOptions, ctx: ProposalContext): ProposalDraft {
+  const { book, start } = context(ctx);
+  if (!historyReady(ctx.trips, book)) {
+    const planned = buildMarketProposal(profile, { ...options, mode: 'planificado' }, ctx);
+    return { plan: { ...planned.plan, mode: 'habitual' }, items: markEstimated(planned.items, true, book) };
+  }
+  const items: ProposalItem[] = [];
+  for (const habit of purchaseHabits(book)) {
+    if (!habit.recurrent || marketFoodConflict(profile, habit.name)) continue;
+    const pantry = options.pantry.find((p) => proposalKey(p.name) === habit.key);
+    if (pantry && pantry.qty == null) continue;
+    const food = catalogFood(habit.name);
+    let qty = habitualQty(habit, profile.days);
+    if (pantry?.qty) {
+      const size = food?.options.find((o) => o.unit === habit.unit)?.size || food?.options[0]?.size || 1;
+      qty = Math.max(0, qty - pantry.qty / size);
+      qty = DISCRETE.has(habit.unit) ? Math.ceil(qty - 1e-9) : round(qty);
+    }
+    if (!(qty > 0)) continue;
+    const option = food?.options.find((o) => o.unit === habit.unit) || food?.options[0];
+    const size = option?.size || 1;
+    const unit = option?.unit || habit.unit;
+    items.push({
+      id: itemId(habit.name),
+      name: habit.name,
+      qty,
+      unit,
+      category: habit.category,
+      usage: {
+        need: round(qty * size),
+        base: food?.base || 'und',
+        size,
+        uses: [{ meal: 'Compra habitual', times: 1, qty: round(qty * size) }],
+        confidence: habit.confidence,
+        purchases: habit.purchases,
+      },
+    });
+  }
+  return { plan: { ...options, mode: 'habitual', start, meals: [] }, items: annotateProposal(items, ctx.trips, book) };
+}
+
 /** El presupuesto no interviene: las cantidades salen de personas, días, comidas y despensa. */
 export function buildMarketProposal(profile: FoodProfile, input: Partial<ProposalOptions> | null | undefined, ctx: ProposalContext, picks?: Map<MealSlot, MealOption[]>): ProposalDraft {
   const options = validateProposalOptions({ ...defaultProposalOptions(profile), ...(input || {}) });
+  if (options.mode === 'habitual') return buildHabitual(profile, options, ctx);
   const { book, start } = context(ctx);
-  const plan: ProposalPlan = { ...options, start, meals: schedule(profile, options, rankedMeals(profile, options, ctx, book), picks) };
-  return { plan, items: consolidate(plan, profile, book) };
+  const ranked = rankedMeals(profile, options, ctx, book);
+  let plan: ProposalPlan = { ...options, mode: 'planificado', start, meals: schedule(profile, options, ranked, picks) };
+  plan = alignToHistory(plan, profile, book, ranked);
+  return { plan, items: annotateProposal(consolidate(plan, profile, book), ctx.trips, book) };
 }
 
 export function localMarketProposal(profile: FoodProfile, trips: TripLike[], options?: Partial<ProposalOptions>): ProposalItem[] {

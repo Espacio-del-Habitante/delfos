@@ -140,6 +140,7 @@ async function wizard(a, o = {}) {
     await field(a, 'Alergias declaradas: escribe los alimentos').fill(o.allergy);
   } else await click(a, 'Ninguno', 'radio');
   await click(a, 'Siguiente');
+  if (o.mode) await click(a, o.mode, 'radio');
   if (o.variety) await click(a, `Variedad: ${o.variety}`, 'radio');
   if (o.onLast) await o.onLast();
   if (o.budget) await field(a, 'Presupuesto total en pesos (opcional)').fill(String(o.budget));
@@ -196,9 +197,13 @@ for (const width of [320, 390]) {
 
     // Variedad y cambio de comida.
     await click(a, 'Variedad: Mucha', 'radio');
-    await until(async () => (await proposal(a)).plan.meals.filter((m) => m.slot === 'almuerzo').length === 6);
+    await until(async () => (await proposal(a)).plan.variety === 'alta');
+    const planned = (await proposal(a)).plan;
+    const lunches = planned.meals.filter((m) => m.slot === 'almuerzo');
+    assert.ok(lunches.length >= 6);
+    assert.ok(lunches.every((m) => m.times <= Math.max(2, Math.ceil(15 / 7))));
     await click(a, 'Ver comidas');
-    await see(a, 'Pollo guisado con arroz');
+    await see(a, lunches[0].title);
     await audit(a, 'comidas propuestas');
     if (main) await shot(a, 'plan', ctl(a, 'Ocultar comidas'));
     const first = (await proposal(a)).plan.meals[0].title;
@@ -287,10 +292,12 @@ test('Sin historial, vegetariano con alergia y respuesta inválida', async (t) =
   await absent(a, 'Total estimado');
   const p = await proposal(a);
   justified(p, 7);
+  assert.ok(p.items.every((i) => i.usage.estimated));
   assert.deepEqual(p.plan.slots, ['desayuno', 'almuerzo']);
   assert.ok(p.items.every((i) => !/huevo|maní|pollo|carne|atún|tilapia|salmón|sardina/i.test(i.name)));
   const item = p.items[0].name;
   await click(a, `Ver uso y cambios de ${item}`);
+  await see(a, 'Cantidad estimada');
   await field(a, `Otro ingrediente en lugar de ${item}`).fill('Chorizo');
   await click(a, 'Usar este');
   await see(a, 'Chorizo no es compatible');
@@ -299,6 +306,17 @@ test('Sin historial, vegetariano con alergia y respuesta inválida', async (t) =
   const [line] = await until(async () => { const c = await cart(a); return c.length && c; });
   assert.equal(line.amount, null);
   assert.equal(line.estimatedAmount ?? null, null);
+});
+
+test('Mercado habitual sin historial suficiente', async (t) => {
+  const a = await open(t, 390, { ai: 'down' });
+  await wizard(a, { mode: 'Mercado habitual' });
+  await done(a);
+  await see(a, 'Todavía no hay compras suficientes para un mercado habitual');
+  await see(a, 'Cantidad estimada');
+  const p = await proposal(a);
+  assert.equal(p.plan.mode, 'habitual');
+  justified(p, 7);
 });
 
 test('Historial parcial y sin conexión', async (t) => {

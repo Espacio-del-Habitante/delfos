@@ -102,7 +102,7 @@ export function SlotsPicker({ value, onChange }: { value: MealSlot[]; onChange: 
   );
 }
 
-export function VarietyPicker({ value, onChange, disabled }: { value: Variety; onChange: (v: Variety) => void; disabled?: boolean }) {
+export function VarietyPicker({ value, onChange, disabled, days }: { value: Variety; onChange: (v: Variety) => void; disabled?: boolean; days?: number }) {
   return (
     <View style={p.stack}>
       <Text style={p.heading} accessibilityRole="header">{c.varietyTitle}</Text>
@@ -112,7 +112,7 @@ export function VarietyPicker({ value, onChange, disabled }: { value: Variety; o
             onPress={() => { if (v !== value) onChange(v); }} />
         ))}
       </View>
-      <Text style={p.muted}>{c.varietyHint[value]}</Text>
+      <Text style={p.muted}>{c.varietyHint[value]}{days != null && days > 7 ? ` ${c.varietyLong}` : ''}</Text>
     </View>
   );
 }
@@ -212,8 +212,8 @@ export function Substitutions({ list, items, onApply, disabled }: {
   );
 }
 
-export function MealsPanel({ plan, disabled, alternatives, onVariety, onSwap }: {
-  plan: ProposalPlan; disabled: boolean;
+export function MealsPanel({ plan, days, disabled, alternatives, onVariety, onSwap }: {
+  plan: ProposalPlan; days: number; disabled: boolean;
   alternatives: (index: number) => MealOption[];
   onVariety: (v: Variety) => void;
   onSwap: (index: number, mealId: string) => void;
@@ -228,7 +228,7 @@ export function MealsPanel({ plan, disabled, alternatives, onVariety, onSwap }: 
         <Text style={p.muted}>{c.mealsHint(new Set(plan.meals.map((m) => m.title)).size)}</Text>
       </View>
       {missing.length ? <Text style={p.error}>{c.uncovered(missing.map((m) => c.slots[m]).join(', '))}</Text> : null}
-      <VarietyPicker value={plan.variety} disabled={disabled} onChange={(v) => { setSwapping(null); onVariety(v); }} />
+      <VarietyPicker value={plan.variety} days={days} disabled={disabled} onChange={(v) => { setSwapping(null); onVariety(v); }} />
       <Action label={open ? c.hideMeals : c.showMeals} expanded={open} onPress={() => setOpen(!open)} />
       {open ? plan.slots.map((slot) => {
         const meals = plan.meals.map((m, index) => ({ m, index })).filter((x) => x.m.slot === slot);
@@ -288,6 +288,11 @@ export function ItemUsage({ item, price, weekly }: { item: ProposalItem; price: 
     facts.push(diff > 0 ? c.leftover(formatBase(diff, u.base)) : c.short(formatBase(-diff, u.base)));
   }
   if (u.edited) facts.push(c.edited);
+  if (u.estimated) facts.push(c.estimatedQty);
+  if (u.purchases) facts.push(c.habit(u.purchases, c.confidence[u.confidence || 'none']));
+  if (u.lastPrice != null) facts.push(c.lastKnown(formatCop(u.lastPrice)));
+  if (u.intervalDays) facts.push(c.interval(u.intervalDays));
+  if (u.qtyLow != null && u.qtyHigh != null && u.qtyHigh > u.qtyLow) facts.push(c.qtyRange(formatCompareNumber(u.qtyLow, 2), formatCompareNumber(u.qtyHigh, 2)));
   if (u.replaced) facts.push(c.replaced(u.replaced));
   const uses = u.uses.slice(0, 3).map((x) => c.use(x.meal, c.times(x.times)));
   if (u.uses.length > 3) uses.push(c.moreUses(u.uses.length - 3));

@@ -12,6 +12,7 @@ import {
   mealAlternatives,
   priceBook,
   proposalGroup,
+  proposalBudgetRef,
   proposalPrice,
   proposalTotals,
   validMarketProfile,
@@ -200,7 +201,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
   const trips = getState().trips;
   const book = useMemo(() => priceBook(trips), [trips, ready, proposal?.createdAt]);
   const substitutions = useMemo(
-    () => (saved && proposal?.plan ? budgetSubstitutions({ items: proposal.items, plan: proposal.plan }, saved, book) : []),
+    () => (saved && proposal?.plan ? budgetSubstitutions({ items: proposal.items, plan: proposal.plan }, { ...saved, budget: proposalBudgetRef(saved, Number(getState().settings.monthlyBudget) || 0) }, book) : []),
     [saved, proposal, book],
   );
 
@@ -711,7 +712,14 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
                   />
               ))}
             </View>
-            <VarietyPicker value={draft.plan.variety} onChange={(variety) => patch({ plan: { ...draft.plan, variety } })} />
+            <Text style={p.label}>{c.modeTitle}</Text>
+            <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel={c.modeTitle}>
+              {(['planificado', 'habitual'] as const).map((mode) => (
+                <Choice key={mode} variant="row" label={c.modes[mode].label} description={c.modes[mode].description}
+                  selected={draft.plan.mode === mode} onPress={() => patch({ plan: { ...draft.plan, mode } })} />
+              ))}
+            </View>
+            <VarietyPicker value={draft.plan.variety} days={Number(draft.days) || undefined} onChange={(variety) => patch({ plan: { ...draft.plan, variety } })} />
             <PantryPicker value={draft.plan.pantry} onChange={(pantry) => patch({ plan: { ...draft.plan, pantry } })}
               expiring={expiryPantry(trips, toProfile(draft))} profile={toProfile(draft)} />
             <Field label={c.budget} value={draft.budget} onChangeText={(budget) => patch({ budget })}
@@ -803,7 +811,8 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
   function resultsView() {
     if (!saved) return null;
     const priced = items.map(currentItem);
-    const totals = proposalTotals(priced, book, saved.budget);
+    const budgetRef = proposalBudgetRef(saved, Number(getState().settings.monthlyBudget) || 0);
+    const totals = proposalTotals(priced, book, budgetRef);
     const plan = proposal?.plan;
     const split = !!plan && saved.days > 7;
     const covered = plan ? coveredByPantry(plan, saved) : [];
@@ -828,14 +837,17 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
               <Illustration name="propuesta-lista" size={width < 360 ? 56 : 72} />
             </View>
           </View>
-          {saved.budget != null ? (
+          {budgetRef != null ? (
             <Text style={[p.body, { color: colors.onPlan, fontFamily: fonts.semibold }]}>
               {totals.budget === 'over'
                 ? (totals.pending ? c.overAtLeast : c.over)(formatCop(-totals.difference))
                 : totals.budget === 'within'
-                  ? `${c.within(formatCop(saved.budget))} · ${c.remaining(formatCop(totals.difference))}`
-                  : c.budgetValue(formatCop(saved.budget))}
+                  ? `${c.within(formatCop(budgetRef))} · ${c.remaining(formatCop(totals.difference))}`
+                  : c.budgetValue(formatCop(budgetRef))}
             </Text>
+          ) : null}
+          {saved.budget == null && budgetRef != null ? (
+            <Text style={[p.muted, { color: colors.onPlan }]}>{c.monthlyRef(formatCop(budgetRef))}</Text>
           ) : null}
           {totals.estimated ? <Text style={[p.muted, { color: colors.onPlan }]}>{c.estimatedCount(totals.estimated)}</Text> : null}
           <Text style={[p.muted, { color: colors.onPlan }]}>{totals.priced === 0 && items.length ? c.noPrices : c.estimateHint}</Text>
@@ -866,11 +878,12 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
           <Notice text={c.undisclosedWarning} />
         ) : null}
         {saved.style === 'habitual' && !hasHistory ? <Notice text={c.noHistory} /> : null}
+        {plan?.mode === 'habitual' && plan.meals.length > 0 ? <Notice text={c.habitualFallback} /> : null}
         {error ? <Notice text={error} tone="error" /> : null}
         {notice ? <Notice text={notice} /> : null}
 
-        {plan ? (
-          <MealsPanel plan={plan} disabled={editing || adding}
+        {plan && plan.meals.length ? (
+          <MealsPanel plan={plan} days={saved.days} disabled={editing || adding}
             alternatives={(index) => mealAlternatives({ items: proposal!.items, plan }, saved, index, { trips, book, recipes: planning.savedRecipes })}
             onVariety={(variety) => void edit({ kind: 'variety', variety })}
             onSwap={(index, mealId) => void edit({ kind: 'meal', index, mealId })} />
