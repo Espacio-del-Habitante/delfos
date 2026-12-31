@@ -19,13 +19,14 @@ import {
   Switch,
   Platform,
   ActivityIndicator,
-  Alert,
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { colors, radius, space, card, fonts, layout, typography } from '../../../shared/theme';
 import { showAlert } from '../../../shared/alerts';
+import { askConfirm } from '../../../shared/confirm';
+import { FeedbackIcon } from '../../../shared/feedback';
 import { navPillTop } from '../../../shared/BottomNav';
 import {
   AI_PROVIDERS,
@@ -230,7 +231,7 @@ export function SettingsScreen({ onBack, onReplayTour, onReset }: Props) {
     const reminders = await syncExpiryReminders();
     setDeleting(null);
     if (reminders === 'error') showAlert(t.deleteReminderError, 'warn');
-    else showToast(scope === 'all' ? t.deleteAllDone : t.deleteMarketsDone);
+    else showAlert(scope === 'all' ? t.deleteAllDone : t.deleteMarketsDone, 'info', 'delete');
     if (scope === 'all') onReset?.();
   }
 
@@ -373,13 +374,18 @@ export function SettingsScreen({ onBack, onReplayTour, onReset }: Props) {
                   setBackupMsg(null);
                   try {
                     const text = await pickBackupFileWeb();
-                    const ok =
-                      typeof window === 'undefined' ||
-                      window.confirm(t.restoreConfirm);
+                    const ok = await askConfirm({
+                      title: t.restoreTitle,
+                      message: t.restoreConfirm,
+                      confirmLabel: t.confirmRestore,
+                      cancelLabel: t.cancelRestore,
+                      destructive: true,
+                      icon: 'backup',
+                    });
                     if (!ok) return;
                     await restoreBackupFromText(text);
                     setBackupMsg(t.restored);
-                    showToast(t.restoredToast);
+                    showAlert(t.restoredToast, 'info', 'backup');
                   } catch (e: unknown) {
                       setBackupError(true);
                     setBackupMsg(friendlyError(e, t.restoreFileError));
@@ -417,7 +423,7 @@ export function SettingsScreen({ onBack, onReplayTour, onReset }: Props) {
                   await restoreBackupFromText(backupPaste);
                   setBackupPaste('');
                   setBackupMsg(t.restored);
-                  showToast(t.restoredToast);
+                  showAlert(t.restoredToast, 'info', 'backup');
                 } catch (e: unknown) {
                   setBackupError(true);
                   setBackupMsg(friendlyError(e, t.restoreTextError));
@@ -425,21 +431,16 @@ export function SettingsScreen({ onBack, onReplayTour, onReset }: Props) {
                   setBackupBusy(false);
                 }
               };
-              if (Platform.OS === 'web') {
-                const ok =
-                  typeof window === 'undefined' ||
-                  window.confirm(t.restoreConfirm);
+              void askConfirm({
+                title: t.restoreTitle,
+                message: Platform.OS === 'web' ? t.restoreConfirm : t.restoreNative,
+                confirmLabel: t.confirmRestore,
+                cancelLabel: t.cancelRestore,
+                destructive: true,
+                icon: 'backup',
+              }).then((ok) => {
                 if (ok) void go();
-                return;
-              }
-              Alert.alert(
-                t.restoreTitle,
-                t.restoreNative,
-                [
-                  { text: t.cancelRestore, style: 'cancel' },
-                  { text: t.confirmRestore, style: 'destructive', onPress: () => void go() },
-                ],
-              );
+              });
             }}
             disabled={backupBusy || !backupPaste.trim()}
           />
@@ -647,6 +648,7 @@ export function SettingsScreen({ onBack, onReplayTour, onReset }: Props) {
           <Text style={styles.hintSmall}>{t.source(modelSource)}</Text>
           {loadingModels ? (
             <View style={styles.loading} accessibilityLiveRegion="polite">
+              <FeedbackIcon name="processing" size="alert" />
               <ActivityIndicator color={colors.primary} />
               <Text style={styles.hintSmall}>{t.loadingModels}</Text>
             </View>
@@ -718,6 +720,7 @@ export function SettingsScreen({ onBack, onReplayTour, onReset }: Props) {
         confirmLabel={deleteScope === 'all' ? t.deleteAllConfirm : t.deleteMarketsConfirm}
         cancelLabel={t.deleteCancel}
         destructive
+        icon="delete"
         onClose={() => setDeleteScope(null)}
         onConfirm={() => void confirmDelete()}
       />

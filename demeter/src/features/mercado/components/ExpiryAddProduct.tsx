@@ -250,7 +250,7 @@ export function ExpiryAddSheet({
             onCancel={close}
             onDone={() => {
               onAdded();
-              showAlert(c.added);
+              showAlert(c.added, 'info', 'expiry');
             }}
           />
         </>

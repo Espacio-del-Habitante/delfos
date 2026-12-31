@@ -6,6 +6,8 @@ import { useKeyboardOpen } from './keyboardInset';
 import { Button, IconButton } from './ui';
 import { colors, layout, radius, shadow, space, typography } from './theme';
 import { uiCopy } from './uiCopy';
+import { FeedbackIcon } from './feedback';
+import type { FeedbackName } from './feedbackSize';
 
 type Props = {
   visible: boolean;
@@ -16,6 +18,7 @@ type Props = {
   onConfirm?: () => void;
   cancelLabel?: string;
   destructive?: boolean;
+  icon?: FeedbackName;
   children?: ReactNode;
 };
 
@@ -29,11 +32,12 @@ export function InfoModal({
   onConfirm,
   cancelLabel,
   destructive = false,
+  icon,
   children,
 }: Props) {
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardOpen();
-  const current = { title, body, confirmLabel, cancelLabel, destructive, children };
+  const current = { title, body, confirmLabel, cancelLabel, destructive, icon, children };
   const held = useRef(current);
   if (visible) held.current = current;
   const copy = visible ? current : held.current;
@@ -56,6 +60,7 @@ export function InfoModal({
         pointerEvents="box-none"
       >
         <View style={[styles.dialog, keyboardOpen && { padding: space.md, gap: space.sm }]} accessibilityViewIsModal accessibilityRole="none" role="dialog" aria-label={copy.title}>
+          {copy.icon ? <View style={{ alignItems: 'center' }}><FeedbackIcon name={copy.icon} size="dialog" /></View> : null}
           <Text style={styles.title} accessibilityRole="header">{copy.title}</Text>
           {copy.body || copy.children ? (
             <ScrollView

@@ -3,6 +3,7 @@
  * También deja evidencia visible del detalle de diciembre.
  */
 import { chromium } from 'playwright-core';
+import { acceptAppConfirm, confirmAppDialog } from './accept-confirm.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -65,7 +66,7 @@ const browser = await chromium.launch({
 });
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'es-CO', timezoneId: 'America/Bogota' });
 const page = await context.newPage();
-page.on('dialog', (d) => d.accept());
+await acceptAppConfirm(page);
 await page.addInitScript(() => {
   localStorage.setItem('@tour_guide:mercapp-welcome-v3', 'completed');
   const iso = sessionStorage.getItem('e2e-clock');
@@ -131,6 +132,7 @@ async function closeFlagged(phrase, ticket, action) {
   await go(page, 'Historial');
   await page.getByLabel(/Ver compras de/).first().click();
   await page.getByRole('button', { name: action }).click();
+  if (action === 'Anular compra') await confirmAppDialog(page);
   await page.getByLabel('Volver al historial').click();
 }
 

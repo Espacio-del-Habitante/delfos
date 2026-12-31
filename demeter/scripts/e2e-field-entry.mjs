@@ -3,6 +3,7 @@
  * Uso: E2E_BASE_URL=http://127.0.0.1:8081/ E2E_OUT=/tmp/out node scripts/e2e-field-entry.mjs
  */
 import { chromium } from 'playwright-core';
+import { acceptAppConfirm } from './accept-confirm.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -27,7 +28,7 @@ async function open(width) {
   const context = await browser.newContext({ viewport: { width, height: width < 360 ? 640 : 844 }, locale: 'es-CO', timezoneId: 'America/Bogota', reducedMotion: 'reduce' });
   await context.addInitScript(() => localStorage.setItem('@tour_guide:mercapp-welcome-v3', 'completed'));
   const page = await context.newPage();
-  page.on('dialog', (d) => d.accept());
+  await acceptAppConfirm(page);
   await page.goto(BASE);
   const state = () => page.evaluate(() => JSON.parse(localStorage.getItem('demeter_mercado_v1') || '{}'));
   const trip = async () => { const s = await state(); return (s.trips || []).find((t) => t.id === s.activeTripId); };

@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type ComponentRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Platform,
   type TextInputProps,
   Pressable,
@@ -19,6 +18,9 @@ import { colors, fonts, layout, radius, shadow, space, type, typography } from '
 import { Icon } from './icons';
 import { Illustration, type IllustrationName } from './assets';
 import { uiCopy } from './uiCopy';
+import { FeedbackIcon } from './feedback';
+import type { FeedbackName } from './feedbackSize';
+import { askConfirm } from './confirm';
 
 export function FeaturePage({
   visible,
@@ -294,22 +296,25 @@ export const FormField = Field;
 export function Notice({
   text,
   tone = 'info',
+  icon,
   action,
   onAction,
 }: {
   text: string;
   tone?: 'info' | 'warn' | 'error';
+  icon?: FeedbackName;
   action?: string;
   onAction?: () => void;
 }) {
+  const mark = icon || (tone === 'warn' ? 'warning' : tone === 'error' ? 'error' : 'info');
   return (
     <View
       accessibilityLiveRegion="polite"
       accessibilityRole={tone === 'error' ? 'alert' : undefined}
       style={[s.notice, tone !== 'info' && { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.expiryAccent }]}
     >
-      <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
-        <Text aria-hidden accessibilityElementsHidden importantForAccessibility="no" style={{ fontSize: 18, lineHeight: 22 }}>{tone === 'info' ? 'ℹ️' : tone === 'warn' ? '⚠️' : '❌'}</Text>
+      <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
+        <FeedbackIcon name={mark} size="alert" />
         <Text style={[planningStyles.body, { flex: 1 }, tone !== 'info' && { color: colors.errorText }]}>{text}</Text>
       </View>
       {action && onAction ? <Button label={action} variant="ghost" onPress={onAction} /> : null}
@@ -320,6 +325,7 @@ export function Notice({
 export function Loading({ text }: { text: string }) {
   return (
     <View style={{ padding: space.lg, alignItems: 'center', gap: space.sm }} accessibilityLiveRegion="polite">
+      <FeedbackIcon name="processing" size="alert" />
       <ActivityIndicator color={colors.primary} />
       <Text style={planningStyles.body}>{text}</Text>
     </View>
@@ -327,19 +333,13 @@ export function Loading({ text }: { text: string }) {
 }
 
 export function confirmPlanning(message: string): Promise<boolean> {
-  if (Platform.OS === 'web') {
-    return Promise.resolve(typeof window === 'undefined' ? false : window.confirm(message));
-  }
-  return new Promise((resolve) => {
-    Alert.alert(
-      uiCopy.planning.confirm,
-      message,
-      [
-        { text: uiCopy.planning.cancel, style: 'cancel', onPress: () => resolve(false) },
-        { text: uiCopy.planning.confirm, style: 'destructive', onPress: () => resolve(true) },
-      ],
-      { cancelable: true, onDismiss: () => resolve(false) },
-    );
+  return askConfirm({
+    title: uiCopy.planning.confirm,
+    message,
+    confirmLabel: uiCopy.planning.confirm,
+    cancelLabel: uiCopy.planning.cancel,
+    destructive: true,
+    icon: 'warning',
   });
 }
 

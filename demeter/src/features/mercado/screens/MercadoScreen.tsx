@@ -11,7 +11,6 @@ import {
   FlatList,
   ActivityIndicator,
   Animated,
-  Alert,
   Platform,
   useWindowDimensions,
 } from 'react-native';
@@ -34,6 +33,9 @@ import { uiCopy } from '../../../shared/uiCopy';
 import { mercadoCopy as c } from '../../../shared/copy/mercado';
 import { useReducedMotion } from '../../../shared/modalMotion';
 import { showAlert } from '../../../shared/alerts';
+import { askConfirm } from '../../../shared/confirm';
+import { FeedbackIcon } from '../../../shared/feedback';
+import type { FeedbackName } from '../../../shared/feedbackSize';
 import { shopProfileMeta } from '../../../domain/shopProfiles';
 import { formatCop, formatQty, formatUnit } from '../../../shared/format';
 import { categoryMeta, mergeCategories } from '../../../domain/categories';
@@ -145,8 +147,8 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
   const cartY = useRef(0);
   const [dockHeight, setDockHeight] = useState(0);
 
-  const showToast = useCallback((msg: string, tone: 'info' | 'warn' | 'error' = 'info') => {
-    showAlert(msg, tone);
+  const showToast = useCallback((msg: string, tone: 'info' | 'warn' | 'error' = 'info', icon?: FeedbackName) => {
+    showAlert(msg, tone, icon);
   }, []);
 
   const applyTextRef = useRef<(text: string, source?: 'dictado' | 'manual') => Promise<void>>(async () => {});
@@ -252,7 +254,10 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
       setPending(result.pending || savedPending());
       if (result.pending) setDraft(result.pending.text);
       else if (text != null) setDraft('');
-      if (result.message) showToast(result.message, result.tone);
+      if (result.message) {
+        const added = /^(Agregué|Sumé otra vez) /.test(result.message);
+        showToast(result.message, result.tone, added ? 'cart-added' : undefined);
+      }
     } catch (err) {
       if (text) setDraft(text);
       showToast(friendlyError(err, c.saveError), 'warn');
@@ -363,7 +368,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
     if (!Number.isFinite(n) || n < 0) return;
     const current = Number(getActiveTrip()?.budget) || 0;
     void updateActiveTripBudget(n).then(() => {
-      if (n !== current) showToast(c.budgetUpdated);
+      if (n !== current) showToast(c.budgetUpdated, 'info', 'budget');
     });
   }
 
@@ -423,6 +428,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
   if (!ready) {
     return (
       <View style={[styles.root, styles.center]}>
+        <FeedbackIcon name="processing" size="alert" />
         <ActivityIndicator color={colors.primary} />
       </View>
     );
@@ -881,6 +887,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
           }
           ListEmptyComponent={
             <View style={styles.cartEmpty}>
+              {trackQuery.trim() ? <FeedbackIcon name="empty-search" size="empty" /> : null}
               <Text style={typography.section}>{trackQuery.trim() ? uiCopy.emptySearchTitle : uiCopy.emptyCartTitle}</Text>
               <Text style={[typography.body, { color: colors.secondary }]}>
                 {trackQuery.trim() ? uiCopy.emptySearchText : uiCopy.emptyCartText}
@@ -907,17 +914,20 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
                     const go = () => {
                       void removeItem(item.id).then(() => {
                         setSwipeOpenId(null);
-                        showToast(c.removed(item.name));
+                        showToast(c.removed(item.name), 'info', 'delete');
                       });
                     };
-                    if (Platform.OS === 'web') {
-                      if (typeof window === 'undefined' || window.confirm(c.removeQuestion(item.name))) go();
-                      return;
-                    }
-                    Alert.alert(c.removeProduct, c.removeQuestion(item.name), [
-                      { text: c.cancelRemove, style: 'cancel', onPress: () => setSwipeOpenId(null) },
-                      { text: c.remove, style: 'destructive', onPress: go },
-                    ]);
+                    void askConfirm({
+                      title: c.removeProduct,
+                      message: c.removeQuestion(item.name),
+                      confirmLabel: c.remove,
+                      cancelLabel: c.cancelRemove,
+                      destructive: true,
+                      icon: 'delete',
+                    }).then((ok) => {
+                      if (ok) go();
+                      else setSwipeOpenId(null);
+                    });
                   }}
                 >
                   <ProductRow
@@ -1158,7 +1168,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
         onRemove={(id) => {
           void removeItem(id).then(() => {
             setEditItem(null);
-            showToast(c.removedGeneric);
+            showToast(c.removedGeneric, 'info', 'delete');
           });
         }}
       />
@@ -1168,7 +1178,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
           visible={checkoutOpen}
           trip={trip}
           onClose={() => setCheckoutOpen(false)}
-          onDone={(msg) => showToast(msg)}
+          onDone={(msg) => showToast(msg, 'info', 'purchase-saved')}
         />
       )}
 
@@ -1185,7 +1195,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg, width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' },
-  center: { alignItems: 'center', justifyContent: 'center' },
+  center: { alignItems: 'center', justifyContent: 'center', gap: 8 },
   flex: { flex: 1, minWidth: 0 },
   listFlex: { flex: 1 },
   brandTour: { borderRadius: radius.md, alignSelf: 'flex-start' },
@@ -1247,7 +1257,7 @@ const styles = StyleSheet.create({
     marginBottom: space.sm,
   },
   cartCount: { fontFamily: fonts.medium, color: colors.secondary, fontVariant: ['tabular-nums'] },
-  cartEmpty: { ...card(), marginHorizontal: space.lg, padding: space.lg, gap: space.xs },
+  cartEmpty: { ...card(), marginHorizontal: space.lg, padding: space.lg, gap: space.xs, alignItems: 'center' },
   trackRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginHorizontal: space.lg, marginBottom: space.md },
   trackInput: { flex: 1, minWidth: 0 },
   statsBtnRow: { paddingHorizontal: space.lg, marginTop: space.sm },

@@ -846,7 +846,7 @@ export function MarketProposal({ visible, onClose }: { visible: boolean; onClose
               onPress={() => void leaveResults(() => editProfile(0))} />
           </View>
         </SoftCard>
-        {totals.budget === 'unknown' && items.length ? <Notice text={c.pendingBudget} tone="warn" /> : null}
+        {totals.budget === 'unknown' && items.length ? <Notice text={c.pendingBudget} tone="warn" icon="budget" /> : null}
         {proposal && !plan && items.length ? (
           <Notice text={c.legacy} action={c.legacyAction} onAction={() => void generate(toDraft(saved))} />
         ) : null}

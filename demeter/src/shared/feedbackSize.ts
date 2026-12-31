@@ -1,0 +1,36 @@
+import type { AlertTone } from './alerts';
+
+export type FeedbackName =
+  | 'success'
+  | 'error'
+  | 'warning'
+  | 'info'
+  | 'cart-added'
+  | 'purchase-saved'
+  | 'receipt-diff'
+  | 'expiry'
+  | 'budget'
+  | 'budget-exceeded'
+  | 'offline'
+  | 'backup'
+  | 'delete'
+  | 'empty-search'
+  | 'ai-assistant'
+  | 'processing';
+
+export type FeedbackSize = 'toast' | 'alert' | 'dialog' | 'empty';
+
+/** Toast 28–36, alerta y diálogo 48–64, vacío 72–96. */
+export const FEEDBACK_PX: Record<FeedbackSize, number> = {
+  toast: 32,
+  alert: 48,
+  dialog: 56,
+  empty: 80,
+};
+
+/** El tono info del aviso global ya se mostraba con una marca de listo. */
+export const TONE_ICON: Record<AlertTone, FeedbackName> = {
+  info: 'success',
+  warn: 'warning',
+  error: 'error',
+};

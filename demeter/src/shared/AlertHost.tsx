@@ -2,20 +2,21 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { hideAlert, subscribeAlerts, type AlertTone, type AppAlert } from './alerts';
-import { colors, fonts, layout, motion, radius, shadow, tokens, typography } from './theme';
+import { colors, fonts, layout, motion, radius, shadow, typography } from './theme';
 import { useReducedMotion } from './modalMotion';
-import { Icon, type IconName } from './icons';
+import { Icon } from './icons';
 import { uiCopy } from './uiCopy';
+import { FeedbackIcon, TONE_ICON } from './feedback';
 
 const DURATION_MS = 3200;
 const EASE_OUT = Easing.bezier(...motion.easeOut);
 const ENTER_MS = motion.transitionMs;
 const EXIT_MS = motion.transitionMs;
 
-const TONE: Record<AlertTone, { title: string; mark: IconName; icon: string; color: string }> = {
-  info: { title: uiCopy.common.alerts.info, mark: 'check', icon: colors.primarySoft, color: colors.primaryDark },
-  warn: { title: uiCopy.common.alerts.warn, mark: 'alert', icon: colors.compareSoft, color: tokens.color.text.onYellow },
-  error: { title: uiCopy.common.alerts.error, mark: 'circle-x', icon: colors.errorBg, color: colors.errorText },
+const TONE: Record<AlertTone, { title: string }> = {
+  info: { title: uiCopy.common.alerts.info },
+  warn: { title: uiCopy.common.alerts.warn },
+  error: { title: uiCopy.common.alerts.error },
 };
 
 /** Aviso global: encima de cualquier pantalla, se va solo o con la X. */
@@ -94,9 +95,7 @@ export function AlertHost() {
         accessibilityLiveRegion="polite"
         style={[styles.alert, { opacity, transform: [{ translateY: shift }] }]}
       >
-        <View style={[styles.icon, { backgroundColor: tone.icon }]}>
-          <Icon name={tone.mark} size={22} color={tone.color} strokeWidth={2.5} />
-        </View>
+        <FeedbackIcon name={view.icon || TONE_ICON[view.tone] || TONE_ICON.info} size="toast" />
         <View style={styles.copy}>
           <Text style={styles.title}>{tone.title}</Text>
           <Text style={styles.txt}>{view.message}</Text>
@@ -137,14 +136,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     minHeight: 64,
     ...shadow.floatingNav,
-  },
-  icon: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
   },
   copy: { flex: 1, minWidth: 0, gap: 2 },
   title: { ...typography.label, color: colors.text, fontFamily: fonts.bold },

@@ -15,6 +15,8 @@ import {
 import { chartPalette, colors, tokens, field, fonts, layout, motion, radius, shadow, softCard, space, tones, type, typography, type Tone } from './theme';
 import { uiCopy } from './uiCopy';
 import { Illustration, type IllustrationName } from './assets';
+import { FeedbackIcon } from './feedback';
+import type { FeedbackName } from './feedbackSize';
 import { Icon, type IconName } from './icons';
 import { ProductIcon } from './ProductIcon';
 import { useReducedMotion } from './modalMotion';
@@ -181,17 +183,23 @@ export function EmptyState({
   text,
   action,
   illustration,
+  feedback,
 }: {
   icon?: string;
   title: string;
   text: string;
   action?: ReactNode;
   illustration?: IllustrationName;
+  feedback?: FeedbackName;
 }) {
   return (
     <SoftCard style={styles.empty}>
       {illustration ? (
         <Illustration name={illustration} size={112} style={{ marginBottom: space.md }} />
+      ) : feedback ? (
+        <View style={{ marginBottom: space.sm }}>
+          <FeedbackIcon name={feedback} size="empty" />
+        </View>
       ) : icon ? (
         <Text style={styles.emptyIcon} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{icon}</Text>
       ) : null}

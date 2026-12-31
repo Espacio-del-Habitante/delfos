@@ -4,6 +4,7 @@
  * E2E_SHOTS=<dir> guarda además las capturas campo-recon-*.jpg. La IA es simulada.
  */
 import { chromium } from 'playwright-core';
+import { acceptAppConfirm } from './accept-confirm.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -62,7 +63,7 @@ async function open(width, cart, opts = {}) {
   });
   const page = (a.page = await context.newPage());
   page.setDefaultTimeout(10000);
-  page.on('dialog', (d) => d.accept());
+  await acceptAppConfirm(page);
   page.on('pageerror', (e) => a.errors.push(e.message));
   await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await page.getByRole('tab', { name: 'Mercado', exact: true }).waitFor({ timeout: 120000 });

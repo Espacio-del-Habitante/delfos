@@ -11,7 +11,6 @@ import {
   Platform,
   ActivityIndicator,
   Image,
-  Alert,
 } from 'react-native';
 import { MotionModal, useReducedMotion } from '../../../shared/modalMotion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,6 +19,8 @@ import { Icon } from '../../../shared/icons';
 import { mercadoFormsCopy as f } from '../../../shared/copy/mercadoForms';
 import { useKeyboardOpen, useKeyboardViewport } from '../../../shared/keyboardInset';
 import { Field, Notice } from '../../../shared/planningUi';
+import { askConfirm } from '../../../shared/confirm';
+import { FeedbackIcon } from '../../../shared/feedback';
 import { uxCopy } from '../../../shared/copy/ux';
 import { colors, fonts, layout, motion, radius, shadow, space, field, typography } from '../../../shared/theme';
 import { categoryMeta, categorizeProduct, mergeCategories } from '../../../domain/categories';
@@ -1010,6 +1011,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
 
                   {priceLoading ? (
                     <View style={styles.priceLoading}>
+                      <FeedbackIcon name="processing" size="alert" />
                       <ActivityIndicator color={colors.primary} />
                       <Text style={styles.muted}>{f.searching}</Text>
                     </View>
@@ -1102,16 +1104,16 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
             <View style={styles.footer}>
               <Pressable
                 onPress={() => {
-                  if (Platform.OS === 'web') {
-                    if (typeof window === 'undefined' || window.confirm(`¿Quitar ${shownItem.name} del carrito?`)) {
-                      onRemove(shownItem.id);
-                    }
-                    return;
-                  }
-                  Alert.alert('Quitar producto', `¿Quitar ${shownItem.name} del carrito?`, [
-                    { text: 'Cancelar', style: 'cancel' },
-                    { text: 'Quitar', style: 'destructive', onPress: () => onRemove(shownItem.id) },
-                  ]);
+                  void askConfirm({
+                    title: 'Quitar producto',
+                    message: `¿Quitar ${shownItem.name} del carrito?`,
+                    confirmLabel: 'Quitar',
+                    cancelLabel: 'Cancelar',
+                    destructive: true,
+                    icon: 'delete',
+                  }).then((ok) => {
+                    if (ok) onRemove(shownItem.id);
+                  });
                 }}
                 hitSlop={8}
                 accessibilityRole="button"

@@ -39,6 +39,7 @@ import { useReducedMotion } from '../../../shared/modalMotion';
 import { Choice, confirmPlanning, FeaturePage, Field, Loading, planningStyles as p, StepProgress } from '../../../shared/planningUi';
 import { colors, fonts, layout, motion, radius, space, typography } from '../../../shared/theme';
 import { Button, ExpandableSection } from '../../../shared/ui';
+import { FeedbackIcon } from '../../../shared/feedback';
 
 const STATUS: Record<ReconStatus, { icon: IconName; fg: string; bg: string }> = {
   exact: { icon: 'check', fg: colors.primaryDark, bg: colors.primarySoft },
@@ -95,12 +96,11 @@ function Badge({ status }: { status: ReconStatus }) {
   );
 }
 
-function Note({ text, tone = 'info', children }: { text: string; tone?: 'info' | 'warn' | 'error' | 'ok'; children?: ReactNode }) {
-  const fg = tone === 'info' ? colors.info : tone === 'ok' ? colors.primaryDark : colors.danger;
+function Note({ text, tone = 'info', icon, children }: { text: string; tone?: 'info' | 'warn' | 'error' | 'ok'; icon?: 'offline' | 'receipt-diff'; children?: ReactNode }) {
   return (
     <View style={s.note} accessibilityLiveRegion="polite" accessibilityRole={tone === 'error' ? 'alert' : undefined}>
       <View style={s.line}>
-        <Icon name={tone === 'info' ? 'info' : tone === 'ok' ? 'check' : 'alert'} size={18} color={fg} />
+        <FeedbackIcon name={icon || (tone === 'ok' ? 'success' : tone === 'info' ? 'info' : 'receipt-diff')} size="alert" />
         <Text style={[p.body, s.flex]}>{text}</Text>
       </View>
       {children}
@@ -431,7 +431,7 @@ export function ReceiptReconciliation({ trip, storeName, ticket, attachedPhoto, 
     body = (
       <>
         {busy ? <Loading text={busy === 'check' ? c.checking : c.reading} /> : null}
-        {error ? <Note tone="error" text={c.errors[error]} /> : null}
+        {error ? <Note tone="error" icon={error === 'offline' ? 'offline' : 'receipt-diff'} text={c.errors[error]} /> : null}
         {message ? <Note tone="error" text={message} /> : null}
         {!busy && blocked ? (
           <>
@@ -524,7 +524,7 @@ export function ReceiptReconciliation({ trip, storeName, ticket, attachedPhoto, 
           <Text style={p.muted}>{c.addPhotoHint}</Text>
           {busy === 'read' ? <Loading text={c.reading} /> : (
             <>
-              {error ? <Note tone="error" text={c.errors[error]} /> : null}
+              {error ? <Note tone="error" icon={error === 'offline' ? 'offline' : 'receipt-diff'} text={c.errors[error]} /> : null}
               {message ? <Note tone="error" text={message} /> : null}
               <View style={p.row}>
                 <Pill label={c.camera} onPress={() => void read('camera')} />
@@ -572,7 +572,12 @@ export function ReceiptReconciliation({ trip, storeName, ticket, attachedPhoto, 
             <Pill key={f} role="radio" on={filter === f} label={c.filter(c.filters[f], counts[f])} onPress={() => setFilter(f)} />
           ))}
         </View>
-        {!shown.length && changes.length + exact.length && filter !== 'changes' ? <Text style={p.muted}>{c.emptyFilter}</Text> : null}
+        {!shown.length && changes.length + exact.length && filter !== 'changes' ? (
+          <View style={{ alignItems: 'center', gap: space.sm }}>
+            <FeedbackIcon name="empty-search" size="empty" />
+            <Text style={p.muted}>{c.emptyFilter}</Text>
+          </View>
+        ) : null}
         {shown.map((row) => (
           <DiffRow key={row.id} row={row} decision={decisions[row.id]} onDecide={(d) => decide(row.id, d)} onSplit={() => setSplit([...split, row.group!.id])} />
         ))}
@@ -688,7 +693,7 @@ export function ReconciliationSummary({ trip }: { trip: Trip }) {
 const s = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   grow: { flexGrow: 1, flexShrink: 1, flexBasis: 140, alignItems: 'center' },
-  line: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
+  line: { flexDirection: 'row', gap: space.sm, alignItems: 'center' },
   actions: { flexDirection: 'row', gap: space.sm, alignItems: 'center' },
   pill: {
     minHeight: layout.minTouchTarget, minWidth: layout.minTouchTarget, maxWidth: '100%',

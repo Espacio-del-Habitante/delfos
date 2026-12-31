@@ -4,6 +4,7 @@ export type AppAlert = {
   id: number;
   message: string;
   tone: AlertTone;
+  icon?: import('./feedbackSize').FeedbackName;
 };
 
 type Listener = (alert: AppAlert | null) => void;
@@ -17,10 +18,10 @@ function emit() {
 }
 
 /** Muestra un aviso encima de toda la app. Uno nuevo reemplaza al anterior. */
-export function showAlert(message: string, tone: AlertTone = 'info') {
+export function showAlert(message: string, tone: AlertTone = 'info', icon?: import('./feedbackSize').FeedbackName) {
   const text = String(message || '').trim();
   if (!text) return;
-  current = { id: ++seq, message: text, tone };
+  current = { id: ++seq, message: text, tone, icon };
   emit();
 }
 

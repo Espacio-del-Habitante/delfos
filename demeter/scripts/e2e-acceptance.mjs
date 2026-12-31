@@ -3,6 +3,7 @@
  * Cada contexto de Playwright usa almacenamiento vacío: no toca datos reales.
  */
 import { chromium } from 'playwright-core';
+import { acceptAppConfirm, confirmAppDialog } from './accept-confirm.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -63,7 +64,7 @@ async function openApp(browser, { width = 390, height = 844, clock } = {}) {
     timezoneId: 'America/Bogota',
   });
   const page = await context.newPage();
-  page.on('dialog', (d) => d.accept());
+  await acceptAppConfirm(page);
   await page.addInitScript((initialClock) => {
     localStorage.setItem('@tour_guide:mercapp-welcome-v3', 'completed');
     if (initialClock && !sessionStorage.getItem('e2e-clock')) {
@@ -250,6 +251,7 @@ try {
     // Quitar café desde la ficha.
     await page.getByText('cafe', { exact: true }).first().click();
     await page.getByRole('button', { name: 'Quitar cafe' }).click();
+    await confirmAppDialog(page);
     await page.waitForTimeout(400);
     let mid = activeTrip(await stored(page));
     const afterRemove = lineTotal(mid) === 391700 && mid.items.length === 6 && (await visibleHas(page, '$8.300'));
@@ -792,6 +794,7 @@ try {
     await go(page, 'Historial');
     await page.getByLabel(/Ver compras de/).first().click();
     await page.getByRole('button', { name: 'Anular compra' }).click();
+    await confirmAppDialog(page);
     await page.getByLabel('Volver al historial').click();
 
     await setClock(page, '2027-03-05T17:00:00.000Z');
@@ -822,6 +825,7 @@ try {
       const detail = await bodyText(page);
       if (detail.includes(cop(40400))) {
         await page.getByRole('button', { name: 'Anular compra' }).click();
+    await confirmAppDialog(page);
         voided = true;
         await page.getByLabel('Volver al historial').click();
         break;
@@ -968,6 +972,7 @@ try {
     const seen = await visibleHas(page, 'producto 50');
     await page.getByText('producto 50').first().click();
     await page.getByRole('button', { name: 'Quitar producto 50' }).click();
+    await confirmAppDialog(page);
     await page.waitForTimeout(300);
     const after = activeTrip(await stored(page));
     const ok = trip.items.length === 50 && seen && after.items.length === 49;
@@ -1132,6 +1137,7 @@ try {
     await go(page, 'Ajustes');
     await page.getByPlaceholder('Pega aquí el texto de la copia').fill('{esto no es un respaldo');
     await page.getByRole('button', { name: 'Recuperar copia pegada' }).click();
+    await confirmAppDialog(page);
     await page.waitForTimeout(600);
     const trip = activeTrip(await stored(page));
     const text = await bodyText(page);

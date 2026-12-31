@@ -270,9 +270,9 @@ export function ExpiryPanel({
         {web && reminderStatus === 'denied' ? <Text style={s.meta}>{c.webDeniedHelp}</Text> : null}
         {!web && reminderStatus === 'active' ? <Text style={s.meta}>{c.nativeOn}</Text> : null}
         {!web && (reminderStatus === 'denied' || reminderStatus === 'unsupported') ? (
-          <Notice text={c.denied} tone="warn" />
+          <Notice text={c.denied} tone="warn" icon="expiry" />
         ) : null}
-        {reminderStatus === 'error' ? <Notice text={c.failed} tone="warn" /> : null}
+        {reminderStatus === 'error' ? <Notice text={c.failed} tone="warn" icon="expiry" /> : null}
         {!settings.enabled || reminderStatus === 'denied' || reminderStatus === 'error' ? (
           <Button
             label={settings.enabled ? c.retry : c.enable}
@@ -298,7 +298,7 @@ export function ExpiryPanel({
     const trip = state.trips.find((t) => t.id === current.tripId);
     const item = trip?.items.find((i) => i.id === current.itemId);
     const batch = item?.expiryBatches?.find((b) => b.id === current.batchId);
-    if (!trip || !item || !batch) return <Notice text={c.missing} tone="warn" />;
+    if (!trip || !item || !batch) return <Notice text={c.missing} tone="warn" icon="expiry" />;
 
     const days = daysUntilExpiry(batch.date, now);
     const expired = days < 0;
@@ -390,7 +390,7 @@ export function ExpiryPanel({
           </View>
         </View>
         {expired && batch.status === 'available' ? (
-          <Notice text={c.expired} tone="warn" />
+          <Notice text={c.expired} tone="warn" icon="expiry" />
         ) : (
           <View style={[s.card, s.inline, { alignItems: 'flex-start' }]}>
             <Icon name="info" size={20} color={colors.secondary} />

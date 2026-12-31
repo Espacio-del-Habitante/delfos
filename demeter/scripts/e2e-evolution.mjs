@@ -4,6 +4,7 @@
  * Las respuestas del LLM y las notificaciones son simuladas; las acciones se hacen en la interfaz.
  */
 import { chromium } from 'playwright-core';
+import { acceptAppConfirm, confirmAppDialog } from './accept-confirm.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -176,7 +177,7 @@ async function open(t, opts = {}) {
     a.page = page;
     page.setDefaultTimeout(8000);
     page.setDefaultNavigationTimeout(60000);
-    page.on('dialog', (d) => d.accept());
+    await acceptAppConfirm(page);
     page.on('pageerror', (e) => t.pageErrors.push(e.message));
     await page.goto(BASE, { waitUntil: 'domcontentloaded' });
     await ready(a);
@@ -1244,6 +1245,7 @@ test('E26', 'Funciones locales sin conexión', async (t) => {
   await see(a, '$18.000 / kg');
   await closeDialog(a);
   await click(a, 'Salir');
+  await confirmAppDialog(a.page, { optional: true });
 
   await openMeals(a);
   await click(a, 'Generar recetas con IA');
@@ -1387,6 +1389,7 @@ test('E28', 'Resoluciones móviles y escritorio, accesibilidad y teclado', async
     await check('Edición de producto', control(a, 'Guardar producto'));
     await closeDialog(a);
     await click(a, 'Salir');
+    await confirmAppDialog(a.page, { optional: true });
 
     const card = await inflation(a);
     await check('Estadísticas', card.getByRole('radio', { name: 'Comparar precios: Todo' }));
@@ -1511,6 +1514,7 @@ test('E29', 'Respuesta inválida y timeout del LLM', async (t) => {
   assert.equal(await control(a, 'Editar producto B').count(), 0);
   await closeDialog(a);
   await click(a, 'Salir');
+  await confirmAppDialog(a.page, { optional: true });
 
   await openMeals(a);
   a.ai.mode = 'ok';

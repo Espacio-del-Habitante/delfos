@@ -10,6 +10,7 @@ import { BottomNav, navPillTop, type BottomNavId } from '../shared/BottomNav';
 import { TourBootstrap } from '../features/onboarding/TourBootstrap';
 import { colors } from '../shared/theme';
 import { AlertHost } from '../shared/AlertHost';
+import { ConfirmHost } from '../shared/ConfirmHost';
 import { ProductVisualProvider } from '../shared/ProductIcon';
 import { getActiveTrip, getState, subscribe } from '../services/store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -81,6 +82,7 @@ export function AppRoot() {
         }}
       />
       <TourBootstrap go={setTab} forceToken={tourForce} />
+      <ConfirmHost />
       <AlertHost />
     </View>
     </ProductVisualProvider>

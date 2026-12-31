@@ -3,6 +3,7 @@
  * Uso: E2E_BASE_URL=http://127.0.0.1:8081/ E2E_OUT=/tmp/out node scripts/e2e-field-ux.mjs
  */
 import { chromium } from 'playwright-core';
+import { acceptAppConfirm } from './accept-confirm.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -80,7 +81,7 @@ async function open(t, prepare = () => {}) {
   const page = await context.newPage();
   t.page = page;
   page.setDefaultTimeout(8000);
-  page.on('dialog', (d) => d.accept());
+  await acceptAppConfirm(page);
   page.on('pageerror', (e) => t.errors.push(e.message));
   await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await page.getByRole('tab', { name: 'Mercado', exact: true }).waitFor({ timeout: 60000 });
