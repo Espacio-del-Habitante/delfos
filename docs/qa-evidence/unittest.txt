@@ -1,0 +1,170 @@
+test_biweekly_complete_uses_half_fixed (test_allocation.AllocationAndEmergencyTests.test_biweekly_complete_uses_half_fixed) ... ok
+test_biweekly_partial_scales_vs_period_expected (test_allocation.AllocationAndEmergencyTests.test_biweekly_partial_scales_vs_period_expected) ... ok
+test_biweekly_shortfall_vs_period_fixed (test_allocation.AllocationAndEmergencyTests.test_biweekly_shortfall_vs_period_fixed)
+Cheque completo menor a fijos de quincena → warning; no exige fijos del mes. ... ok
+test_complete_income_shortfall_keeps_warning (test_allocation.AllocationAndEmergencyTests.test_complete_income_shortfall_keeps_warning) ... ok
+test_confirm_cushion_creates_account_and_transfer (test_allocation.AllocationAndEmergencyTests.test_confirm_cushion_creates_account_and_transfer) ... ok
+test_confirm_cushion_uses_existing_account (test_allocation.AllocationAndEmergencyTests.test_confirm_cushion_uses_existing_account) ... ok
+test_confirm_fixed_desglose_one_expense_per_line (test_allocation.AllocationAndEmergencyTests.test_confirm_fixed_desglose_one_expense_per_line) ... ok
+test_confirm_fixed_split_does_not_exceed_income (test_allocation.AllocationAndEmergencyTests.test_confirm_fixed_split_does_not_exceed_income) ... ok
+test_confirm_fixed_total_one_expense (test_allocation.AllocationAndEmergencyTests.test_confirm_fixed_total_one_expense)
+Modo Total: una línea agregada → un solo expense (sin split silencioso). ... ok
+test_cushion_copy_names_operating_account (test_allocation.AllocationAndEmergencyTests.test_cushion_copy_names_operating_account) ... ok
+test_emergency_months_uses_linked_balance_only (test_allocation.AllocationAndEmergencyTests.test_emergency_months_uses_linked_balance_only) ... ok
+test_emergency_months_zero_without_linked_accounts (test_allocation.AllocationAndEmergencyTests.test_emergency_months_zero_without_linked_accounts) ... ok
+test_income_insufficient_caps_fixed_zeros_rest (test_allocation.AllocationAndEmergencyTests.test_income_insufficient_caps_fixed_zeros_rest) ... ok
+test_partial_income_scales_fixed_no_warning (test_allocation.AllocationAndEmergencyTests.test_partial_income_scales_fixed_no_warning)
+income_is_complete=false → fijos * (ingreso / plantilla); sin shortfall. ... ok
+test_period_divisor (test_allocation.AllocationAndEmergencyTests.test_period_divisor) ... ok
+test_propose_sum_leq_income (test_allocation.AllocationAndEmergencyTests.test_propose_sum_leq_income) ... ok
+test_savings_kpi_null_without_month_income (test_allocation.AllocationAndEmergencyTests.test_savings_kpi_null_without_month_income) ... ok
+test_savings_kpi_uses_real_month_income (test_allocation.AllocationAndEmergencyTests.test_savings_kpi_uses_real_month_income) ... ok
+test_split_exact_sums_to_total (test_allocation.AllocationAndEmergencyTests.test_split_exact_sums_to_total) ... ok
+test_weekly_complete_uses_quarter_fixed (test_allocation.AllocationAndEmergencyTests.test_weekly_complete_uses_quarter_fixed) ... ok
+test_ai_models_endpoint_returns_fallback_catalog (test_api.AiSettingsTestCase.test_ai_models_endpoint_returns_fallback_catalog) ... ok
+test_analyze_text_fallback_on_integration_error (test_api.AiSettingsTestCase.test_analyze_text_fallback_on_integration_error) ... ok
+test_analyze_text_uses_active_integration (test_api.AiSettingsTestCase.test_analyze_text_uses_active_integration) ... ok
+test_api_key_never_returned_plaintext (test_api.AiSettingsTestCase.test_api_key_never_returned_plaintext) ... ok
+test_get_settings_defaults_no_key (test_api.AiSettingsTestCase.test_get_settings_defaults_no_key) ... ok
+test_ocr_image_fallback_on_integration_error (test_api.AiSettingsTestCase.test_ocr_image_fallback_on_integration_error) ... ok
+test_ocr_image_uses_active_integration (test_api.AiSettingsTestCase.test_ocr_image_uses_active_integration) ... ok
+test_registry_selects_compatible (test_api.AiSettingsTestCase.test_registry_selects_compatible) ... ok
+test_registry_selects_gemini (test_api.AiSettingsTestCase.test_registry_selects_gemini) ... ok
+test_registry_selects_local_when_cloud_disabled (test_api.AiSettingsTestCase.test_registry_selects_local_when_cloud_disabled) ... ok
+test_saving_without_key_keeps_previous (test_api.AiSettingsTestCase.test_saving_without_key_keeps_previous) ... ok
+test_test_endpoint_reports_status_without_network (test_api.AiSettingsTestCase.test_test_endpoint_reports_status_without_network) ... ok
+test_account_crud_and_delete_nullifies_movements (test_api.ApiTestCase.test_account_crud_and_delete_nullifies_movements) ... ok
+test_add_investment_registers_asset_in_catalog (test_api.ApiTestCase.test_add_investment_registers_asset_in_catalog) ... ok
+test_backup_export_round_trip_and_no_secrets (test_api.ApiTestCase.test_backup_export_round_trip_and_no_secrets) ... ok
+test_category_create_requires_name (test_api.ApiTestCase.test_category_create_requires_name) ... ok
+test_category_crud (test_api.ApiTestCase.test_category_crud) ... ok
+test_category_not_found (test_api.ApiTestCase.test_category_not_found) ... ok
+test_confirm_analysis_saves_suggested_category (test_api.ApiTestCase.test_confirm_analysis_saves_suggested_category) ... ok
+test_create_withdrawal_via_api (test_api.ApiTestCase.test_create_withdrawal_via_api) ... ok
+test_expense_update_and_delete (test_api.ApiTestCase.test_expense_update_and_delete) ... ok
+test_expense_update_and_delete_adjusts_balance (test_api.ApiTestCase.test_expense_update_and_delete_adjusts_balance) ... ok
+test_expenses_import_csv_preview_and_confirm (test_api.ApiTestCase.test_expenses_import_csv_preview_and_confirm) ... ok
+test_export_csv_header_and_rows (test_api.ApiTestCase.test_export_csv_header_and_rows) ... ok
+test_finance_payload_includes_categories (test_api.ApiTestCase.test_finance_payload_includes_categories) ... ok
+test_finance_payload_includes_movement_filters (test_api.ApiTestCase.test_finance_payload_includes_movement_filters) ... ok
+test_frontend_catch_all_does_not_swallow_unknown_api (test_api.ApiTestCase.test_frontend_catch_all_does_not_swallow_unknown_api) ... ok
+test_import_csv_preview_and_confirm_round_trip (test_api.ApiTestCase.test_import_csv_preview_and_confirm_round_trip) ... ok
+test_income_update_and_delete (test_api.ApiTestCase.test_income_update_and_delete) ... ok
+test_income_update_and_delete_adjusts_balance (test_api.ApiTestCase.test_income_update_and_delete_adjusts_balance) ... ok
+test_incomes_import_csv_preview_and_confirm (test_api.ApiTestCase.test_incomes_import_csv_preview_and_confirm) ... ok
+test_investment_assets_seeded_and_create_endpoint (test_api.ApiTestCase.test_investment_assets_seeded_and_create_endpoint) ... ok
+test_investment_update_and_delete (test_api.ApiTestCase.test_investment_update_and_delete) ... ok
+test_investments_ocr_503_when_vision_model_missing (test_api.ApiTestCase.test_investments_ocr_503_when_vision_model_missing) ... ok
+test_investments_ocr_confirm_requires_rows (test_api.ApiTestCase.test_investments_ocr_confirm_requires_rows) ... ok
+test_investments_ocr_confirm_saves_rows (test_api.ApiTestCase.test_investments_ocr_confirm_saves_rows) ... ok
+test_investments_ocr_mocked (test_api.ApiTestCase.test_investments_ocr_mocked) ... ok
+test_investments_ocr_requires_image (test_api.ApiTestCase.test_investments_ocr_requires_image) ... ok
+test_investments_template_csv_has_header_and_examples (test_api.ApiTestCase.test_investments_template_csv_has_header_and_examples) ... ok
+test_legacy_categories_migration (test_api.ApiTestCase.test_legacy_categories_migration) ... ok
+test_not_found_errors (test_api.ApiTestCase.test_not_found_errors) ... ok
+test_note_update_and_delete (test_api.ApiTestCase.test_note_update_and_delete) ... ok
+test_notes_import_csv_preview_and_confirm (test_api.ApiTestCase.test_notes_import_csv_preview_and_confirm) ... ok
+test_portfolio_buy_sell_rebuy_and_deposit_excluded (test_api.ApiTestCase.test_portfolio_buy_sell_rebuy_and_deposit_excluded) ... ok
+test_portfolio_cash_warning_when_negative (test_api.ApiTestCase.test_portfolio_cash_warning_when_negative) ... ok
+test_portfolio_dca_buy_and_sell (test_api.ApiTestCase.test_portfolio_dca_buy_and_sell) ... ok
+test_portfolio_deposit_with_usd_asset_stays_in_cash (test_api.ApiTestCase.test_portfolio_deposit_with_usd_asset_stays_in_cash) ... ok
+test_portfolio_dividend_and_deposit_ignored (test_api.ApiTestCase.test_portfolio_dividend_and_deposit_ignored) ... ok
+test_portfolio_empty (test_api.ApiTestCase.test_portfolio_empty) ... ok
+test_portfolio_missing_quote_fallback (test_api.ApiTestCase.test_portfolio_missing_quote_fallback) ... ok
+test_portfolio_strongest_by_market_value (test_api.ApiTestCase.test_portfolio_strongest_by_market_value) ... ok
+test_portfolio_withdrawal_fields_and_net_contributions (test_api.ApiTestCase.test_portfolio_withdrawal_fields_and_net_contributions) ... ok
+test_reset_clears_data (test_api.ApiTestCase.test_reset_clears_data) ... ok
+test_reset_requires_confirmation (test_api.ApiTestCase.test_reset_requires_confirmation) ... ok
+test_root_serves_without_crashing (test_api.ApiTestCase.test_root_serves_without_crashing) ... ok
+test_apply_profile_rejects_empty (test_api.AssistantProfileTestCase.test_apply_profile_rejects_empty) ... ok
+test_assistant_chat_persists_turn (test_api.AssistantProfileTestCase.test_assistant_chat_persists_turn) ... ok
+test_assistant_context_pack (test_api.AssistantProfileTestCase.test_assistant_context_pack) ... ok
+test_assistant_debug_payload_when_enabled (test_api.AssistantProfileTestCase.test_assistant_debug_payload_when_enabled) ... [assistant] chat.start {"message": "¿Qué tal mi activo ACWI?", "thread_id": "thread_001", "portfolio_kpi": {"top_asset": null, "top_weight_percent": null, "position_count": 0, "basis": "cost", "cash_available_usd": 0.0}, "prompt_chars": 9271}
+[assistant] chat.llm {"reply_preview": "Mirando ACWI.", "off_topic": false, "follow_ups": [], "finance_query_raw": {}, "lookup_raw": null, "has_movement_draft": false, "has_account_draft": false, "has_profile_patch": false, "provider": "_Fake"}
+[assistant] chat.resolved {"has_mov_items": false, "finance_query": null, "lookup_count": null, "skipped_query_because_movement": false}
+[assistant] chat.done {"reply_preview": "Mirando ACWI."}
+ok
+test_assistant_multi_thread_and_shared_memory (test_api.AssistantProfileTestCase.test_assistant_multi_thread_and_shared_memory) ... ok
+test_buscar_command_and_lookup_intent (test_api.AssistantProfileTestCase.test_buscar_command_and_lookup_intent) ... ok
+test_chat_account_draft_apply (test_api.AssistantProfileTestCase.test_chat_account_draft_apply) ... ok
+test_chat_asks_clarification_without_draft_items (test_api.AssistantProfileTestCase.test_chat_asks_clarification_without_draft_items) ... ok
+test_chat_finance_query_appends_factual (test_api.AssistantProfileTestCase.test_chat_finance_query_appends_factual) ... ok
+test_chat_finance_query_goals_appends_factual (test_api.AssistantProfileTestCase.test_chat_finance_query_goals_appends_factual) ... ok
+test_chat_movement_draft_confirm_saves_expense (test_api.AssistantProfileTestCase.test_chat_movement_draft_confirm_saves_expense) ... ok
+test_chat_multi_movement_draft (test_api.AssistantProfileTestCase.test_chat_multi_movement_draft) ... ok
+test_chat_profile_suggestion_requires_confirm (test_api.AssistantProfileTestCase.test_chat_profile_suggestion_requires_confirm) ... ok
+test_context_pack_portfolio_kpi_with_positions (test_api.AssistantProfileTestCase.test_context_pack_portfolio_kpi_with_positions) ... ok
+test_finance_query_goals_and_accounts (test_api.AssistantProfileTestCase.test_finance_query_goals_and_accounts) ... ok
+test_finance_query_resolver_portfolio_metrics (test_api.AssistantProfileTestCase.test_finance_query_resolver_portfolio_metrics) ... ok
+test_fixed_expenses_always_recomputes_monthly_total (test_api.AssistantProfileTestCase.test_fixed_expenses_always_recomputes_monthly_total) ... ok
+test_goal_requires_title (test_api.AssistantProfileTestCase.test_goal_requires_title) ... ok
+test_goals_crud (test_api.AssistantProfileTestCase.test_goals_crud) ... ok
+test_goals_for_prompt_includes_current_amount (test_api.AssistantProfileTestCase.test_goals_for_prompt_includes_current_amount) ... ok
+test_profile_migrates_and_patches (test_api.AssistantProfileTestCase.test_profile_migrates_and_patches) ... ok
+test_sanitize_profile_patch_drops_nulls (test_api.AssistantProfileTestCase.test_sanitize_profile_patch_drops_nulls) ... ok
+test_summarize_alias_too_short (test_api.AssistantProfileTestCase.test_summarize_alias_too_short) ... ok
+test_summarize_compacts_old_messages (test_api.AssistantProfileTestCase.test_summarize_compacts_old_messages) ... ok
+test_common_broker_date_formats_normalize_to_iso (test_api.OcrRefinementTestCase.test_common_broker_date_formats_normalize_to_iso) ... ok
+test_ocr_row_with_spanish_date_not_flagged_unrecognized (test_api.OcrRefinementTestCase.test_ocr_row_with_spanish_date_not_flagged_unrecognized) ... ok
+test_parse_spanish_date (test_api.OcrRefinementTestCase.test_parse_spanish_date) ... ok
+test_refine_buy_computes_unit_price_and_total (test_api.OcrRefinementTestCase.test_refine_buy_computes_unit_price_and_total) ... ok
+test_refine_buy_derives_amount_usd_from_total (test_api.OcrRefinementTestCase.test_refine_buy_derives_amount_usd_from_total) ... ok
+test_refine_flags_cop_hallucination (test_api.OcrRefinementTestCase.test_refine_flags_cop_hallucination) ... ok
+test_refine_flags_quantity_price_mismatch (test_api.OcrRefinementTestCase.test_refine_flags_quantity_price_mismatch) ... ok
+test_vision_normalize_spanish_date_and_refine (test_api.OcrRefinementTestCase.test_vision_normalize_spanish_date_and_refine) ... ok
+test_complete_json_includes_response_format (test_api.OpenAICompatiblePayloadTestCase.test_complete_json_includes_response_format) ... ok
+test_vision_json_omits_response_format (test_api.OpenAICompatiblePayloadTestCase.test_vision_json_omits_response_format) ... ok
+test_get_quote_settings_no_keys_exposed (test_api.QuoteSettingsApiTestCase.test_get_quote_settings_no_keys_exposed) ... ok
+test_save_quote_settings_masks_keys (test_api.QuoteSettingsApiTestCase.test_save_quote_settings_masks_keys) ... ok
+test_test_quote_settings_mocked (test_api.QuoteSettingsApiTestCase.test_test_quote_settings_mocked) ... ok
+test_allocation_fixed_expense_lowers_savings (test_kpis_golden.KpisGoldenTests.test_allocation_fixed_expense_lowers_savings) ... FAIL
+test_emergency_months_with_linked_account (test_kpis_golden.KpisGoldenTests.test_emergency_months_with_linked_account) ... ok
+test_month_uses_business_date_not_created_at_only (test_kpis_golden.KpisGoldenTests.test_month_uses_business_date_not_created_at_only)
+Un gasto con date del mes cuenta aunque created_at sea otro (vía _sum_month). ... ok
+test_savings_null_without_income (test_kpis_golden.KpisGoldenTests.test_savings_null_without_income) ... ok
+test_savings_positive_income_gt_expense (test_kpis_golden.KpisGoldenTests.test_savings_positive_income_gt_expense) ... ok
+test_transfer_to_goal_does_not_count_as_expense (test_kpis_golden.KpisGoldenTests.test_transfer_to_goal_does_not_count_as_expense) ... ok
+test_api_movements_query_params (test_movements_pagination.MovementsPaginationTests.test_api_movements_query_params) ... ok
+test_finance_preview_stays_short (test_movements_pagination.MovementsPaginationTests.test_finance_preview_stays_short) ... ok
+test_list_movements_date_range_inclusive (test_movements_pagination.MovementsPaginationTests.test_list_movements_date_range_inclusive) ... ok
+test_list_movements_kind_and_q (test_movements_pagination.MovementsPaginationTests.test_list_movements_kind_and_q) ... ok
+test_list_movements_pagination (test_movements_pagination.MovementsPaginationTests.test_list_movements_pagination) ... ok
+test_buy_fee_excluded_from_cost_subtracted_in_pnl (test_portfolio_accounting.PortfolioAccountingTestCase.test_buy_fee_excluded_from_cost_subtracted_in_pnl) ... ok
+test_buy_without_deposit_negative_cash_warning (test_portfolio_accounting.PortfolioAccountingTestCase.test_buy_without_deposit_negative_cash_warning) ... ok
+test_dca_sell (test_portfolio_accounting.PortfolioAccountingTestCase.test_dca_sell) ... ok
+test_deposit_and_withdrawal_net_contributions (test_portfolio_accounting.PortfolioAccountingTestCase.test_deposit_and_withdrawal_net_contributions) ... ok
+test_deposit_no_usd_position (test_portfolio_accounting.PortfolioAccountingTestCase.test_deposit_no_usd_position) ... ok
+test_deposit_then_buy_cash (test_portfolio_accounting.PortfolioAccountingTestCase.test_deposit_then_buy_cash) ... ok
+test_dividend_unchanged_position (test_portfolio_accounting.PortfolioAccountingTestCase.test_dividend_unchanged_position) ... ok
+test_hapi_signed_buy_total (test_portfolio_accounting.PortfolioAccountingTestCase.test_hapi_signed_buy_total)
+Hapi exports negative Total on buys; cost and cash must use positive magnitude. ... ok
+test_partial_sell (test_portfolio_accounting.PortfolioAccountingTestCase.test_partial_sell) ... ok
+test_sell_fee_tracked_separately_from_gross_realized (test_portfolio_accounting.PortfolioAccountingTestCase.test_sell_fee_tracked_separately_from_gross_realized) ... ok
+test_simple_buy (test_portfolio_accounting.PortfolioAccountingTestCase.test_simple_buy) ... ok
+test_golden_pnl_and_strongest (test_portfolio_kpis_golden.PortfolioKpisGoldenTests.test_golden_pnl_and_strongest) ... ok
+test_all_fail_missing (test_quote_service.QuoteServiceTestCase.test_all_fail_missing) ... ok
+test_api_fail_imported_fallback (test_quote_service.QuoteServiceTestCase.test_api_fail_imported_fallback) ... ok
+test_cash_fixed_price (test_quote_service.QuoteServiceTestCase.test_cash_fixed_price) ... ok
+test_divergence_warning (test_quote_service.QuoteServiceTestCase.test_divergence_warning) ... /home/ubuntu/.local/lib/python3.12/site-packages/yfinance/scrapers/quote.py:52: DeprecationWarning: 'Ticker.fast_info' is deprecated, use 'Ticker.info' instead.
+  warnings.warn("'Ticker.fast_info' is deprecated, use 'Ticker.info' instead.", DeprecationWarning)
+ok
+test_infer_crypto_overrides_wrong_etf (test_quote_service.QuoteServiceTestCase.test_infer_crypto_overrides_wrong_etf) ... ok
+test_invalid_crypto_missing (test_quote_service.QuoteServiceTestCase.test_invalid_crypto_missing) ... ok
+test_no_keys_uses_yfinance_ok (test_quote_service.QuoteServiceTestCase.test_no_keys_uses_yfinance_ok) ... ok
+test_normalize_crypto (test_quote_service.QuoteServiceTestCase.test_normalize_crypto) ... ok
+test_premium_fail_yfinance_fallback (test_quote_service.QuoteServiceTestCase.test_premium_fail_yfinance_fallback) ... ok
+test_twelve_data_wins_when_configured (test_quote_service.QuoteServiceTestCase.test_twelve_data_wins_when_configured) ... ok
+test_twelve_fail_alpha_fallback (test_quote_service.QuoteServiceTestCase.test_twelve_fail_alpha_fallback) ... ok
+
+======================================================================
+FAIL: test_allocation_fixed_expense_lowers_savings (test_kpis_golden.KpisGoldenTests.test_allocation_fixed_expense_lowers_savings)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/agent/repos/delfos/backend/tests/test_kpis_golden.py", line 140, in test_allocation_fixed_expense_lowers_savings
+    self.assertEqual(kpis["month_summary"]["expense"], 1_500_000)
+AssertionError: 0.0 != 1500000
+
+----------------------------------------------------------------------
+Ran 146 tests in 0.902s
+
+FAILED (failures=1)

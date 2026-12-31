@@ -1,0 +1,502 @@
+[
+  {
+    "id": "PLN-00",
+    "title": "Reset de libro aislado",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "HTTP 200",
+    "actual": "HTTP 200",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "BKP-01",
+    "title": "Reset exige RESTABLECER",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "HTTP 400",
+    "actual": "HTTP 400",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "PLN-01",
+    "title": "Instalacion nueva sin onboarding",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "onboarding_completed false",
+    "actual": "HTTP 200 completed=False",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "PLN-02",
+    "title": "Completar y editar perfil",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "HTTP 200",
+    "actual": "HTTP 200",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "PLN-03",
+    "title": "Crear meta de emergencia",
+    "kind": "API",
+    "status": "FAIL",
+    "expected": "meta creada",
+    "actual": "HTTP 201 goal_001",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "PLN-04",
+    "title": "Cuentas operativa, emergencia y broker",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "tres cuentas",
+    "actual": "200,200,200",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "PLN-05",
+    "title": "Avance de meta = saldo enlazado",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "3000000",
+    "actual": "current 3000000.0",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "PLN-06",
+    "title": "Meta suma varias cuentas enlazadas",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "3500000",
+    "actual": "current 3500000.0",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "PLN-07",
+    "title": "KPI ahorro con ingreso del libro",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "80.0",
+    "actual": "80.0 delta 60.0",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "PLN-08",
+    "title": "Propuesta con ingreso suficiente",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "fijos 1500000",
+    "actual": "HTTP 200 fixed 1500000.0 warning None",
+    "severity": "alta",
+    "evidence": "[{\"kind\": \"fixed_expense\", \"amount\": 1500000.0, \"enabled\": true, \"label\": \"Gastos fijos del mes\"}, {\"kind\": \"emergency\", \"amount\": 1000000.0, \"enabled\": true, \"label\": \"¿Aportas a emergencia? · Fondo de emergencia (te faltan ~3.7 meses)\"}, {\"kind\": \"investment\", \"amount\": 500000.0, \"enabled\": true, \"label\": \"Inversión · Broker COP\"}, {\"kind\": \"cushion\", \"amount\": 500000.0, \"enabled\": true, \"label\": \"¿Apartas el 10% de colchón?\"}]"
+  },
+  {
+    "id": "PLN-09",
+    "title": "Propuesta con ingreso insuficiente",
+    "kind": "API",
+    "status": "FAIL",
+    "expected": "warning de ingreso insuficiente",
+    "actual": "HTTP 200 warning None",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "PLN-10",
+    "title": "Ingreso parcial escala fijos",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "180000",
+    "actual": "fixed 180000.0 warning None",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "PLN-11-biweekly",
+    "title": "Frecuencia biweekly divide fijos",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "750000.0",
+    "actual": "fixed 750000.0",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "PLN-11-weekly",
+    "title": "Frecuencia weekly divide fijos",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "375000.0",
+    "actual": "fixed 375000.0",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "PLN-12",
+    "title": "Confirmar fijos baja ahorro",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "gasto mes 2500000 y ahorro 50%",
+    "actual": "HTTP confirm 200 expense 2500000.0 savings 50.0",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "PLN-13",
+    "title": "Rechazar todas las lineas no mueve saldos",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "mismo numero de gastos",
+    "actual": "antes 2 despues 2 HTTP 200",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "PLN-14",
+    "title": "Editar y confirmar aporte a emergencia",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "Emergencia +100000",
+    "actual": "edited True HTTP 200 antes 3000000.0 despues 3100000.0 conf None",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "PLN-15",
+    "title": "Colchon propuesto no se mueve solo",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "linea cushion presente",
+    "actual": "{\"amount\": 500000.0, \"enabled\": true, \"accepted\": false, \"to_account_id\": null}",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "PLN-16",
+    "title": "Reserva de inversion presente",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "linea investment",
+    "actual": "{\"amount\": 500000.0, \"enabled\": true, \"to_account_id\": \"account_003\", \"disabled_reason\": null}",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "INV-01",
+    "title": "Compras a distinto precio y venta parcial",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "cantidad abierta 15",
+    "actual": "qty 15.0 avg 110.0 cost 1650.0 keys ['asset', 'asset_type', 'average_cost_usd', 'cost_basis_usd', 'currency', 'delay_label', 'dividends_usd', 'fees_paid_usd', 'is_delayed', 'market_price_usd', 'market_value_usd', 'price_source'] realized_total 100.0 cash -585.0 deposits 1000.0 div 15.0",
+    "severity": "alta",
+    "evidence": "{\"asset\": \"AAPL\", \"asset_type\": \"stock\", \"average_cost_usd\": 110.0, \"cost_basis_usd\": 1650.0, \"currency\": \"USD\", \"delay_label\": \"delayed ~15min\", \"dividends_usd\": 15.0, \"fees_paid_usd\": 0.0, \"is_delayed\": true, \"market_price_usd\": 337.38, \"market_value_usd\": 5060.7, \"price_source\": \"live_quote\", \"price_source_label\": \"Cotización actual\", \"quantity\": 15.0, \"quote_candidates\": [{\"price\": 337.3800048828125, \"provider\": \"yfinance\", \"timestamp\": \"2026-12-31T20:12:03.775312+00:00\"}], \"quote_confidence\": \"ok\", \"quote_confidence_label\": \"Confiable\", \"quote_provider\": \"yfinance\", \"quote_provider_label\""
+  },
+  {
+    "id": "INV-02",
+    "title": "Efectivo del libro con deposito, compras, venta, dividendo y retiro",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "-585",
+    "actual": "cash -585.0 warning El efectivo calculado es negativo. Puede faltar algún depósito, existir una compra duplicada o haber un error en la importación.",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "INV-03",
+    "title": "Aportes netos",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "depositos 1000 - retiros 50 = 950",
+    "actual": "net 950.0 deposits 1000.0 withdrawals 50.0",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "INV-04",
+    "title": "Ganancia realizada de la venta parcial",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "100 si costo promedio 110 y venta 5*130=650",
+    "actual": "realized 100.0",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "INV-05",
+    "title": "Cerrar posicion",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "sin posicion abierta AAPL",
+    "actual": "open 0 has_positions False",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "INV-06",
+    "title": "Venta sin compra previa",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "aviso de venta inconsistente",
+    "actual": "Venta superior a la cantidad disponible. Revisa si falta una compra previa o un ajuste de posición.",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "INV-07",
+    "title": "Cotizaciones del portafolio",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "fuentes de cotizacion informadas",
+    "actual": "partial False sources [] alerts []",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "INV-08",
+    "title": "Conciliacion con referencia de broker",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "broker_comparison presente",
+    "actual": "{'diff_percent': 109400.0, 'diff_usd': 1094.0, 'reference_total_usd': 1.0}",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "INV-09",
+    "title": "Export CSV",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "CSV",
+    "actual": "HTTP 200 type bytes",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "INV-10",
+    "title": "Export XLSX",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "XLSX",
+    "actual": "HTTP 200",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "IMP-01",
+    "title": "Preview CSV valido no persiste",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "preview HTTP 200",
+    "actual": "HTTP 200 {'count': 1, 'preview': [{'account_id': 'account_001', 'amount': 12345.0, 'category': 'Comida', 'category_emoji': '🍽️', 'currency': 'COP', 'date': '2026-12-20', 'description': 'CSV QA', 'payment_metho",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "IMP-02",
+    "title": "Confirmar CSV crea gasto",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "un gasto mas",
+    "actual": "antes 2 despues 3 HTTP 200",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "IMP-03",
+    "title": "CSV invalido",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "respuesta controlada",
+    "actual": "HTTP 200 {'count': 0, 'preview': [], 'rows': [], 'warnings': []}",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "IMP-04",
+    "title": "CSV vacio",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "HTTP 400",
+    "actual": "HTTP 400",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "BKP-02",
+    "title": "Exportar respaldo",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "HTTP 200",
+    "actual": "HTTP 200 bytes 9049",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "BKP-03",
+    "title": "Respaldo sin API keys",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "sin campos de key",
+    "actual": "sin api_key",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "BKP-04",
+    "title": "Restore incompleto rechazado",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "HTTP 400",
+    "actual": "HTTP 400 {'error': 'Backup missing delfos_data'}",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "BKP-05",
+    "title": "Restore exige RESTAURAR",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "HTTP 400",
+    "actual": "HTTP 400",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "BKP-06",
+    "title": "Restore corrupto",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "error controlado, libro intacto",
+    "actual": "HTTP 400",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "BKP-07",
+    "title": "Libro sigue legible tras restore corrupto",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "cuentas siguen",
+    "actual": "HTTP 200 cuentas 4",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "AI-00",
+    "title": "Salud IA sin motor",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "responde sin caer el proceso",
+    "actual": "HTTP 503 {'error': 'No se pudo conectar a Ollama en http://127.0.0.1:11434: [Errno 111] Connection refused', 'hint': \"Abre la app Ollama o ejecuta 'ollama serve'. Luego: ollama pull llama3.2\", 'model': 'llama3.2', 'ok': False, 'provider': 'local', 'url': 'http://127.0.0.1:11434', 'vision_model': 'llava', 'vision_model_found': False}",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "AI-01",
+    "title": "Analisis sin IA disponible",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "fallback controlado, sin persistir",
+    "actual": "HTTP 503 ai_available False",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "AI-02",
+    "title": "Analyze no persiste sin confirmacion",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "ningun gasto de IA guardado",
+    "actual": "revisado libro",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "AI-03",
+    "title": "Chat sin IA",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "HTTP 200 con aviso, sin tumbar API",
+    "actual": "HTTP 200 ai_available False",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "AI-04",
+    "title": "Chat vacio rechazado",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "HTTP 400",
+    "actual": "HTTP 400",
+    "severity": "baja",
+    "evidence": ""
+  },
+  {
+    "id": "OCR-01",
+    "title": "OCR sin imagen",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "HTTP 400",
+    "actual": "HTTP 400",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "VOZ-01",
+    "title": "Transcribe sin audio",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "HTTP 400",
+    "actual": "HTTP 400",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "MRC-01",
+    "title": "Contrato de gasto consolidado estilo MercApp",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "gasto 84500 categoria Mercado",
+    "actual": "HTTP 200 {'account_id': 'account_001', 'amount': 84500.0, 'category': 'Mercado', 'category_emoji': '', 'created_at': '2026-12-31T20:12:03', 'currency': 'COP', 'date': '2026-12-29', 'description': 'MercApp · Exito QA · 3 ítems', 'id': 'expense_004', 'payment_method': 'other', 'source': 'manual'}",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "MRC-02",
+    "title": "Reintento duplica el gasto",
+    "kind": "API",
+    "status": "FAIL",
+    "expected": "un reintento no debe duplicar",
+    "actual": "segundo HTTP 200 id expense_005",
+    "severity": "alta",
+    "evidence": "Delfos no tiene idempotencia; MercApp marca sync ok en cliente, pero un reintento antes de marcar duplica"
+  },
+  {
+    "id": "SEC-01",
+    "title": "API local sin autenticacion",
+    "kind": "API",
+    "status": "FAIL",
+    "expected": "la API no deberia entregar el libro sin identidad si se expone",
+    "actual": "GET /api/finance HTTP 200 sin credencial",
+    "severity": "alta",
+    "evidence": "Aceptable solo en localhost de un usuario. Bloquea exposicion a red."
+  },
+  {
+    "id": "NET-01",
+    "title": "Libro usable si falla IA",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "finanzas responden sin modelo",
+    "actual": "GET /api/finance siguio en 200 durante fallos de IA",
+    "severity": "media",
+    "evidence": ""
+  }
+]

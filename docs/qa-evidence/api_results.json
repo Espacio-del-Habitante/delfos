@@ -1,0 +1,282 @@
+[
+  {
+    "id": "FIN-00",
+    "title": "API responde libro inicial",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "HTTP 200",
+    "actual": "HTTP 200",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-01",
+    "title": "Crear cuentas COP y USD",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "Tres cuentas creadas",
+    "actual": "status 200,200,200",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-02",
+    "title": "Rechazar cuenta sin nombre",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "HTTP 400",
+    "actual": "HTTP 400 {'error': 'El nombre es obligatorio'}",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-03",
+    "title": "Editar nombre de cuenta",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "Nombre actualizado",
+    "actual": "HTTP 200",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-04",
+    "title": "Gasto resta saldo COP",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "Saldo 950000",
+    "actual": "HTTP 200 saldo 950000.0",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-05",
+    "title": "Ingreso suma saldo COP",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "Saldo 1050000",
+    "actual": "HTTP 200 saldo 1050000.0",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-06",
+    "title": "Varios gastos acumulan",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "Saldo 1025000",
+    "actual": "saldo 1025000.0",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-07",
+    "title": "Editar gasto recalcula saldo",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "Saldo 1035000 tras bajar gasto de 15000 a 5000",
+    "actual": "HTTP 200 saldo 1035000.0",
+    "severity": "alta",
+    "evidence": "Esperado: 1025000 + 10000 = 1035000"
+  },
+  {
+    "id": "FIN-08",
+    "title": "Borrar gasto revierte saldo",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "Saldo 1040000",
+    "actual": "HTTP 200 saldo 1040000.0",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-09",
+    "title": "Rechazar gasto monto 0",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "HTTP 400",
+    "actual": "HTTP 400 {'error': 'Monto obligatorio'}",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-10",
+    "title": "Rechazar gasto negativo",
+    "kind": "API",
+    "status": "FAIL",
+    "expected": "HTTP 400, saldo intacto",
+    "actual": "HTTP 200 saldo 1065000.0 expense {'account_id': 'account_001', 'amount': -25000.0, 'category': 'Comida', 'category_emoji': '', 'created_at': '2026-12-31T20:11:54', 'currency': 'COP', 'date': '2026-12-13', 'description': 'Negativo QA', 'id': 'expense_003', 'payment_method': '', 'source': 'manual'}",
+    "severity": "alta",
+    "evidence": "La API aceptó un gasto negativo"
+  },
+  {
+    "id": "FIN-11",
+    "title": "Gasto decimal",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "Acepta decimal y mueve saldo con precision de 2",
+    "actual": "HTTP 200 saldo 1064989.45",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-12",
+    "title": "Gasto extremadamente grande",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "Acepta o rechaza de forma controlada, sin 500",
+    "actual": "HTTP 200",
+    "severity": "media",
+    "evidence": "{\"account_id\": \"account_001\", \"amount\": 1000000000000000.0, \"category\": \"Otros\", \"category_emoji\": \"\", \"created_at\": \"2026-12-31T20:11:54\", \"currency\": \"COP\", \"date\": \"2026-12-13\", \"description\": \"Extremo QA\", \"id\": \"expense_005\", \"payment_method\": \"\", \"source\": \"manual\"}"
+  },
+  {
+    "id": "FIN-13",
+    "title": "Gasto USD no mueve cuenta COP",
+    "kind": "API",
+    "status": "FAIL",
+    "expected": "Saldo COP se mantiene en 1064989.45",
+    "actual": "HTTP 200 saldo 1064989.5",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-14",
+    "title": "Gasto USD mueve cuenta USD",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "Saldo broker 475",
+    "actual": "HTTP 200 saldo 475.0",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-15",
+    "title": "Crear nota",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "HTTP 200",
+    "actual": "HTTP 200",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-16",
+    "title": "Rechazar nota vacia",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "HTTP 400",
+    "actual": "HTTP 400",
+    "severity": "baja",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-17",
+    "title": "Crear categoria",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "HTTP 200",
+    "actual": "HTTP 200",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-18",
+    "title": "Borrar cuenta no borra movimientos",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "Cuenta eliminada",
+    "actual": "HTTP 200 movimientos aun ligados=False",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-19",
+    "title": "Transferencia manual por API",
+    "kind": "API",
+    "status": "FAIL",
+    "expected": "Existe forma de transferir entre cuentas propias",
+    "actual": "HTTP 405",
+    "severity": "media",
+    "evidence": "No hay ruta de transferencia manual; solo allocation"
+  },
+  {
+    "id": "FIN-20",
+    "title": "Paginacion de movimientos",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "Pagina 2 con 10 items y total > 10",
+    "actual": "HTTP 200 items 10 total 36",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-21",
+    "title": "Filtro fecha y busqueda",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "Encuentra gastos de noviembre con texto Pagina",
+    "actual": "HTTP 200 n=25",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-22",
+    "title": "Filtro de diciembre no mezcla noviembre",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "Solo movimientos de diciembre",
+    "actual": "total 6",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-23",
+    "title": "Dos altas identicas crean dos movimientos",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "No hay idempotencia: dos ids distintos",
+    "actual": "ids expense_037 expense_038",
+    "severity": "media",
+    "evidence": "Comportamiento observado; no hay clave de idempotencia"
+  },
+  {
+    "id": "FIN-24",
+    "title": "Escrituras concurrentes no pierden gastos",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "58 gastos",
+    "actual": "antes 38 despues 58",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-25",
+    "title": "Persistencia en archivo aislado",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "delfos_data.json escrito en DATA_DIR aislado",
+    "actual": "exists=True size=23280",
+    "severity": "alta",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-26",
+    "title": "Resumen mensual disponible",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "monthly_expenses presente",
+    "actual": "{'COP': '$36.585 COP', 'USD': '$45 USD'}",
+    "severity": "media",
+    "evidence": ""
+  },
+  {
+    "id": "FIN-27",
+    "title": "Fecha por defecto del movimiento",
+    "kind": "API",
+    "status": "PASS",
+    "expected": "Documentar fecha UTC del servidor",
+    "actual": "UTC hoy 2026-12-31; finance_store._today usa UTC, KPIs usan Bogota",
+    "severity": "media",
+    "evidence": "No es fallo por si solo el 31-dic; es riesgo de borde entre 00:00 y 05:00 UTC"
+  }
+]
