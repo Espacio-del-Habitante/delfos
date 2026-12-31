@@ -4,6 +4,7 @@
  * de presentación: presupuesto con hasta 2 decimales y variaciones con 2.
  */
 import { chromium } from 'playwright-core';
+import { acceptAppConfirm, confirmAppDialog } from './accept-confirm.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -50,7 +51,7 @@ async function openApp(browser, { width = 390, height = 844, clock, speech } = {
     timezoneId: 'America/Bogota',
   });
   const page = await context.newPage();
-  page.on('dialog', (d) => d.accept());
+  await acceptAppConfirm(page);
   await page.addInitScript(({ initialClock, speechOn }) => {
     localStorage.setItem('@tour_guide:mercapp-welcome-v3', 'completed');
     if (speechOn) {
@@ -184,6 +185,7 @@ async function openMonthChip(page, pattern) {
   if (!(await chip.count())) {
     await page.getByRole('button', { name: 'Elegir periodo' }).click();
     chip = page.getByRole('button', { name: pattern });
+    await chip.first().waitFor({ timeout: 3000 }).catch(() => {});
   }
   const found = (await chip.count()) > 0;
   if (found) await chip.first().click();
@@ -244,7 +246,7 @@ try {
     await closeComposer(page);
     await page.getByText(/cafe|café/).first().click();
     await page.getByRole('button', { name: /Quitar cafe/ }).click();
-    await page.waitForTimeout(300);
+    await confirmAppDialog(page);
     let mid = activeTrip(await stored(page));
     const removed = lineTotal(mid) === 391700 && mid.items.length === 6;
     await page.getByText(/huevos/).first().click();
@@ -734,6 +736,7 @@ try {
     await go(page, 'Historial');
     await page.getByLabel(/Ver compras de/).first().click();
     await page.getByRole('button', { name: 'Anular compra' }).click();
+    await confirmAppDialog(page);
     await page.getByLabel('Volver al historial').click();
 
     // La compra de $50.000 se cerró para poder seguir. Se reabre el escenario dejando una compra abierta nueva.
@@ -769,6 +772,7 @@ try {
       const detail = await bodyText(page);
       if (detail.includes(cop(40400))) {
         await page.getByRole('button', { name: 'Anular compra' }).click();
+        await confirmAppDialog(page);
         voided = true;
         await page.getByLabel('Volver al historial').click();
         break;
@@ -1043,7 +1047,7 @@ try {
     await go(page, 'Ajustes');
     await page.getByPlaceholder('Pega aquí el texto de la copia').fill('{esto no es un respaldo');
     await page.getByRole('button', { name: 'Recuperar copia pegada' }).click();
-    await page.waitForTimeout(600);
+    await confirmAppDialog(page);
     const trip = activeTrip(await stored(page));
     const text = await bodyText(page);
     record({

@@ -1,0 +1,669 @@
+{
+ "origin": "real",
+ "source": "Informe de la prueba del 2026-12-29 y respaldo exportado ese día. Las líneas de factura se transcribieron del informe; el orden es aproximado y los precios unitarios por kilo, salvo el pepino de res, se derivan de total/peso.",
+ "store": "Mercamío La Flora",
+ "date": "2026-12-29",
+ "receiptTotal": 636274,
+ "cartTotal": 635653,
+ "difference": 621,
+ "taxes": [
+  {
+   "name": "IVA",
+   "amount": 35107,
+   "included": true
+  }
+ ],
+ "cart": [
+  {
+   "id": "item_my96dc86_2hss1",
+   "name": "pan artesanal bimbo",
+   "qty": 1,
+   "unit": "und",
+   "amount": 8900,
+   "category": "harinas",
+   "unitPrice": 8900,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96ds9u_2fq1s",
+   "name": "luker tradicional",
+   "qty": 1,
+   "unit": "und",
+   "amount": 17200,
+   "category": "otros",
+   "unitPrice": 17200,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96e31r_xc8ht",
+   "name": "galletas osorio",
+   "qty": 1,
+   "unit": "und",
+   "amount": 12650,
+   "category": "harinas",
+   "unitPrice": 12650,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96egpo_v0a45",
+   "name": "harina pan arepas choclo",
+   "qty": 1,
+   "unit": "und",
+   "amount": 8900,
+   "category": "harinas",
+   "unitPrice": 8900,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96eydz_2i4w0",
+   "name": "harina trigo as oros",
+   "qty": 500,
+   "unit": "g",
+   "amount": 2350,
+   "category": "harinas",
+   "unitPrice": 5,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96fujm_1axhy",
+   "name": "salsa fruko mayonesa",
+   "qty": 1000,
+   "unit": "g",
+   "amount": 24350,
+   "category": "otros",
+   "unitPrice": 24,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96ggfm_xi3or",
+   "name": "huevo u",
+   "qty": 2,
+   "unit": "cubeta",
+   "amount": 35800,
+   "category": "proteina",
+   "unitPrice": 17900,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96gvy8_1nqa2",
+   "name": "pechugas pollo",
+   "qty": 2,
+   "unit": "und",
+   "amount": 49126,
+   "category": "proteina",
+   "unitPrice": 24563,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96hay7_wn6wc",
+   "name": "costilla ahumada",
+   "qty": 2,
+   "unit": "lb",
+   "amount": 29590,
+   "category": "otros",
+   "unitPrice": 14795,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96ibc8_usjuy",
+   "name": "espaldilla res",
+   "qty": 1,
+   "unit": "und",
+   "amount": 38034,
+   "category": "proteina",
+   "unitPrice": 38034,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96impu_jpo2q",
+   "name": "pepino res",
+   "qty": 2,
+   "unit": "lb",
+   "amount": 29580,
+   "category": "proteina",
+   "unitPrice": 14790,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96j2mn_bz59m",
+   "name": "bola negra res",
+   "qty": 2,
+   "unit": "lb",
+   "amount": 60570,
+   "category": "proteina",
+   "unitPrice": 30285,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96jl8z_620fj",
+   "name": "pernil cerdo",
+   "qty": 2,
+   "unit": "lb",
+   "amount": 20456,
+   "category": "proteina",
+   "unitPrice": 10228,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96jw8o_9misd",
+   "name": "cerdo tocinetas",
+   "qty": 2,
+   "unit": "lb",
+   "amount": 26776,
+   "category": "proteina",
+   "unitPrice": 13388,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96kp37_sku1d",
+   "name": "palitos con queso mini",
+   "qty": 1,
+   "unit": "und",
+   "amount": 7801,
+   "category": "lacteos",
+   "unitPrice": 7801,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96mj49_4bef6",
+   "name": "yogur marquesa .",
+   "qty": 1800,
+   "unit": "ml",
+   "amount": 23650,
+   "category": "lacteos",
+   "unitPrice": 13,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96ncgn_x5p5r",
+   "name": "yogur griego natural",
+   "qty": 500,
+   "unit": "und",
+   "amount": 21850,
+   "category": "lacteos",
+   "unitPrice": 44,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96ojxg_chegm",
+   "name": "mac pollo",
+   "qty": 250,
+   "unit": "g",
+   "amount": 14250,
+   "category": "proteina",
+   "unitPrice": 57,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96pdn1_4zk5r",
+   "name": "mantequilla alpina con sal",
+   "qty": 129,
+   "unit": "g",
+   "amount": 19900,
+   "category": "lacteos",
+   "unitPrice": 154,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96qbt8_15e57",
+   "name": "queso crema kolita",
+   "qty": 400,
+   "unit": "g",
+   "amount": 12350,
+   "category": "lacteos",
+   "unitPrice": 31,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96recb_an583",
+   "name": "Queso parmesano",
+   "qty": 100,
+   "unit": "g",
+   "amount": 12900,
+   "category": "otros",
+   "unitPrice": 129,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96tx8r_reazz",
+   "name": "aceite merc mio",
+   "qty": 5000,
+   "unit": "ml",
+   "amount": 37900,
+   "category": "otros",
+   "unitPrice": 8,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96xmg9_p8vdb",
+   "name": "arroz",
+   "qty": 2,
+   "unit": "bolsa",
+   "amount": 41400,
+   "category": "granos",
+   "unitPrice": 20700,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96y6dp_8iol0",
+   "name": "frijol cinetica lima",
+   "qty": 1,
+   "unit": "lb",
+   "amount": 3650,
+   "category": "granos",
+   "unitPrice": 3650,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my96yygz_up39i",
+   "name": "panela",
+   "qty": 2,
+   "unit": "paq",
+   "amount": 9980,
+   "category": "otros",
+   "unitPrice": 4990,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my972dnv_vhbet",
+   "name": "azucar",
+   "qty": 8,
+   "unit": "lb",
+   "amount": 13440,
+   "category": "otros",
+   "unitPrice": 1680,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my975x26_ddw2w",
+   "name": "Cafe sello rojo",
+   "qty": 450,
+   "unit": "g",
+   "amount": 22400,
+   "category": "otros",
+   "unitPrice": 50,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my97odvs_zldgn",
+   "name": "queso cueros",
+   "qty": 1,
+   "unit": "und",
+   "amount": 9950,
+   "category": "lacteos",
+   "unitPrice": 9950,
+   "packQty": null,
+   "packUnit": null
+  },
+  {
+   "id": "item_my97pcpz_tzbch",
+   "name": "queso tajado florida",
+   "qty": 400,
+   "unit": "g",
+   "amount": 19950,
+   "category": "lacteos",
+   "unitPrice": 50,
+   "packQty": null,
+   "packUnit": null
+  }
+ ],
+ "receiptLines": [
+  {
+   "name": "Arroz ROA 5 kg",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 20700,
+   "total": 20700,
+   "packQty": 5000,
+   "packUnit": "g",
+   "cartName": "arroz"
+  },
+  {
+   "name": "Paliquesos Deliricura 180 g mini",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 8990,
+   "total": 8990,
+   "packQty": 180,
+   "packUnit": "g",
+   "cartName": "palitos con queso mini"
+  },
+  {
+   "name": "Queso El Nogal cueros 250 g",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 9950,
+   "total": 9950,
+   "packQty": 250,
+   "packUnit": "g",
+   "cartName": "queso cueros"
+  },
+  {
+   "name": "Yogur Marquesa 1.800 ml",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 23650,
+   "total": 23650,
+   "packQty": 1800,
+   "packUnit": "ml",
+   "cartName": "yogur marquesa ."
+  },
+  {
+   "name": "Azúcar a granel",
+   "qty": 3.504,
+   "unit": "kg",
+   "unitPrice": 3440,
+   "total": 12054,
+   "packQty": null,
+   "packUnit": null,
+   "cartName": "azucar"
+  },
+  {
+   "name": "Panela",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 4990,
+   "total": 4990,
+   "packQty": null,
+   "packUnit": null,
+   "cartName": "panela"
+  },
+  {
+   "name": "Queso Florida tajado 400 g",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 19950,
+   "total": 19950,
+   "packQty": 400,
+   "packUnit": "g",
+   "cartName": "queso tajado florida"
+  },
+  {
+   "name": "Harina Haz de Oros 500 g",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 2350,
+   "total": 2350,
+   "packQty": 500,
+   "packUnit": "g",
+   "cartName": "harina trigo as oros"
+  },
+  {
+   "name": "Pan Bimbo artesano 500 g",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 7990,
+   "total": 7990,
+   "packQty": 500,
+   "packUnit": "g",
+   "cartName": "pan artesanal bimbo"
+  },
+  {
+   "name": "Fríjol Seletti Calima 500 g",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 3650,
+   "total": 3650,
+   "packQty": 500,
+   "packUnit": "g",
+   "cartName": "frijol cinetica lima"
+  },
+  {
+   "name": "Salsa Fruco 1.000 g",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 24350,
+   "total": 24350,
+   "packQty": 1000,
+   "packUnit": "g",
+   "cartName": "salsa fruko mayonesa"
+  },
+  {
+   "name": "Chocolate Luker 224 g",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 17200,
+   "total": 17200,
+   "packQty": 224,
+   "packUnit": "g",
+   "cartName": "luker tradicional"
+  },
+  {
+   "name": "Jamón Mac Pollo 250 g",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 14250,
+   "total": 14250,
+   "packQty": 250,
+   "packUnit": "g",
+   "cartName": "mac pollo"
+  },
+  {
+   "name": "Mantequilla Alpina 250 g",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 19800,
+   "total": 19800,
+   "packQty": 250,
+   "packUnit": "g",
+   "cartName": "mantequilla alpina con sal"
+  },
+  {
+   "name": "Harina Pan 850 g",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 8900,
+   "total": 8900,
+   "packQty": 850,
+   "packUnit": "g",
+   "cartName": "harina pan arepas choclo"
+  },
+  {
+   "name": "Queso Alpina parmesano 100 g",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 12900,
+   "total": 12900,
+   "packQty": 100,
+   "packUnit": "g",
+   "cartName": "Queso parmesano"
+  },
+  {
+   "name": "Yogur griego Alpina 500 g",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 19850,
+   "total": 19850,
+   "packQty": 500,
+   "packUnit": "g",
+   "cartName": "yogur griego natural"
+  },
+  {
+   "name": "Acemas Kuty 300 g 8 unidades",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 5550,
+   "total": 5550,
+   "packQty": 300,
+   "packUnit": "g",
+   "cartName": null
+  },
+  {
+   "name": "Queso Colanta crema 400 g",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 12350,
+   "total": 12350,
+   "packQty": 400,
+   "packUnit": "g",
+   "cartName": "queso crema kolita"
+  },
+  {
+   "name": "Café Sello Rojo 425 g",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 22400,
+   "total": 22400,
+   "packQty": 425,
+   "packUnit": "g",
+   "cartName": "Cafe sello rojo"
+  },
+  {
+   "name": "Galleta Oreo 360 g",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 12650,
+   "total": 12650,
+   "packQty": 360,
+   "packUnit": "g",
+   "cartName": "galletas osorio"
+  },
+  {
+   "name": "Aceite Mercamío 5.000 ml",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 37900,
+   "total": 37900,
+   "packQty": 5000,
+   "packUnit": "ml",
+   "cartName": "aceite merc mio"
+  },
+  {
+   "name": "Tocineta",
+   "qty": 1.015,
+   "unit": "kg",
+   "unitPrice": 26380,
+   "total": 26776,
+   "packQty": null,
+   "packUnit": null,
+   "cartName": "cerdo tocinetas"
+  },
+  {
+   "name": "Pernil",
+   "qty": 0.975,
+   "unit": "kg",
+   "unitPrice": 20981,
+   "total": 20456,
+   "packQty": null,
+   "packUnit": null,
+   "cartName": "pernil cerdo"
+  },
+  {
+   "name": "Pepino de res",
+   "qty": 0.97,
+   "unit": "kg",
+   "unitPrice": 29580,
+   "total": 28693,
+   "packQty": null,
+   "packUnit": null,
+   "cartName": "pepino res"
+  },
+  {
+   "name": "Bola negra",
+   "qty": 1.515,
+   "unit": "kg",
+   "unitPrice": 39980,
+   "total": 60570,
+   "packQty": null,
+   "packUnit": null,
+   "cartName": "bola negra res"
+  },
+  {
+   "name": "Costilla ahumada",
+   "qty": 1.055,
+   "unit": "kg",
+   "unitPrice": 27980,
+   "total": 29519,
+   "packQty": null,
+   "packUnit": null,
+   "cartName": "costilla ahumada"
+  },
+  {
+   "name": "Espaldilla",
+   "qty": 1.075,
+   "unit": "kg",
+   "unitPrice": 35380,
+   "total": 38034,
+   "packQty": null,
+   "packUnit": null,
+   "cartName": "espaldilla res"
+  },
+  {
+   "name": "Pechuga",
+   "qty": 2.765,
+   "unit": "kg",
+   "unitPrice": 17780,
+   "total": 49162,
+   "packQty": null,
+   "packUnit": null,
+   "cartName": "pechugas pollo"
+  },
+  {
+   "name": "Huevos cubeta x30",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 17500,
+   "total": 17500,
+   "packQty": 30,
+   "packUnit": "und",
+   "cartName": "huevo u"
+  },
+  {
+   "name": "Arroz ROA 5 kg",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 20700,
+   "total": 20700,
+   "packQty": 5000,
+   "packUnit": "g",
+   "cartName": "arroz"
+  },
+  {
+   "name": "Panela",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 4990,
+   "total": 4990,
+   "packQty": null,
+   "packUnit": null,
+   "cartName": "panela"
+  },
+  {
+   "name": "Huevos cubeta x30",
+   "qty": 1,
+   "unit": "und",
+   "unitPrice": 17500,
+   "total": 17500,
+   "packQty": 30,
+   "packUnit": "und",
+   "cartName": "huevo u"
+  }
+ ]
+}

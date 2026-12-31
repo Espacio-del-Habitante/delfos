@@ -2,6 +2,7 @@
  * Continúa la validación: carrito de 50 nombres distintos, UX y resiliencia.
  */
 import { chromium } from 'playwright-core';
+import { acceptAppConfirm, confirmAppDialog } from './accept-confirm.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -29,7 +30,7 @@ function lineTotal(trip) {
 async function openApp(browser, { width = 390, height = 844 } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, locale: 'es-CO', timezoneId: 'America/Bogota' });
   const page = await context.newPage();
-  page.on('dialog', (d) => d.accept());
+  await acceptAppConfirm(page);
   await page.addInitScript(() => localStorage.setItem('@tour_guide:mercapp-welcome-v3', 'completed'));
   await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.getByText('¿Listos para el mercado?').or(page.getByText('Vas llevando')).first().waitFor({ timeout: 45000 });
@@ -111,6 +112,7 @@ try {
     const searchShot = await shot(page, 'e2e-f-50');
     await page.getByText(target, { exact: true }).first().click();
     await page.getByRole('button', { name: `Quitar ${target}` }).click();
+    await confirmAppDialog(page);
     await page.waitForTimeout(400);
     const after = activeTrip(await stored(page));
     await page.reload({ waitUntil: 'domcontentloaded' });
@@ -346,6 +348,7 @@ try {
     await go(page, 'Ajustes');
     await page.getByPlaceholder('Pega aquí el texto de la copia').fill('{esto no es un respaldo');
     await page.getByRole('button', { name: 'Recuperar copia pegada' }).click();
+    await confirmAppDialog(page);
     await page.waitForTimeout(600);
     const trip = activeTrip(await stored(page));
     notes.backup = {

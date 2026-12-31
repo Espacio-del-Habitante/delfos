@@ -17,6 +17,9 @@ assert.equal(colors.plan, '#6135C5');
 assert.equal(colors.compare, '#FFDE21');
 assert.equal(colors.expiryAccent, '#D24E58');
 assert.equal(colors.text, '#333C37');
+assert.equal(colors.title, '#55615B');
+assert.equal(typography.title.color, colors.title);
+assert.equal(typography.section.color, colors.title);
 assert.equal(colors.secondary, '#454F49');
 assert.equal(colors.bg, '#F4F5F4');
 assert.equal(colors.surface, '#FFFFFF');
@@ -41,6 +44,8 @@ const pairs = Object.values(tones).flatMap((t) => [
 ]);
 pairs.push(
   [colors.text, colors.bg],
+  [colors.title, colors.bg],
+  [colors.title, colors.surface],
   [colors.secondary, colors.bg],
   [colors.placeholder, colors.surface],
   [colors.disabledText, colors.disabledSurface],

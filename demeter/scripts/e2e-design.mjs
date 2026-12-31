@@ -4,6 +4,7 @@
  * E2E_ONLY=B01,F01 limita los escenarios. Todos los datos son ficticios.
  */
 import { chromium } from 'playwright-core';
+import { acceptAppConfirm, confirmAppDialog } from './accept-confirm.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -179,7 +180,7 @@ async function open(t, o = {}) {
   a.page = await context.newPage();
   a.page.setDefaultTimeout(8000);
   a.page.setDefaultNavigationTimeout(60000);
-  a.page.on('dialog', (d) => d.accept());
+  await acceptAppConfirm(a.page);
   a.page.on('pageerror', (e) => t.pageErrors.push(e.message));
   t.current = a;
   await a.page.goto(BASE, { waitUntil: 'domcontentloaded' });
@@ -664,6 +665,7 @@ test('MOVIL', 'Respetar áreas seguras y teclado en pantallas pequeñas', async 
     await keyboard(0);
     await dialog(a).getByRole('button', { name: 'Cerrar', exact: true }).click();
     await click(a, 'Salir');
+    await confirmAppDialog(a.page, { optional: true });
     await until(async () => (await a.page.getByRole('dialog').count()) === 0, 'No se cerró la comparación');
 
     await edit(a, 'arroz');
@@ -941,7 +943,10 @@ test('B15', 'Editar sin conexión, cerrar dos veces y restaurar un respaldo', as
   if (await control(a, 'Listo').isVisible().catch(() => false)) await click(a, 'Listo');
   else {
     await click(a, 'Cerrar', 'button', dialog(a));
-    if (await control(a, 'Salir').isVisible().catch(() => false)) await click(a, 'Salir');
+    if (await control(a, 'Salir').isVisible().catch(() => false)) {
+      await click(a, 'Salir');
+      await confirmAppDialog(a.page, { optional: true });
+    }
   }
   assert.deepEqual(await cart(a), edited);
 
@@ -966,13 +971,14 @@ test('B15', 'Editar sin conexión, cerrar dos veces y restaurar un respaldo', as
   for (const invalid of ['{esto no es un respaldo', JSON.stringify({ app: 'mercapp', version: 1, state: { trips: 'inválido' } })]) {
     await paste.fill(invalid);
     await click(a, 'Recuperar copia pegada');
-    await a.page.waitForTimeout(400);
+    await confirmAppDialog(a.page);
     assert.deepEqual(await stored(a), before);
-    await see(a, /no se entiende|no se pudo|inválid|no trae|no parece|Revisa/i);
+    await see(a, /no se entiende|no se pudo|inválid|no trae|no parece|Revisa|datos incorrectos/i);
   }
   await shot(a, 'respaldo-invalido');
   await paste.fill(JSON.stringify({ version: 1, app: 'mercapp', exportedAt: day('2026-12', 20), state: backup }));
   await click(a, 'Recuperar copia pegada');
+  await confirmAppDialog(a.page);
   await see(a, 'Recuperaste la copia de seguridad en este dispositivo.');
   await reload(a);
   assert.deepEqual((await stored(a)).trips, backup.trips);
@@ -1147,9 +1153,8 @@ test('F02', 'Navegación flotante, teclado y final de listas en cuatro anchos', 
   assert.deepEqual([...new Set(issues)], []);
 });
 
-test('F03', 'Volver y editar el cuestionario y agregar dos de tres sugerencias', async (t) => {
+test('F03', 'Volver y editar el cuestionario y agregar dos de las sugerencias', async (t) => {
   const a = await open(t, { width: 320 });
-  a.ai.value = { items: llm.proposal.items.slice(0, 3) };
   await click(a, 'Proponer mi mercado');
   await see(a, 'Paso 1 de 5', dialog(a));
   await click(a, 'Tres personas', 'radio');
@@ -1177,7 +1182,7 @@ test('F03', 'Volver y editar el cuestionario y agregar dos de tres sugerencias',
   await see(a, 'Paso 5 de 5', dialog(a));
   await click(a, 'Crear propuesta');
   await a.page.getByRole('heading', { name: 'Tu mercado propuesto', exact: true }).waitFor();
-  assert.equal(await a.page.getByRole('checkbox', { name: /^Seleccionar / }).count(), 3);
+  assert.ok(await a.page.getByRole('checkbox', { name: /^Seleccionar / }).count() >= 4);
   assert.equal((await cart(a)).length, 0);
   await audit(a, 'propuesta');
   await click(a, 'Seleccionar Arroz', 'checkbox');

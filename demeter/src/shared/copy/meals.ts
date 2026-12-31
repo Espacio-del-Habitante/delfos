@@ -106,7 +106,6 @@ export const mealsCopy = {
   planUpdated: 'Guardamos los cambios del plan.',
   date: 'Fecha',
   startDate: 'Fecha de inicio',
-  datePlaceholder: 'AAAA-MM-DD',
   meal: 'Comida',
   daily: 'Un día',
   weekly: 'Una semana',

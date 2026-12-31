@@ -7,7 +7,6 @@ import {
   StyleSheet,
   FlatList,
   Platform,
-  Alert,
   Share,
   useWindowDimensions,
 } from 'react-native';
@@ -40,11 +39,14 @@ import { uiCopy } from '../../../shared/uiCopy';
 import { historyCopy as c } from '../../../shared/copy/history';
 import { mercadoFormsCopy } from '../../../shared/copy/mercadoForms';
 import { HistoryExpiry } from '../../mercado/components/ExpiryItemEditor';
+import { ReconciliationSummary } from '../../mercado/components/ReceiptReconciliation';
 import { Button, EmptyState, IconButton, Input, Money } from '../../../shared/ui';
 import { BottomSheet, InfoModal } from '../../../shared/InfoModal';
 import { Field, Loading } from '../../../shared/planningUi';
 import { Icon } from '../../../shared/icons';
 import { showAlert } from '../../../shared/alerts';
+import { askConfirm } from '../../../shared/confirm';
+import { FeedbackIcon } from '../../../shared/feedback';
 
 type Props = { onNewTrip?: () => void };
 
@@ -178,7 +180,7 @@ export function HistoryScreen({ onNewTrip }: Props) {
             <View style={{ marginHorizontal: -space.lg }}>
               <EmptyState
                 illustration={query.trim() ? undefined : 'historial'}
-                icon={query.trim() ? '🔎' : undefined}
+                feedback={query.trim() ? 'empty-search' : undefined}
                 title={query.trim() ? c.noResults : c.emptyTitle}
                 text={query.trim() ? c.noResultsText : c.emptyText}
                 action={
@@ -266,14 +268,16 @@ function tripStatusLabel(t: Trip) {
 }
 
 function confirmAction(message: string, destructive: boolean, run: () => void) {
-  if (Platform.OS === 'web') {
-    if (typeof window === 'undefined' || window.confirm(message)) run();
-    return;
-  }
-  Alert.alert(c.confirm, message, [
-    { text: c.cancel, style: 'cancel' },
-    { text: c.yes, style: destructive ? 'destructive' : 'default', onPress: run },
-  ]);
+  void askConfirm({
+    title: c.confirm,
+    message,
+    confirmLabel: c.yes,
+    cancelLabel: c.cancel,
+    destructive,
+    icon: destructive ? 'delete' : 'warning',
+  }).then((ok) => {
+    if (ok) run();
+  });
 }
 
 function tripTotalDisplay(t: Trip) {
@@ -489,6 +493,7 @@ function TripDetail({
               ) : null}
               {sync ? <Text style={typography.caption}>{sync}</Text> : null}
             </View>
+            <ReconciliationSummary trip={t} />
             <View style={{ gap: space.sm }}>
               <View style={styles.between}>
                 <Text accessibilityRole="header" style={typography.section}>{c.productsTitle}</Text>
@@ -501,7 +506,8 @@ function TripDetail({
           </View>
         }
         ListEmptyComponent={
-          <View style={styles.card}>
+          <View style={[styles.card, itemQuery.trim() ? { alignItems: 'center' } : null]}>
+            {itemQuery.trim() ? <FeedbackIcon name="empty-search" size="empty" /> : null}
             <Text style={typography.body}>{itemQuery.trim() ? c.noItem : c.noItems}</Text>
             {itemQuery.trim() ? (
               <Button label={c.showAll} variant="ghost" onPress={() => setItemQuery('')} />
@@ -654,6 +660,7 @@ function BackupSheet({ visible, onClose }: { visible: boolean; onClose: () => vo
           confirmLabel={c.yes}
           cancelLabel={c.cancel}
           destructive
+          icon="backup"
           onClose={() => setPendingRestore(null)}
           onConfirm={() => void restore()}
         />

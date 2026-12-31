@@ -118,7 +118,7 @@ Más detalle: `docs/ARCHITECTURE.md`, `docs/SYSTEM_DESIGN.md`, `docs/AI_ARCHITEC
 | Recetas IA bajo demanda (+ fallback local) | ✅ |
 | Sugerencias “deberías sumar” por perfil | ✅ |
 | Backup / restore JSON | ✅ |
-| OCR visión de factura | ⏸ opcional |
+| OCR visión de factura y conciliación | ✅ opcional al cerrar (`receipt.reconciliation`) |
 
 ## Checks auditables
 
@@ -131,6 +131,8 @@ Cubre dominio, store, formato, tema, alertas, prompts de IA y `tsc --noEmit`. La
 ## Planificación y aprovechamiento de alimentos
 
 Mercado incluye «Proponer mi mercado», «Comparar productos» y «Por consumir pronto». Estadísticas incluye la inflación personal y Recetas incluye «Planear mis comidas». La persistencia agrega el campo opcional `planning` y campos opcionales en los productos, compatibles con backups anteriores. Detalle y pruebas: `docs/PLANIFICACION.md`.
+
+El registro en lenguaje natural pasa por `services/productEntry.ts`. El modelo de producto, el vocabulario aprendido y los borradores se describen en `docs/MODELO_PRODUCTO.md`.
 
 ## Presentación compartida — Soft Bento
 

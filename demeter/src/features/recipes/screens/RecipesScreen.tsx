@@ -61,8 +61,8 @@ export function RecipesScreen({ initialFocusFood }: { initialFocusFood?: string 
     !foodConflict(getPlanning().profile, [r.title, ...r.uses, ...r.missing, ...r.steps, r.description]);
   const visibleRecipes = recipes.filter(compatible);
 
-  const showToast = useCallback((msg: string, tone: 'info' | 'warn' | 'error' = 'info') => {
-    showAlert(msg, tone);
+  const showToast = useCallback((msg: string, tone: 'info' | 'warn' | 'error' = 'info', icon?: import('../../../shared/feedbackSize').FeedbackName) => {
+    showAlert(msg, tone, icon);
   }, []);
 
   const run = useCallback(async () => {
@@ -72,7 +72,7 @@ export function RecipesScreen({ initialFocusFood }: { initialFocusFood?: string 
       setRecipes(res.recipes);
       setSource(res.source);
       if (res.notice) showToast(res.notice, res.noticeTone || 'warn');
-      else if (res.recipes.length) showToast(c.ready, 'info');
+      else if (res.recipes.length) showToast(c.ready, 'info', 'ai-assistant');
     } catch (e) {
       const msg = friendlyError(e, c.proposeError);
       showToast(msg, 'error');

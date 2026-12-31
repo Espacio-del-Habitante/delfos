@@ -1,0 +1,1095 @@
+{
+ "origin": "synthetic",
+ "description": "Historiales de precios y respuestas de IA inventados para probar Proponer mi mercado.",
+ "now": "2026-12-30T10:00:00-05:00",
+ "scenarios": [
+  {
+   "people": 1,
+   "days": 7
+  },
+  {
+   "people": 2,
+   "days": 15
+  },
+  {
+   "people": 3,
+   "days": 30
+  }
+ ],
+ "fullHistory": [
+  {
+   "id": "syn_full",
+   "createdAt": "2026-12-20T15:00:00.000Z",
+   "closedAt": "2026-12-20T15:00:00.000Z",
+   "storeName": "Tienda de prueba",
+   "budget": 0,
+   "status": "closed",
+   "items": [
+    {
+     "id": "syn_0",
+     "name": "Huevos",
+     "category": "proteina",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "cubeta",
+     "packQty": 30,
+     "packUnit": "und",
+     "amount": 18000
+    },
+    {
+     "id": "syn_1",
+     "name": "Pechuga de pollo",
+     "category": "proteina",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "kg",
+     "amount": 18000
+    },
+    {
+     "id": "syn_2",
+     "name": "Carne molida",
+     "category": "proteina",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "kg",
+     "amount": 30000
+    },
+    {
+     "id": "syn_3",
+     "name": "Carne de res",
+     "category": "proteina",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "kg",
+     "amount": 40000
+    },
+    {
+     "id": "syn_4",
+     "name": "Carne de cerdo",
+     "category": "proteina",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "kg",
+     "amount": 22000
+    },
+    {
+     "id": "syn_5",
+     "name": "Atún",
+     "category": "proteina",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "lata",
+     "packQty": 100,
+     "packUnit": "g",
+     "amount": 6000
+    },
+    {
+     "id": "syn_6",
+     "name": "Sardinas",
+     "category": "proteina",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "lata",
+     "packQty": 100,
+     "packUnit": "g",
+     "amount": 3000
+    },
+    {
+     "id": "syn_7",
+     "name": "Tilapia",
+     "category": "proteina",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "kg",
+     "amount": 28000
+    },
+    {
+     "id": "syn_8",
+     "name": "Salmón",
+     "category": "proteina",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "kg",
+     "amount": 90000
+    },
+    {
+     "id": "syn_9",
+     "name": "Tofu",
+     "category": "proteina",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "paq",
+     "packQty": 250,
+     "packUnit": "g",
+     "amount": 7500
+    },
+    {
+     "id": "syn_10",
+     "name": "Lentejas",
+     "category": "granos",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "bolsa",
+     "packQty": 500,
+     "packUnit": "g",
+     "amount": 3500
+    },
+    {
+     "id": "syn_11",
+     "name": "Frijoles",
+     "category": "granos",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "bolsa",
+     "packQty": 500,
+     "packUnit": "g",
+     "amount": 3500
+    },
+    {
+     "id": "syn_12",
+     "name": "Garbanzos",
+     "category": "granos",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "bolsa",
+     "packQty": 500,
+     "packUnit": "g",
+     "amount": 3500
+    },
+    {
+     "id": "syn_13",
+     "name": "Arveja",
+     "category": "granos",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "bolsa",
+     "packQty": 500,
+     "packUnit": "g",
+     "amount": 3500
+    },
+    {
+     "id": "syn_14",
+     "name": "Arroz",
+     "category": "granos",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "bolsa",
+     "packQty": 500,
+     "packUnit": "g",
+     "amount": 2500
+    },
+    {
+     "id": "syn_15",
+     "name": "Pasta",
+     "category": "harinas",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "paq",
+     "packQty": 250,
+     "packUnit": "g",
+     "amount": 1250
+    },
+    {
+     "id": "syn_16",
+     "name": "Quinua",
+     "category": "granos",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "bolsa",
+     "packQty": 250,
+     "packUnit": "g",
+     "amount": 6000
+    },
+    {
+     "id": "syn_17",
+     "name": "Papa",
+     "category": "verduras",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "kg",
+     "amount": 3500
+    },
+    {
+     "id": "syn_18",
+     "name": "Yuca",
+     "category": "verduras",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "kg",
+     "amount": 3500
+    },
+    {
+     "id": "syn_19",
+     "name": "Plátano",
+     "category": "verduras",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "und",
+     "packQty": 250,
+     "packUnit": "g",
+     "amount": 900
+    },
+    {
+     "id": "syn_20",
+     "name": "Arracacha",
+     "category": "verduras",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "kg",
+     "amount": 3500
+    },
+    {
+     "id": "syn_21",
+     "name": "Arepa",
+     "category": "harinas",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "paq",
+     "packQty": 5,
+     "packUnit": "und",
+     "amount": 3500
+    },
+    {
+     "id": "syn_22",
+     "name": "Harina de maíz",
+     "category": "harinas",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "bolsa",
+     "packQty": 500,
+     "packUnit": "g",
+     "amount": 4500
+    },
+    {
+     "id": "syn_23",
+     "name": "Pan",
+     "category": "harinas",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "paq",
+     "packQty": 350,
+     "packUnit": "g",
+     "amount": 3150
+    },
+    {
+     "id": "syn_24",
+     "name": "Tortillas de maíz",
+     "category": "harinas",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "paq",
+     "packQty": 10,
+     "packUnit": "und",
+     "amount": 5000
+    },
+    {
+     "id": "syn_25",
+     "name": "Avena",
+     "category": "granos",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "bolsa",
+     "packQty": 250,
+     "packUnit": "g",
+     "amount": 2250
+    },
+    {
+     "id": "syn_26",
+     "name": "Granola",
+     "category": "granos",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "bolsa",
+     "packQty": 300,
+     "packUnit": "g",
+     "amount": 2700
+    },
+    {
+     "id": "syn_27",
+     "name": "Leche",
+     "category": "lacteos",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "bolsa",
+     "packQty": 1000,
+     "packUnit": "ml",
+     "amount": 4500
+    },
+    {
+     "id": "syn_28",
+     "name": "Bebida de soya",
+     "category": "bebidas",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "botella",
+     "packQty": 1000,
+     "packUnit": "ml",
+     "amount": 12000
+    },
+    {
+     "id": "syn_29",
+     "name": "Bebida de arroz",
+     "category": "bebidas",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "botella",
+     "packQty": 1000,
+     "packUnit": "ml",
+     "amount": 12000
+    },
+    {
+     "id": "syn_30",
+     "name": "Queso campesino",
+     "category": "lacteos",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "paq",
+     "packQty": 250,
+     "packUnit": "g",
+     "amount": 6000
+    },
+    {
+     "id": "syn_31",
+     "name": "Yogur",
+     "category": "lacteos",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "botella",
+     "packQty": 200,
+     "packUnit": "ml",
+     "amount": 2000
+    },
+    {
+     "id": "syn_32",
+     "name": "Tomate",
+     "category": "verduras",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "kg",
+     "amount": 5000
+    },
+    {
+     "id": "syn_33",
+     "name": "Zanahoria",
+     "category": "verduras",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "kg",
+     "amount": 5000
+    },
+    {
+     "id": "syn_34",
+     "name": "Brócoli",
+     "category": "verduras",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "und",
+     "packQty": 400,
+     "packUnit": "g",
+     "amount": 2000
+    },
+    {
+     "id": "syn_35",
+     "name": "Espinaca",
+     "category": "verduras",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "bolsa",
+     "packQty": 250,
+     "packUnit": "g",
+     "amount": 1250
+    },
+    {
+     "id": "syn_36",
+     "name": "Lechuga",
+     "category": "verduras",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "und",
+     "packQty": 400,
+     "packUnit": "g",
+     "amount": 2000
+    },
+    {
+     "id": "syn_37",
+     "name": "Pepino",
+     "category": "verduras",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "und",
+     "packQty": 250,
+     "packUnit": "g",
+     "amount": 1250
+    },
+    {
+     "id": "syn_38",
+     "name": "Pimentón",
+     "category": "verduras",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "und",
+     "packQty": 150,
+     "packUnit": "g",
+     "amount": 750
+    },
+    {
+     "id": "syn_39",
+     "name": "Habichuela",
+     "category": "verduras",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "kg",
+     "amount": 5000
+    },
+    {
+     "id": "syn_40",
+     "name": "Repollo",
+     "category": "verduras",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "kg",
+     "amount": 5000
+    },
+    {
+     "id": "syn_41",
+     "name": "Ahuyama",
+     "category": "verduras",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "kg",
+     "amount": 5000
+    },
+    {
+     "id": "syn_42",
+     "name": "Champiñones",
+     "category": "verduras",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "paq",
+     "packQty": 250,
+     "packUnit": "g",
+     "amount": 5000
+    },
+    {
+     "id": "syn_43",
+     "name": "Maíz tierno",
+     "category": "despensa",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "lata",
+     "packQty": 180,
+     "packUnit": "g",
+     "amount": 2700
+    },
+    {
+     "id": "syn_44",
+     "name": "Banano",
+     "category": "frutas",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "und",
+     "packQty": 110,
+     "packUnit": "g",
+     "amount": 350
+    },
+    {
+     "id": "syn_45",
+     "name": "Manzana",
+     "category": "frutas",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "und",
+     "packQty": 150,
+     "packUnit": "g",
+     "amount": 1350
+    },
+    {
+     "id": "syn_46",
+     "name": "Naranja",
+     "category": "frutas",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "und",
+     "packQty": 180,
+     "packUnit": "g",
+     "amount": 900
+    },
+    {
+     "id": "syn_47",
+     "name": "Mandarina",
+     "category": "frutas",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "und",
+     "packQty": 120,
+     "packUnit": "g",
+     "amount": 600
+    },
+    {
+     "id": "syn_48",
+     "name": "Papaya",
+     "category": "frutas",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "und",
+     "packQty": 1200,
+     "packUnit": "g",
+     "amount": 6000
+    },
+    {
+     "id": "syn_49",
+     "name": "Piña",
+     "category": "frutas",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "und",
+     "packQty": 1000,
+     "packUnit": "g",
+     "amount": 5000
+    },
+    {
+     "id": "syn_50",
+     "name": "Mango",
+     "category": "frutas",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "und",
+     "packQty": 250,
+     "packUnit": "g",
+     "amount": 1250
+    },
+    {
+     "id": "syn_51",
+     "name": "Fresas",
+     "category": "frutas",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "paq",
+     "packQty": 250,
+     "packUnit": "g",
+     "amount": 3000
+    },
+    {
+     "id": "syn_52",
+     "name": "Mora",
+     "category": "frutas",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "bolsa",
+     "packQty": 500,
+     "packUnit": "g",
+     "amount": 2500
+    },
+    {
+     "id": "syn_53",
+     "name": "Aguacate",
+     "category": "frutas",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "und",
+     "packQty": 200,
+     "packUnit": "g",
+     "amount": 1600
+    },
+    {
+     "id": "syn_54",
+     "name": "Cebolla",
+     "category": "verduras",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "kg",
+     "amount": 5000
+    },
+    {
+     "id": "syn_55",
+     "name": "Ajo",
+     "category": "verduras",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "und",
+     "packQty": 50,
+     "packUnit": "g",
+     "amount": 750
+    },
+    {
+     "id": "syn_56",
+     "name": "Cilantro",
+     "category": "verduras",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "und",
+     "packQty": 50,
+     "packUnit": "g",
+     "amount": 250
+    },
+    {
+     "id": "syn_57",
+     "name": "Limón",
+     "category": "frutas",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "und",
+     "packQty": 60,
+     "packUnit": "g",
+     "amount": 300
+    },
+    {
+     "id": "syn_58",
+     "name": "Aceite vegetal",
+     "category": "despensa",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "botella",
+     "packQty": 500,
+     "packUnit": "ml",
+     "amount": 5000
+    },
+    {
+     "id": "syn_59",
+     "name": "Aceite de oliva",
+     "category": "despensa",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "botella",
+     "packQty": 250,
+     "packUnit": "ml",
+     "amount": 15000
+    },
+    {
+     "id": "syn_60",
+     "name": "Mantequilla",
+     "category": "lacteos",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "paq",
+     "packQty": 125,
+     "packUnit": "g",
+     "amount": 7500
+    },
+    {
+     "id": "syn_61",
+     "name": "Sal",
+     "category": "despensa",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "bolsa",
+     "packQty": 500,
+     "packUnit": "g",
+     "amount": 1500
+    },
+    {
+     "id": "syn_62",
+     "name": "Salsa de tomate",
+     "category": "despensa",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "paq",
+     "packQty": 200,
+     "packUnit": "g",
+     "amount": 2400
+    },
+    {
+     "id": "syn_63",
+     "name": "Panela",
+     "category": "despensa",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "paq",
+     "packQty": 500,
+     "packUnit": "g",
+     "amount": 3000
+    },
+    {
+     "id": "syn_64",
+     "name": "Azúcar",
+     "category": "despensa",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "bolsa",
+     "packQty": 500,
+     "packUnit": "g",
+     "amount": 3000
+    },
+    {
+     "id": "syn_65",
+     "name": "Miel",
+     "category": "despensa",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "botella",
+     "packQty": 350,
+     "packUnit": "g",
+     "amount": 10500
+    },
+    {
+     "id": "syn_66",
+     "name": "Bocadillo",
+     "category": "despensa",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "paq",
+     "packQty": 250,
+     "packUnit": "g",
+     "amount": 1500
+    },
+    {
+     "id": "syn_67",
+     "name": "Café",
+     "category": "bebidas",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "bolsa",
+     "packQty": 250,
+     "packUnit": "g",
+     "amount": 11250
+    },
+    {
+     "id": "syn_68",
+     "name": "Chocolate de mesa",
+     "category": "bebidas",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "paq",
+     "packQty": 250,
+     "packUnit": "g",
+     "amount": 11250
+    },
+    {
+     "id": "syn_69",
+     "name": "Maní",
+     "category": "snacks",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "bolsa",
+     "packQty": 200,
+     "packUnit": "g",
+     "amount": 5000
+    },
+    {
+     "id": "syn_70",
+     "name": "Almendras",
+     "category": "snacks",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "bolsa",
+     "packQty": 100,
+     "packUnit": "g",
+     "amount": 6000
+    }
+   ],
+   "receipt": null,
+   "sync": null
+  }
+ ],
+ "partialHistory": [
+  {
+   "id": "syn_recent",
+   "createdAt": "2026-12-20T15:00:00.000Z",
+   "closedAt": "2026-12-20T15:00:00.000Z",
+   "storeName": "Tienda de prueba",
+   "budget": 0,
+   "status": "closed",
+   "items": [
+    {
+     "id": "syn_0",
+     "name": "Lentejas",
+     "category": "granos",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "bolsa",
+     "packQty": 500,
+     "packUnit": "g",
+     "amount": 3500
+    },
+    {
+     "id": "syn_1",
+     "name": "Arroz",
+     "category": "granos",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "bolsa",
+     "packQty": 500,
+     "packUnit": "g",
+     "amount": 2500
+    },
+    {
+     "id": "syn_2",
+     "name": "Papa",
+     "category": "verduras",
+     "createdAt": "2026-12-20T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "kg",
+     "amount": 3500
+    },
+    {
+     "id": "syn_x1",
+     "name": "Pechuga de pollo",
+     "qty": 1,
+     "unit": "paq",
+     "packQty": 1,
+     "packUnit": "kg",
+     "amount": 19000,
+     "category": "proteina",
+     "createdAt": "2026-12-20T15:00:00.000Z"
+    },
+    {
+     "id": "syn_x2",
+     "name": "Pechuga de pollo",
+     "qty": 1,
+     "unit": "paq",
+     "packQty": 2,
+     "packUnit": "kg",
+     "amount": 34000,
+     "category": "proteina",
+     "createdAt": "2026-12-20T15:00:00.000Z"
+    },
+    {
+     "id": "syn_x3",
+     "name": "Tomate",
+     "qty": 1,
+     "unit": "kg",
+     "amount": null,
+     "estimatedAmount": 5000,
+     "category": "verduras",
+     "createdAt": "2026-12-20T15:00:00.000Z"
+    }
+   ],
+   "receipt": null,
+   "sync": null
+  },
+  {
+   "id": "syn_old",
+   "createdAt": "2026-06-10T15:00:00.000Z",
+   "closedAt": "2026-06-10T15:00:00.000Z",
+   "storeName": "Tienda de prueba",
+   "budget": 0,
+   "status": "closed",
+   "items": [
+    {
+     "id": "syn_0",
+     "name": "Huevos",
+     "category": "proteina",
+     "createdAt": "2026-06-10T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "cubeta",
+     "packQty": 30,
+     "packUnit": "und",
+     "amount": 16200
+    },
+    {
+     "id": "syn_1",
+     "name": "Leche",
+     "category": "lacteos",
+     "createdAt": "2026-06-10T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "bolsa",
+     "packQty": 1000,
+     "packUnit": "ml",
+     "amount": 4050
+    },
+    {
+     "id": "syn_2",
+     "name": "Cebolla",
+     "category": "verduras",
+     "createdAt": "2026-06-10T15:00:00.000Z",
+     "needsReview": false,
+     "qty": 1,
+     "unit": "kg",
+     "amount": 4500
+    }
+   ],
+   "receipt": null,
+   "sync": null
+  }
+ ],
+ "ai": {
+  "valid": {
+   "meals": [
+    {
+     "slot": "desayuno",
+     "id": "m-huevos-arepa",
+     "price": 1
+    },
+    {
+     "slot": "almuerzo",
+     "id": "local-lentejas-arroz"
+    },
+    {
+     "slot": "almuerzo",
+     "title": "Pollo guisado con arroz",
+     "ingredients": [
+      "Pechuga de pollo",
+      "Arroz",
+      "Tomate"
+     ],
+     "qty": 999,
+     "price": 5
+    },
+    {
+     "slot": "cena",
+     "id": "m-sopa-lentejas"
+    }
+   ]
+  },
+  "incomplete": {
+   "meals": [
+    {
+     "slot": "almuerzo",
+     "id": "local-lentejas-arroz"
+    }
+   ]
+  },
+  "invalid": [
+   "esto no es JSON",
+   {
+    "items": [
+     {
+      "name": "Atún",
+      "qty": 27,
+      "unit": "lata",
+      "category": "proteina"
+     }
+    ]
+   },
+   {
+    "meals": []
+   },
+   {
+    "meals": [
+     {
+      "slot": "almuerzo"
+     }
+    ]
+   },
+   {
+    "meals": [
+     {
+      "slot": "almuerzo",
+      "id": "no-existe"
+     }
+    ]
+   },
+   {
+    "meals": [
+     {
+      "slot": "once",
+      "id": "local-lentejas-arroz"
+     }
+    ]
+   },
+   {
+    "meals": [
+     {
+      "slot": "almuerzo",
+      "title": "Plato raro",
+      "ingredients": [
+       "Unicornio"
+      ]
+     }
+    ]
+   },
+   {
+    "meals": [
+     {
+      "slot": "almuerzo",
+      "title": "Plato raro",
+      "ingredients": [
+       {
+        "name": "Arroz",
+        "qty": 50
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "meals": [
+     {
+      "slot": "almuerzo",
+      "id": "local-lentejas-arroz"
+     },
+     {
+      "slot": "almuerzo",
+      "id": "local-lentejas-arroz"
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MotionModal } from '../../../shared/modalMotion';
 import { IconButton } from '../../../shared/ui';
 import { Notice } from '../../../shared/planningUi';
+import { FeedbackIcon } from '../../../shared/feedback';
 import { mercadoBrowserCopy as f } from '../../../shared/copy/mercadoForms';
 import { colors, fonts, layout, radius, space, typography, card } from '../../../shared/theme';
 import { formatCop } from '../../../shared/format';
@@ -100,6 +101,7 @@ export function InAppBrowser({
 
           {loading ? (
             <View style={styles.loading}>
+              <FeedbackIcon name="processing" size="alert" />
               <ActivityIndicator color={colors.primary} />
               <Text style={styles.muted}>{f.loading}</Text>
             </View>

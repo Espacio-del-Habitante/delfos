@@ -1,3 +1,5 @@
+import { DateField } from '../../../shared/DateField';
+import { uxCopy } from '../../../shared/copy/ux';
 import { ProductIcon } from '../../../shared/ProductIcon';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -20,7 +22,7 @@ import {
   type PlannedMeal,
   type StructuredRecipe,
 } from '../../../domain/planning';
-import { Choice, Field, Notice, planningStyles as p } from '../../../shared/planningUi';
+import { Choice, Notice, planningStyles as p } from '../../../shared/planningUi';
 import { Button, IconButton, Input, SoftCard } from '../../../shared/ui';
 import { colors, fonts, radius, space, typography } from '../../../shared/theme';
 import { Icon } from '../../../shared/icons';
@@ -241,14 +243,7 @@ export function MealAssignment({
     <SoftCard style={s.card}>
       <Text style={typography.title} accessibilityRole="header">{recipe.title}</Text>
       <Text style={p.body}>{c.servingsCount(recipe.servings)}</Text>
-      <Field
-        label={c.date}
-        value={date}
-        onChangeText={setDate}
-        placeholder={c.datePlaceholder}
-        accessibilityLabel={c.date}
-        error={valid ? null : c.invalidDate}
-      />
+      <DateField label={c.date} value={date} onChange={setDate} error={valid ? null : uxCopy.date.required} />
       <Text style={p.label}>{c.meal}</Text>
       <View style={p.row}>
         {MEAL_SLOTS.map((x) => (

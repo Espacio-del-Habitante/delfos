@@ -22,7 +22,7 @@
 - Violeta `#6135C5`: propuestas personalizadas y planificación.
 - Amarillo `#FFDE21`: comparación y precios; siempre con texto oscuro `#3D3420`.
 - Coral `#D24E58`: acento de vencimientos sobre blanco. Para texto se usa `#B42335`, que cumple contraste 4,5:1.
-- Fondo neutro `#F4F5F4`, superficies blancas, títulos `#333C37` y texto secundario `#454F49`.
+- Fondo neutro `#F4F5F4`, superficies blancas, títulos `#55615B`, texto principal `#333C37` y texto secundario `#454F49`.
 
 Los botones principales son píldoras de al menos 53 dp. Los controles tienen áreas táctiles de al menos 44 × 44 dp. Los estados se comunican con texto o símbolos además del color. `useReducedMotion()` de `shared/modalMotion.tsx` permite desactivar desplazamientos y escalas cuando el sistema solicita reducir el movimiento.
 
@@ -38,6 +38,7 @@ Para cambiar un token, edita `tokens` o `typography` en `theme.ts`. Los iconos n
 | `BrandLogo` | `width? = 156`, `decorative? = false`, `style?` | Logo horizontal aprobado, sobre fondo claro. |
 | `BrandIcon` | `size? = 48`, `decorative? = true`, `style?` | Icono aprobado de la mascota. |
 | `Icon` (`shared/icons.tsx`) | `name: IconName`, `size?`, `color?`, `accessibilityLabel?`, `strokeWidth?` | Icono SVG centralizado. Sin `accessibilityLabel` queda oculto a lectores de pantalla. |
+| `FeedbackIcon` (`shared/feedback.tsx`) | `name: FeedbackName`, `size`: `toast` (32), `alert` (48), `dialog` (56), `empty` (80) | Icono 3D de feedback. Decorativo; el mensaje de al lado comunica el estado. `processing` es estático y no reemplaza el indicador animado. |
 
 Las imágenes usan WebP; hasta 128 dp se usa la versión de 256 px y por encima la de 512 px. Si la plataforma no admite WebP o la carga falla, se muestra PNG. Las filas de productos conservan sus emojis.
 
@@ -64,7 +65,7 @@ Para agregar una ilustración, copia sus archivos a `assets/`, registra las ruta
 | `PriceChange` | `current`, `previous`, `unit?`, `showDifference? = true`, `style?`. Recibe precios comparables normalizados a la misma unidad. Si falta un precio comparable, lo indica. |
 | `Chart` | `data: ChartDatum[]`, `title`, `formatValue? = formatCop`, `onSelect?`, `selectedId?`, `style?`. Cada dato: `{ id, label, value, color?, detail? }`. Barras horizontales con valores exactos. |
 | `SectionHeader` | `title`, `subtitle?`, `action?`, `onAction?`, `style?`. |
-| `EmptyState` | `title`, `text`, `icon?` (emoji), `illustration?`, `action?`. Si se indica `illustration`, se muestra esa imagen. |
+| `EmptyState` | `title`, `text`, `icon?` (emoji), `illustration?`, `feedback?`, `action?`. Si se indica `illustration`, se muestra esa imagen. `feedback` usa un icono 3D de 80 dp. |
 | Existentes | `BentoGrid`, `SummaryCard`, `BudgetCard`, `ProductCountCard`, `BudgetIndicator`, `ProductList`, `ProfileSelector`, `ExpandableSection` conservan sus APIs. |
 
 ### `src/shared/planningUi.tsx`

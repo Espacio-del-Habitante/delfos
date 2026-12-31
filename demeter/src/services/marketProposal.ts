@@ -1,17 +1,35 @@
 import { buildMarketProposalPrompt } from '../domain/aiPrompts';
 import { parseDecimal } from '../domain/food';
 import {
-  adjustProposalToBudget,
-  availableMarketFoods,
-  localMarketProposal,
+  applySubstitution,
+  availableMeals,
+  buildMarketProposal,
+  changeVariety,
+  defaultProposalOptions,
   marketFoodConflict,
+  mealAlternatives,
   parseMarketProposal,
+  presentationsFor,
+  priceBook,
+  proposalCartPack,
   proposalEstimate,
   proposalKey,
+  proposalPromptInput,
+  replaceIngredient,
+  replaceMeal,
+  sameProposalFood,
   validMarketProfile,
   validProposalQuantity,
+  withPresentation,
+  withQuantity,
+  type Presentation,
+  type PriceBook,
+  type ProposalContext,
+  type ProposalDraft,
+  type Substitution,
 } from '../domain/marketProposal';
 import { profileForAi, type FoodProfile, type ProposalItem } from '../domain/planning';
+import { validateProposalOptions, type ProposalOptions, type Variety } from '../domain/proposalPlan';
 import { aiReady, completeJson } from './aiComplete';
 import {
   addPlannedItems,
@@ -49,17 +67,28 @@ function snapshotProfile() {
   return JSON.stringify(getPlanning().profile);
 }
 
-async function saveProposal(profile: FoodProfile, items: ProposalItem[], source: 'ai' | 'local') {
+async function saveProposal(profile: FoodProfile, draft: ProposalDraft, source: 'ai' | 'local') {
   await updatePlanning((current) => ({
     ...current,
     profile: { ...profile, updatedAt: new Date().toISOString() },
-    proposal: { items, source, createdAt: new Date().toISOString() },
+    proposal: { items: draft.items, source, createdAt: new Date().toISOString(), plan: draft.plan },
   }));
+}
+
+export function marketProposalContext(): ProposalContext & { book: PriceBook } {
+  const trips = getState().trips;
+  return { trips, recipes: getPlanning().savedRecipes, book: priceBook(trips) };
+}
+
+/** Opciones de la última propuesta o valores iniciales. */
+export function savedProposalOptions(): ProposalOptions {
+  const { profile, proposal } = getPlanning();
+  return proposal?.plan ? validateProposalOptions(proposal.plan) : defaultProposalOptions(profile);
 }
 
 export async function generateMarketProposal(
   input: FoodProfile,
-  options: { localOnly?: boolean; timeoutMs?: number } = {},
+  options: { localOnly?: boolean; timeoutMs?: number; plan?: Partial<ProposalOptions> } = {},
 ): Promise<MarketProposalResult> {
   if (generating) return { ok: false, error: 'busy', local: [] };
   const profile = validMarketProfile(input);
@@ -68,39 +97,33 @@ export async function generateMarketProposal(
   const token = ++generation;
   generating = true;
   const before = snapshotProfile();
-  const trips = getState().trips;
-  const local = () => localMarketProposal(profile, getState().trips);
-  const fail = (error: MarketProposalError): MarketProposalResult => ({ ok: false, error, local: local() });
+  const ctx = marketProposalContext();
+  const plan = options.plan ? validateProposalOptions({ ...defaultProposalOptions(profile), ...options.plan }) : defaultProposalOptions(profile);
+  const local = () => buildMarketProposal(profile, plan, ctx);
+  const fail = (error: MarketProposalError): MarketProposalResult => ({ ok: false, error, local: local().items });
 
   try {
-    let items: ProposalItem[];
+    let draft: ProposalDraft;
+    let source: 'ai' | 'local' = 'local';
     if (options.localOnly) {
-      items = local();
+      draft = local();
     } else {
-      const available = availableMarketFoods(profile, trips);
+      const available = availableMeals(profile, plan, ctx).filter((m) => m.slots.some((s) => plan.slots.includes(s)));
       if (!available.length) {
-        items = [];
+        draft = local();
       } else {
         const ai = getAiSettings();
         if (!aiReady(ai)) return fail('unavailable');
         const cloud = ai.cloud_enabled && ai.provider !== 'local';
         if (cloud && typeof navigator !== 'undefined' && navigator.onLine === false) return fail('offline');
 
-        const history = available.filter((f) => f.frequency > 0)
-          .sort((a, b) => b.frequency - a.frequency)
-          .map((f) => f.name);
-        const prompt = buildMarketProposalPrompt({
-          profile: profileForAi(profile),
-          history,
-          available: available.map((f) => f.name),
-          catalog: available.map(({ name, qty, unit, category }) => ({ name, qty, unit, category })),
-        });
+        const prompt = buildMarketProposalPrompt({ profile: profileForAi(profile), ...proposalPromptInput(profile, plan, ctx) });
 
         let timer: ReturnType<typeof setTimeout> | undefined;
         let raw: string;
         try {
           raw = await Promise.race([
-            completeJson(ai, prompt),
+            completeJson(ai, prompt, undefined, { feature: 'propuesta' }),
             new Promise<string>((_, reject) => {
               timer = setTimeout(() => reject(new Error('timeout')), options.timeoutMs ?? 10000);
             }),
@@ -118,16 +141,17 @@ export async function generateMarketProposal(
           if (timer) clearTimeout(timer);
         }
         if (token !== generation) return { ok: false, error: 'cancelled', local: [] };
-        const parsed = parseMarketProposal(raw, profile, getState().trips);
+        const parsed = parseMarketProposal(raw, profile, plan, ctx);
         if (!parsed) return fail('invalid');
-        items = adjustProposalToBudget(parsed, profile.budget, getState().trips);
+        draft = parsed;
+        source = 'ai';
       }
     }
 
     if (token !== generation) return { ok: false, error: 'cancelled', local: [] };
     if (before !== snapshotProfile()) return fail('changed');
     try {
-      await saveProposal(profile, items, options.localOnly || !items.length ? 'local' : 'ai');
+      await saveProposal(profile, draft, source);
     } catch {
       return fail('storage');
     }
@@ -154,7 +178,43 @@ export async function editMarketProposalQuantity(id: string, qty: number, create
     if (!proposal || !item || proposal.createdAt !== createdAt || !validProposalQuantity(qty, item.unit)) {
       throw new Error('invalid');
     }
-    item.qty = qty;
+    proposal.items = proposal.items.map((i) => (i.id === id ? withQuantity(i, qty) : i));
+    return current;
+  });
+}
+
+export type ProposalEdit =
+  | { kind: 'presentation'; id: string; option: Presentation }
+  | { kind: 'ingredient'; id: string; to: string }
+  | { kind: 'meal'; index: number; mealId: string }
+  | { kind: 'variety'; variety: Variety }
+  | { kind: 'substitution'; substitution: Substitution };
+
+export async function editMarketProposal(edit: ProposalEdit, createdAt: string) {
+  const ctx = marketProposalContext();
+  await updatePlanning((current) => {
+    const { proposal, profile } = current;
+    if (!proposal?.plan || !profile || proposal.createdAt !== createdAt) throw new Error('changed');
+    const draft: ProposalDraft = { items: proposal.items, plan: proposal.plan };
+    let next: ProposalDraft | null = null;
+    if (edit.kind === 'variety') next = changeVariety(draft, profile, edit.variety, ctx);
+    else if (edit.kind === 'substitution') next = applySubstitution(draft, profile, edit.substitution, ctx.book);
+    else if (edit.kind === 'meal') {
+      const meal = mealAlternatives(draft, profile, edit.index, ctx).find((m) => m.id === edit.mealId);
+      if (meal) next = replaceMeal(draft, profile, edit.index, meal, ctx.book);
+    } else {
+      const item = draft.items.find((i) => i.id === edit.id);
+      if (item && edit.kind === 'ingredient') {
+        const conflict = marketFoodConflict(profile, edit.to);
+        if (conflict) throw new Error('conflict');
+        next = replaceIngredient(draft, profile, item.name, edit.to, ctx.book);
+      } else if (item && edit.kind === 'presentation') {
+        const option = presentationsFor(item.name, ctx.book).find((o) => o.unit === edit.option.unit && o.size === edit.option.size);
+        if (option) next = { ...draft, items: draft.items.map((i) => (i === item ? withPresentation(i, option) : i)) };
+      }
+    }
+    if (!next) throw new Error('invalid');
+    current.proposal = { ...proposal, items: next.items, plan: next.plan };
     return current;
   });
 }
@@ -162,8 +222,7 @@ export async function editMarketProposalQuantity(id: string, qty: number, create
 export function marketProposalInCart(name: string) {
   const trip = getActiveTrip();
   if (!trip || trip.status === 'closed') return false;
-  const key = proposalKey(name);
-  return trip.items.some((item) => proposalKey(item.name) === key);
+  return trip.items.some((item) => sameProposalFood(item.name, name));
 }
 
 let cartQueue: Promise<unknown> = Promise.resolve();
@@ -180,6 +239,7 @@ export function addMarketProposalToCart(
     const seen = new Set<string>();
     const skipped: string[] = [];
     const rows = [];
+    const book = priceBook(getState().trips);
     for (const entry of entries) {
       const item = proposal.items.find((i) => i.id === entry.id);
       if (!item || !validProposalQuantity(entry.qty, item.unit)) throw new Error('invalid');
@@ -195,8 +255,9 @@ export function addMarketProposalToCart(
         qty: entry.qty,
         unit: item.unit,
         category: item.category,
+        ...proposalCartPack(item),
         amount: null,
-        estimatedAmount: proposalEstimate(getState().trips, { ...item, qty: entry.qty }),
+        estimatedAmount: proposalEstimate(book, { ...item, qty: entry.qty }),
       });
     }
     if (!rows.length) return { added: 0, skipped };

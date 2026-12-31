@@ -1,0 +1,12 @@
+PASS 390 flujo completo D1
+PASS 390 Mercamío: agrupación, varias diferencias y posible coincidencia
+PASS 390 total cuadrado, ilegibles e impuestos
+PASS 390 sin proveedor: cierre manual
+PASS 390 sin conexión: cierre manual
+PASS 390 fallo al guardar conserva el carrito
+PASS 320 flujo completo D1
+PASS 320 Mercamío: agrupación, varias diferencias y posible coincidencia
+PASS 320 total cuadrado, ilegibles e impuestos
+PASS 320 sin proveedor: cierre manual
+PASS 320 sin conexión: cierre manual
+PASS 320 fallo al guardar conserva el carrito

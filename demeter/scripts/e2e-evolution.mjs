@@ -4,6 +4,7 @@
  * Las respuestas del LLM y las notificaciones son simuladas; las acciones se hacen en la interfaz.
  */
 import { chromium } from 'playwright-core';
+import { acceptAppConfirm, confirmAppDialog } from './accept-confirm.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -176,7 +177,7 @@ async function open(t, opts = {}) {
     a.page = page;
     page.setDefaultTimeout(8000);
     page.setDefaultNavigationTimeout(60000);
-    page.on('dialog', (d) => d.accept());
+    await acceptAppConfirm(page);
     page.on('pageerror', (e) => t.pageErrors.push(e.message));
     await page.goto(BASE, { waitUntil: 'domcontentloaded' });
     await ready(a);
@@ -412,7 +413,7 @@ test('E01', 'Onboarding personalizado para dos personas y una semana', async (t)
   const rice2 = twoPeople.find((i) => i.name === 'Arroz');
   const rice1 = onePerson.find((i) => i.name === 'Arroz');
   assert.ok(rice1 && rice2, 'Falta arroz en las propuestas locales');
-  assert.equal(rice2.qty, rice1.qty * 2);
+  assert.ok(Math.abs(rice2.usage.need - rice1.usage.need * 2) < 0.1, 'La necesidad de arroz debe duplicarse');
 
   t.current = a;
   await reload(a);
@@ -432,10 +433,13 @@ test('E02', 'Alergia al maní y advertencia sobre etiquetas', async (t) => {
   assert.deepEqual((await planning(a)).profile.allergies, ['Maní']);
   const req = a.ai.requests.find((r) => r.kind === 'proposal');
   assert.match(req.prompt, /"allergies":\["Maní"\]/);
+  const count = (await planning(a)).proposal.items.length;
   await click(a, 'Seleccionar todos');
-  await click(a, 'Agregar 2 al carrito');
-  await until(async () => (await cart(a)).length === 2);
-  assert.deepEqual((await cart(a)).map((i) => i.name).sort(), ['Arroz', 'Banano']);
+  await click(a, `Agregar ${count} al carrito`);
+  await until(async () => (await cart(a)).length === count);
+  const names = (await cart(a)).map((i) => i.name);
+  assert.ok(names.includes('Arroz') && names.includes('Banano'));
+  assert.ok(names.every((n) => !/man[ií]/i.test(n)));
   await shot(t);
 
   await reload(a);
@@ -476,7 +480,7 @@ test('E03', 'Omitir preferencias opcionales', async (t) => {
 
 test('E04', 'Agregar exactamente tres productos recomendados', async (t) => {
   const a = await open(t, { state: 'legacy' });
-  a.ai.proposal.items.push(clone(a.ai.proposal.items[0]));
+  a.ai.proposal.meals.push(clone(a.ai.proposal.meals[0]));
   // La respuesta con duplicados se rechaza; se continúa con una respuesta válida.
   await onboard(a, { skip: true });
   await see(a, /No pudimos validar la propuesta/);
@@ -493,7 +497,9 @@ test('E04', 'Agregar exactamente tres productos recomendados', async (t) => {
   assert.deepEqual(items.map((i) => i.name).sort(), ['Arroz', 'Banano', 'Lentejas']);
   const rice = items.find((i) => i.name === 'Arroz');
   assert.equal(rice.amount, null, 'El precio estimado se guardó como gasto real');
-  assert.equal(rice.estimatedAmount, 4800);
+  const proposed = (await planning(a)).proposal.items;
+  const planned = proposed.find((i) => i.name === 'Arroz');
+  assert.equal(rice.estimatedAmount, Math.round(planned.qty * planned.usage.size * 4.8));
   for (const n of ['Arroz', 'Lentejas', 'Banano']) {
     const box = control(a, `Seleccionar ${n}`, 'checkbox');
     assert.ok((await box.getAttribute('aria-disabled')) === 'true' || await box.isDisabled());
@@ -504,10 +510,10 @@ test('E04', 'Agregar exactamente tres productos recomendados', async (t) => {
   await proposalReady(a);
   assert.equal(await control(a, 'Seleccionar todos').count(), 1);
   await click(a, 'Seleccionar todos');
-  await click(a, 'Agregar 1 al carrito');
-  await until(async () => (await cart(a)).length === 4);
+  await click(a, `Agregar ${proposed.length - 3} al carrito`);
+  await until(async () => (await cart(a)).length === proposed.length);
   items = await cart(a);
-  assert.equal(new Set(items.map((i) => i.name.toLowerCase())).size, 4);
+  assert.equal(new Set(items.map((i) => i.name.toLowerCase())).size, proposed.length);
   await click(a, 'Listo');
   await see(a, /Arroz/i);
 });
@@ -909,9 +915,7 @@ async function openExpiry(a) {
 }
 async function selectExpiryDate(a, n, date) {
   const [day, month, year] = date.split('/');
-  for (const [part, value] of [['Día', day], ['Mes', month], ['Año', year]]) {
-    await dialog(a).getByLabel(`${part} de vencimiento del lote ${n}`, { exact: true }).selectOption(value);
-  }
+  await dialog(a).getByLabel(`Fecha de vencimiento del lote ${n}`, { exact: true }).fill(`${year}-${month}-${day}`);
 }
 async function addExpiryProduct(a, { name = 'leche', dates = [], price = 9000 } = {}) {
   await click(a, 'Agregar alimento nuevo', 'button', dialog(a));
@@ -1083,9 +1087,10 @@ test('E23', 'Cambiar vencimiento y reprogramar sin duplicados', async (t) => {
   const original = (await batches(a))[0];
   await expiryDetail(a, '13/01/2027');
   await click(a, 'Actualizar vencimientos');
-  await selectExpiryDate(a, 1, '29/02/2027');
-  await see(a, /Esta fecha no existe/, dialog(a));
+  // El selector nativo no admite fechas inexistentes; una fecha vacía tampoco se guarda.
+  await dialog(a).getByLabel('Fecha de vencimiento del lote 1', { exact: true }).fill('');
   await click(a, 'Guardar vencimientos');
+  await see(a, /Revisa la fecha del lote 1/, dialog(a));
   assert.equal((await batches(a))[0].date, '2027-01-13');
   await selectExpiryDate(a, 1, '09/01/2027');
   await see(a, /La fecha 09\/01\/2027 ya pasó/, dialog(a));
@@ -1240,6 +1245,7 @@ test('E26', 'Funciones locales sin conexión', async (t) => {
   await see(a, '$18.000 / kg');
   await closeDialog(a);
   await click(a, 'Salir');
+  await confirmAppDialog(a.page, { optional: true });
 
   await openMeals(a);
   await click(a, 'Generar recetas con IA');
@@ -1276,7 +1282,8 @@ test('E27', 'Preservar compras históricas anteriores a la actualización', asyn
   await reload(a);
   await onboard(a, { skip: true });
   await proposalReady(a);
-  await see(a, 'Estimado: $4.800');
+  const planned = (await planning(a)).proposal.items.find((i) => i.name === 'Arroz');
+  await see(a, `Estimado: $${Math.round(planned.qty * planned.usage.size * 4.8).toLocaleString('es-CO')}`);
   await selectProducts(a, ['Arroz']);
   await click(a, 'Listo');
   await reload(a);
@@ -1382,6 +1389,7 @@ test('E28', 'Resoluciones móviles y escritorio, accesibilidad y teclado', async
     await check('Edición de producto', control(a, 'Guardar producto'));
     await closeDialog(a);
     await click(a, 'Salir');
+    await confirmAppDialog(a.page, { optional: true });
 
     const card = await inflation(a);
     await check('Estadísticas', card.getByRole('radio', { name: 'Comparar precios: Todo' }));
@@ -1456,8 +1464,9 @@ test('E29', 'Respuesta inválida y timeout del LLM', async (t) => {
 
   const invalid = [
     ['JSON malformado', 'esto no es JSON'],
-    ['cantidad negativa', { items: [{ name: 'arroz', qty: -5, unit: 'kg', category: 'granos' }] }],
-    ['estructura incorrecta', { items: 'arroz' }],
+    ['contrato anterior', { items: [{ name: 'arroz', qty: 1, unit: 'kg', category: 'granos' }] }],
+    ['comida incompleta', { meals: [{ slot: 'almuerzo', title: 'Arroz' }] }],
+    ['estructura incorrecta', { meals: 'arroz' }],
   ];
   for (const [label, value] of invalid) {
     a.ai.override = value;
@@ -1505,6 +1514,7 @@ test('E29', 'Respuesta inválida y timeout del LLM', async (t) => {
   assert.equal(await control(a, 'Editar producto B').count(), 0);
   await closeDialog(a);
   await click(a, 'Salir');
+  await confirmAppDialog(a.page, { optional: true });
 
   await openMeals(a);
   a.ai.mode = 'ok';

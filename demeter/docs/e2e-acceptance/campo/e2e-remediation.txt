@@ -1,0 +1,34 @@
+PASS E2E-01 Crear y registrar un mercado real
+PASS E2E-02 Superar el presupuesto
+PASS E2E-03 Eliminar y corregir productos
+PASS E2E-04 Persistencia durante la compra
+PASS E2E-05 Finalización de compra
+PASS E2E-06 Interpretación de entradas reales
+PASS E2E-06V Dictado por voz de las entradas reales
+PASS E2E-07 Entradas ambiguas
+PASS E2E-08 Productos por peso
+PASS E2E-09 Mercado de diciembre
+PASS E2E-10 Mercados de enero
+PASS E2E-11 Mercado de febrero
+PASS E2E-12 Validación del resumen mensual
+PASS E2E-13 Evolución del gasto
+PASS E2E-14 Distribución por categorías
+PASS E2E-15 Historial de precios
+PASS E2E-17 Canasta habitual
+PASS E2E-16 Comparación entre presentaciones
+PASS E2E-18 Conciliación
+PASS E2E-19 Exclusión de compras inválidas
+PASS E2E-20 Actualización después de anular una compra
+BLOCKED E2E-21 Restauración del respaldo histórico
+PASS E2E-22 Límites de fechas
+PASS E2E-F1 Experiencia en 320, 375 y 430 px
+BLOCKED E2E-F2 Versión nativa
+PASS E2E-F3 Carrito de 50 productos
+PASS E2E-G1 Pérdida de conectividad
+PASS E2E-G2 Fallo del proveedor LLM
+PASS E2E-G3 Respuesta inválida del LLM
+PASS E2E-G4 Tiempo de espera agotado
+PASS E2E-G5 Cierre inesperado
+PASS E2E-G6 Doble pulsación
+PASS E2E-G7 Respaldo corrupto
+PASS E2E-G8 Cantidades y precios inválidos

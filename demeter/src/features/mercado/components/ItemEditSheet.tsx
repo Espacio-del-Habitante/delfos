@@ -8,20 +8,23 @@ import {
   StyleSheet,
   ScrollView,
   Keyboard,
-  KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
   Image,
-  Alert,
 } from 'react-native';
 import { MotionModal, useReducedMotion } from '../../../shared/modalMotion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IconButton } from '../../../shared/ui';
+import { Button, IconButton } from '../../../shared/ui';
 import { Icon } from '../../../shared/icons';
 import { mercadoFormsCopy as f } from '../../../shared/copy/mercadoForms';
-import { useKeyboardViewport } from '../../../shared/keyboardInset';
+import { useKeyboardOpen, useKeyboardViewport } from '../../../shared/keyboardInset';
+import { Field, Notice } from '../../../shared/planningUi';
+import { askConfirm } from '../../../shared/confirm';
+import { FeedbackIcon } from '../../../shared/feedback';
+import { uxCopy } from '../../../shared/copy/ux';
 import { colors, fonts, layout, motion, radius, shadow, space, field, typography } from '../../../shared/theme';
-import { categoryMeta, mergeCategories } from '../../../domain/categories';
+import { categoryMeta, categorizeProduct, mergeCategories } from '../../../domain/categories';
+import { ProductDetails } from './ProductDetails';
 import {
   UNITS,
   convertQty,
@@ -42,7 +45,16 @@ import { VerticalWheel } from './VerticalWheel';
 import { InAppBrowser } from './InAppBrowser';
 import { ExpiryEditor } from '../../../shared/ExpiryEditor';
 import { parseDecimal } from '../../../domain/food';
-import { convertExpiryBatches, normalizeExpiryBatches, validateExpiryPurchase } from '../../../domain/expiry';
+import {
+  canHoldContent,
+  expiryScale,
+  expiryUnitFactor,
+  hasExpiryQuantities,
+  normalizeExpiryBatches,
+  rebaseExpiryBatches,
+  validateExpiryPurchase,
+  type ExpiryPurchase,
+} from '../../../domain/expiry';
 import type { ExpiryBatch } from '../../../domain/planning';
 import { uiCopy } from '../../../shared/uiCopy';
 
@@ -86,7 +98,8 @@ function normalizeQty(n: number) {
 function formatQtyText(n: number) {
   const q = normalizeQty(n);
   if (q == null) return '';
-  return q.toLocaleString('es-CO', { maximumFractionDigits: 3 });
+  // Sin separador de miles: «1.800» se leería como 1,8 al guardar.
+  return q.toLocaleString('es-CO', { maximumFractionDigits: 3, useGrouping: false });
 }
 
 /** Limpia tipeo de cantidad sin tumbar "1," / "0." a mitad de escribir. */
@@ -147,6 +160,8 @@ function quoteUnitHint(q: PriceQuote, cartUnit: string) {
 export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Props) {
   const insets = useSafeAreaInsets();
   const keyboardArea = useKeyboardViewport();
+  const keyboardOpen = useKeyboardOpen();
+  const touchY = useRef<number | null>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const priceBoxRef = useRef<ComponentRef<typeof View>>(null);
 
@@ -159,7 +174,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
         const scroller = scrollRef.current?.getScrollableNode() as HTMLElement | null | undefined;
         const active = document.activeElement;
         if (!scroller || !(active instanceof HTMLElement) || !scroller.contains(active)) return;
-        if (!active.matches('input, textarea')) return;
+        if (!active.matches('input:not([type="date"]), textarea')) return;
         const box = scroller.getBoundingClientRect();
         const viewport = window.visualViewport;
         const top = Math.max(box.top, viewport?.offsetTop ?? 0) + 8;
@@ -216,17 +231,26 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   const [saveHint, setSaveHint] = useState<string | null>(null);
   const [expiryBatches, setExpiryBatches] = useState<ExpiryBatch[]>([]);
   const [expiryOpen, setExpiryOpen] = useState(false);
+  const [pack, setPack] = useState<{ packQty: number | null; packUnit: string | null }>({ packQty: null, packUnit: null });
+  const [packText, setPackText] = useState('');
+  /** Punto de partida de la ruleta: pasar por unidades intermedias no altera los lotes. */
+  const anchor = useRef<{ from: ExpiryPurchase & { unit: string; qty: number }; batches: ExpiryBatch[]; pack: typeof pack } | null>(null);
+  const [unitIssue, setUnitIssue] = useState<{ from: string; pending: boolean } | null>(null);
 
   useEffect(() => {
     if (!item || !visible) return;
     setExpiryBatches(item.expiryBatches || []);
     setExpiryOpen(false);
+    setPack({ packQty: item.packQty ?? null, packUnit: item.packUnit ?? null });
+    setPackText(item.packQty ? String(item.packQty) : '');
+    anchor.current = null;
+    setUnitIssue(null);
   }, [item, visible]);
 
   useEffect(() => subscribe(() => setCatTick((n) => n + 1)), []);
 
   useEffect(() => {
-    if (!item) return;
+    if (!item || !visible) return;
     const q = normalizeQty(Number(item.qty)) || 1;
     setName(item.name);
     setQty(q);
@@ -250,7 +274,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     setMassPrompt(null);
     setSaveHint(null);
     setInvalidPrice(null);
-  }, [item]);
+  }, [item, visible]);
 
   const catalog = useMemo(() => {
     void catTick;
@@ -318,6 +342,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   function applyQty(n: number) {
     const q = normalizeQty(n);
     if (q == null) return;
+    if (!unitIssue?.pending) anchor.current = null;
     setMassDecision(null);
     setMassPrompt(null);
     setQty(q);
@@ -345,6 +370,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     const n = Number(cleaned.replace(',', '.'));
     const q = normalizeQty(n);
     if (q == null) return;
+    if (!unitIssue?.pending) anchor.current = null;
     setQty(q);
     if (unitRateRef.current != null) {
       syncTotalFromRate(q, unitRateRef.current);
@@ -365,6 +391,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
   function acceptMassCoerce() {
     if (!massPrompt) return;
     setMassDecision('accept');
+    if (!unitIssue?.pending) anchor.current = null;
     setQty(massPrompt.to);
     setQtyText(formatQtyText(massPrompt.to));
     // El total pagado no cambia: solo se corrige la lectura de la báscula.
@@ -450,7 +477,22 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     if (next === unit) return;
     setMassDecision(null);
     setMassPrompt(null);
-    const converted = convertQty(qty, unit, next);
+    const start = anchor.current ?? { from: { name, qty, unit, ...pack }, batches: expiryBatches, pack };
+    anchor.current = start;
+    const quantified = hasExpiryQuantities(start.batches);
+    const direct = convertQty(start.from.qty, start.from.unit, next);
+    const factor = expiryUnitFactor(start.from, { unit: next, ...start.pack });
+    // Con lotes, pasar de empaques a su contenido convierte también la cantidad comprada.
+    const viaPack = quantified && direct == null && factor != null;
+    const converted = viaPack ? start.from.qty * factor! : direct;
+    const nextPack = viaPack ? { packQty: null, packUnit: null } : start.pack;
+    setPack(nextPack);
+    setPackText(nextPack.packQty ? String(nextPack.packQty) : '');
+    const incompatible = quantified && factor == null;
+    setExpiryBatches(incompatible ? start.batches : rebaseExpiryBatches(start.batches, start.from, { unit: next, ...nextPack }));
+    setUnitIssue(quantified && next !== start.from.unit && (incompatible || viaPack)
+      ? { from: start.from.unit, pending: incompatible } : null);
+    if (incompatible) setExpiryOpen(true);
     if (converted != null) {
       const q = Math.round(converted * 1000) / 1000;
       setQty(q);
@@ -461,13 +503,29 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
         unitRateRef.current = rate;
         setUnitDigits(String(Math.round(rate)));
       }
-    } else if (unitRateRef.current != null) {
-      // und↔paq / masa↔volumen: conservamos precio unitario y recalculamos total.
-      syncTotalFromRate(qty, unitRateRef.current);
+    } else {
+      const q = start.from.qty;
+      setQty(q);
+      setQtyText(formatQtyText(q));
+      if (unitRateRef.current != null) {
+        // und↔paq / masa↔volumen: conservamos precio unitario y recalculamos total.
+        syncTotalFromRate(q, unitRateRef.current);
+      }
     }
-    setExpiryBatches((batches) => convertExpiryBatches(batches, unit, next));
     setUnit(next);
   }
+
+  function resolveUnitIssue(keep: boolean) {
+    if (!keep) {
+      setExpiryBatches((batches) => batches.map(({ consumedQty, ...b }) => ({ ...b, qty: null })));
+    }
+    anchor.current = null;
+    setUnitIssue(null);
+    setSaveHint(null);
+  }
+
+  const packEditable = canHoldContent(unit) && (!pack.packUnit || pack.packUnit === 'und');
+  const packInvalid = packEditable && packText.trim() !== '' && packText !== String(shownItem.packQty ?? '') && !(Number.isInteger(parseDecimal(packText)) && Number(packText) > 1);
 
   function save() {
     if (invalidPrice !== null) {
@@ -516,8 +574,14 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     }
     let checkedExpiry: ExpiryBatch[] | undefined;
     const expiryChanged = JSON.stringify(expiryBatches) !== JSON.stringify(item!.expiryBatches || []);
+    const packChanged = pack.packQty !== (item!.packQty ?? null) || pack.packUnit !== (item!.packUnit ?? null);
     try {
-      if (expiryChanged) checkedExpiry = normalizeExpiryBatches(expiryBatches);
+      if (unitIssue?.pending && hasExpiryQuantities(expiryBatches)) throw new Error(uxCopy.batches.unitChangeShort);
+      if (packInvalid) throw new Error(uxCopy.batches.packInvalid);
+      // Al cambiar de unidad se envían los lotes revisados para que el store no los reinterprete.
+      if (expiryChanged || (unit !== (item!.unit || 'und') && hasExpiryQuantities(expiryBatches))) {
+        checkedExpiry = normalizeExpiryBatches(expiryBatches);
+      }
       const nextBatches = checkedExpiry ?? expiryBatches;
       if (nextBatches.length) {
         validateExpiryPurchase(
@@ -533,6 +597,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     }
     onSave({
       ...(checkedExpiry !== undefined ? { expiryBatches: checkedExpiry } : {}),
+      ...(packChanged ? pack : {}),
       name: name.trim() || item!.name,
       qty: q,
       unit,
@@ -593,11 +658,10 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
     <MotionModal visible={visible} onRequestClose={onClose}>
       <View style={styles.overlay}>
         <Pressable style={styles.backdrop} onPress={onClose} />
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={[styles.sheetWrap, keyboardArea && { flexShrink: 1, minHeight: 0 }]}
+        <View
+          style={[styles.sheetWrap, keyboardOpen && { flexShrink: 1, minHeight: 0, maxHeight: '100%' }]}
         >
-          <View style={[styles.sheet, { paddingBottom: space.md + (keyboardArea ? 0 : insets.bottom) }]} accessibilityViewIsModal>
+          <View style={[styles.sheet, { paddingBottom: space.md + (keyboardOpen ? 0 : insets.bottom) }]} accessibilityViewIsModal>
             <View style={styles.grabber} />
 
             <View style={styles.topBar}>
@@ -617,8 +681,17 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
               contentContainerStyle={styles.body}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'}
-              // En web, cualquier desplazamiento también cierra el teclado; solo cerrarlo si la persona arrastra.
-              onTouchMove={Platform.OS === 'web' ? () => Keyboard.dismiss() : undefined}
+              // En web, cualquier desplazamiento también cierra el teclado; solo cerrarlo si la persona arrastra fuera del campo.
+              onTouchStart={Platform.OS === 'web' ? (e) => {
+                const target = e.target as unknown as HTMLElement;
+                touchY.current = target.closest?.('input, textarea') ? null : e.nativeEvent.pageY;
+              } : undefined}
+              onTouchMove={Platform.OS === 'web' ? (e) => {
+                if (touchY.current != null && Math.abs(e.nativeEvent.pageY - touchY.current) > 24) {
+                  touchY.current = null;
+                  Keyboard.dismiss();
+                }
+              } : undefined}
               showsVerticalScrollIndicator={false}
               nestedScrollEnabled
             >
@@ -626,7 +699,14 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
               <TextInput
                 style={styles.nameInput}
                 value={name}
-                onChangeText={setName}
+                onChangeText={(t) => {
+                  setName(t);
+                  // Si la categoría venía de las reglas, acompaña al nombre corregido.
+                  if (category === 'otros' || category === categorizeProduct(name)) {
+                    const next = categorizeProduct(t);
+                    if (next !== 'otros') setCategory(next);
+                  }
+                }}
                 placeholder={f.productPlaceholder}
                 accessibilityLabel={f.productName}
                 placeholderTextColor={colors.muted}
@@ -660,6 +740,8 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                   );
                 })}
               </ScrollView>
+
+              <ProductDetails item={shownItem} name={name} qty={qty} unit={unit} amount={liveTotal} />
 
               <View style={styles.wheelsRow}>
                 <View style={styles.wheelCol}>
@@ -833,17 +915,45 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
                   </Text>
                   <Icon name={expiryOpen ? 'chevron-up' : 'chevron-down'} size={20} />
                 </Pressable>
-                {expiryOpen ? (
+                {expiryOpen && unitIssue ? (
+                  <View style={{ gap: space.sm }}>
+                    <Notice
+                      tone={unitIssue.pending ? 'warn' : 'info'}
+                      text={(unitIssue.pending ? uxCopy.batches.unitChange : uxCopy.batches.converted)(formatUnit(unitIssue.from, 2), formatUnit(unit, 2))}
+                    />
+                    {unitIssue.pending ? (
+                      <>
+                        <Button label={uxCopy.batches.keepNumbers(formatUnit(unit, 2))} variant="plan" wrap onPress={() => resolveUnitIssue(true)} />
+                        <Button label={uxCopy.batches.clearNumbers} variant="plan" wrap onPress={() => resolveUnitIssue(false)} />
+                      </>
+                    ) : null}
+                  </View>
+                ) : null}
+                {expiryOpen && packEditable && !unitIssue?.pending ? (
+                  <Field
+                    label={uxCopy.batches.packField(expiryScale({ name, unit: 'und' }).unit(), formatUnit(unit, 1))}
+                    value={packText}
+                    numeric
+                    keyboardType="number-pad"
+                    hint={uxCopy.batches.packHint}
+                    error={packInvalid ? uxCopy.batches.packInvalid : null}
+                    onChangeText={(text) => {
+                      setPackText(text);
+                      const n = parseDecimal(text);
+                      const ok = n != null && Number.isInteger(n) && n > 1;
+                      anchor.current = null;
+                      setPack(ok ? { packQty: n, packUnit: 'und' } : { packQty: null, packUnit: null });
+                    }}
+                  />
+                ) : null}
+                {expiryOpen && !unitIssue?.pending ? (
                   <ExpiryEditor
                     value={expiryBatches}
-                    onChange={setExpiryBatches}
-                    purchase={{
-                      name,
-                      qty: parseDecimal(qtyText) ?? 0,
-                      unit,
-                      packQty: shownItem.packQty,
-                      packUnit: shownItem.packUnit,
+                    onChange={(next) => {
+                      anchor.current = null;
+                      setExpiryBatches(next);
                     }}
+                    purchase={{ name, qty, unit, ...pack }}
                   />
                 ) : null}
               </View>
@@ -901,6 +1011,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
 
                   {priceLoading ? (
                     <View style={styles.priceLoading}>
+                      <FeedbackIcon name="processing" size="alert" />
                       <ActivityIndicator color={colors.primary} />
                       <Text style={styles.muted}>{f.searching}</Text>
                     </View>
@@ -993,16 +1104,16 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
             <View style={styles.footer}>
               <Pressable
                 onPress={() => {
-                  if (Platform.OS === 'web') {
-                    if (typeof window === 'undefined' || window.confirm(`¿Quitar ${shownItem.name} del carrito?`)) {
-                      onRemove(shownItem.id);
-                    }
-                    return;
-                  }
-                  Alert.alert('Quitar producto', `¿Quitar ${shownItem.name} del carrito?`, [
-                    { text: 'Cancelar', style: 'cancel' },
-                    { text: 'Quitar', style: 'destructive', onPress: () => onRemove(shownItem.id) },
-                  ]);
+                  void askConfirm({
+                    title: 'Quitar producto',
+                    message: `¿Quitar ${shownItem.name} del carrito?`,
+                    confirmLabel: 'Quitar',
+                    cancelLabel: 'Cancelar',
+                    destructive: true,
+                    icon: 'delete',
+                  }).then((ok) => {
+                    if (ok) onRemove(shownItem.id);
+                  });
                 }}
                 hitSlop={8}
                 accessibilityRole="button"
@@ -1022,7 +1133,7 @@ export function ItemEditSheet({ item, visible, onClose, onSave, onRemove }: Prop
               </Pressable>
             </View>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </View>
 
       <InAppBrowser
