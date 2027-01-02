@@ -111,6 +111,7 @@ La migración se aplicó con el MCP oficial `apply_migration`, nombre `mercapp_i
 
 - Versión remota: `20270102163501`
 - Archivo local: `demeter/supabase/migrations/20270102120000_mercapp_identity_households.sql`
+- Commit del SQL aplicado: `400f8e9a1f1a7edbeb57e0823de887f67981a5f8`
 - Hora de registro: 2 de enero de 2027, 11:35, hora de Colombia
 
 Verificación posterior:
