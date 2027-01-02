@@ -149,7 +149,7 @@ export function MotionModal({
       animationType="none"
       onRequestClose={onRequestClose}
     >
-      <Animated.View pointerEvents={visible ? 'auto' : 'none'} style={[styles.fill, motionStyle]}>
+      <Animated.View pointerEvents={visible ? 'auto' : 'none'} style={[styles.fill, styles.visible, motionStyle]}>
         <ModalArea kind={kind}>{children}</ModalArea>
       </Animated.View>
     </Modal>
@@ -166,9 +166,10 @@ function ModalArea({ kind, children }: { kind: Kind; children: ReactNode }) {
     paddingLeft: insets.left,
     paddingRight: insets.right,
   };
-  return <View style={[styles.fill, area]}>{children}</View>;
+  return <View style={[styles.fill, styles.visible, area]}>{children}</View>;
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  visible: { overflow: 'visible' },
 });

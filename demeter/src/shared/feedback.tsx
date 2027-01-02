@@ -26,8 +26,8 @@ const feedbackIcons: Record<FeedbackName, number> = {
 };
 
 /** Decorativo: el mensaje de al lado comunica el estado. */
-export function FeedbackIcon({ name, size }: { name: FeedbackName; size: FeedbackSize }) {
-  const px = FEEDBACK_PX[size];
+export function FeedbackIcon({ name, size, px: pxOverride }: { name: FeedbackName; size?: FeedbackSize; px?: number }) {
+  const px = pxOverride ?? FEEDBACK_PX[size || 'dialog'];
   return (
     <View style={[styles.box, { width: px, height: px }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
       <Image

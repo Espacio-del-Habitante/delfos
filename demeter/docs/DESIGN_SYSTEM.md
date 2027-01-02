@@ -39,7 +39,7 @@ Para cambiar un token, edita `tokens` o `typography` en `theme.ts`. Los iconos n
 | `BrandLogo` | `width? = 156`, `decorative? = false`, `style?` | Logo horizontal aprobado, sobre fondo claro. |
 | `BrandIcon` | `size? = 48`, `decorative? = true`, `style?` | Icono aprobado de la mascota. |
 | `Icon` (`shared/icons.tsx`) | `name: IconName`, `size?`, `color?`, `accessibilityLabel?`, `strokeWidth?` | Icono SVG centralizado. Sin `accessibilityLabel` queda oculto a lectores de pantalla. |
-| `FeedbackIcon` (`shared/feedback.tsx`) | `name: FeedbackName`, `size`: `toast` (32), `alert` (48), `dialog` (56), `empty` (80) | Icono 3D de feedback. Decorativo; el mensaje de al lado comunica el estado. `processing` es estático y no reemplaza el indicador animado. |
+| `FeedbackIcon` (`shared/feedback.tsx`) | `name: FeedbackName`, `size?`: `toast` (32), `alert` (48), `dialog` (56), `empty` (80); `px?` para un tamaño explícito | Icono 3D de feedback. Decorativo; el mensaje de al lado comunica el estado. `processing` es estático y no reemplaza el indicador animado. |
 
 Las imágenes usan WebP; hasta 128 dp se usa la versión de 256 px y por encima la de 512 px. Si la plataforma no admite WebP o la carga falla, se muestra PNG. Las filas de productos conservan sus emojis.
 
@@ -85,7 +85,7 @@ Para agregar una ilustración, copia sus archivos a `assets/`, registra las ruta
 | Componente | Archivo y props |
 |---|---|
 | `FloatingTabBar` / `BottomNav` / `BottomNavigation` | `shared/BottomNav.tsx`: `active: BottomNavId`, `onChange(id)`. Cápsula flotante con iconos y nombres accesibles. Usa `contentBottomPad(insets.bottom)` para el padding inferior de listas y `floatingDockBottom(insets.bottom)` para acciones flotantes. |
-| `Dialog` / `InfoModal` | `shared/InfoModal.tsx`: `visible`, `title`, `body?`, `confirmLabel?`, `onClose`, `onConfirm?`, `cancelLabel?`, `destructive?`, `children?`. Si se pasa `onConfirm`, quien lo llama decide cuándo cerrar. |
+| `Dialog` / `InfoModal` | `shared/InfoModal.tsx`: `visible`, `title`, `body?`, `confirmLabel?`, `onClose`, `onConfirm?`, `cancelLabel?`, `destructive?`, `icon?`, `children?`. Si hay `icon`, la ilustración 3D flota centrada sobre el borde superior: 80 dp bajo 360 dp de ancho o 640 dp de alto, 96 dp en el resto, con un 40 % fuera de la tarjeta. Sin `icon`, el diálogo conserva el diseño compacto. Los formularios y selectores usan `BottomSheet` y no este patrón. Si se pasa `onConfirm`, quien lo llama decide cuándo cerrar. |
 | `BottomSheet` | `shared/InfoModal.tsx`: `visible`, `title`, `onClose`, `children`, `footer?`. |
 | `MotionModal` | `shared/modalMotion.tsx`: `visible`, `onRequestClose`, `children`, `kind?`: `sheet`, `dialog`, `page`; `transparent?`. |
 | `AlertHost` | `shared/AlertHost.tsx`, sin props. Muestra avisos mediante `showAlert(message, tone)`. |
