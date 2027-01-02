@@ -122,5 +122,19 @@
       "decorativeWhenAdjacentLabelExists": true,
       "fit": "contain"
     }
+  },
+  "account": {
+    "profile": { "png": "assets/3d/account/profile.png", "alt": "Perfil", "size": "320x320", "alpha": true },
+    "household": { "png": "assets/3d/account/household.png", "alt": "Hogar", "size": "320x320", "alpha": true },
+    "household-members": { "png": "assets/3d/account/household-members.png", "alt": "Integrantes del hogar", "size": "320x320", "alpha": true },
+    "invitation": { "png": "assets/3d/account/invitation.png", "alt": "Invitación", "size": "320x320", "alpha": true },
+    "personal-info": { "png": "assets/3d/account/personal-info.png", "alt": "Información personal", "size": "320x320", "alpha": true },
+    "preferences": { "png": "assets/3d/account/preferences.png", "alt": "Preferencias", "size": "320x320", "alpha": true },
+    "security": { "png": "assets/3d/account/security.png", "alt": "Seguridad", "size": "320x320", "alpha": true },
+    "device-sync": { "png": "assets/3d/account/device-sync.png", "alt": "Datos del dispositivo", "size": "320x320", "alpha": true },
+    "notifications": { "png": "assets/3d/account/notifications.png", "alt": "Notificaciones", "size": "320x320", "alpha": true },
+    "support": { "png": "assets/3d/account/support.png", "alt": "Ayuda", "size": "320x320", "alpha": true },
+    "logout": { "png": "assets/3d/account/logout.png", "alt": "Cerrar sesión", "size": "320x320", "alpha": true },
+    "household-created": { "png": "assets/3d/account/household-created.png", "alt": "Hogar creado", "size": "320x320", "alpha": true }
   }
 }

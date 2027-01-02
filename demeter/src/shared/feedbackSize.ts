@@ -16,7 +16,8 @@ export type FeedbackName =
   | 'delete'
   | 'empty-search'
   | 'ai-assistant'
-  | 'processing';
+  | 'processing'
+  | 'logout';
 
 export type FeedbackSize = 'toast' | 'alert' | 'dialog' | 'empty';
 

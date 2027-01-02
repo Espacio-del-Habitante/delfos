@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Button, IconButton, Input } from '../../../shared/ui';
-import { Icon } from '../../../shared/icons';
-import { colors, layout, radius, space, typography } from '../../../shared/theme';
+import { Icon, type IconName } from '../../../shared/icons';
+import { AccountArt, type AccountIconName } from '../../../shared/assets';
+import { colors, layout, motion, radius, space, typography } from '../../../shared/theme';
 import { navPillTop } from '../../../shared/BottomNav';
+import { useReducedMotion } from '../../../shared/modalMotion';
 import { friendlyError } from '../../../shared/appError';
+import { askConfirm } from '../../../shared/confirm';
 import { accountCopy, accountInitials, householdRoleLabel } from '../../../shared/copy/account';
 import {
   getAccountState,
@@ -21,15 +24,22 @@ import {
 } from '../../../services/authSession';
 import { SettingsScreen } from '../../settings/screens/SettingsScreen';
 
-type ViewId = 'home' | 'settings' | 'ai' | 'personal' | 'household' | 'security';
+type SettingsFocus = 'budget' | 'preferences' | 'data';
+type ViewId = 'home' | 'settings' | 'personal' | 'household' | 'security' | SettingsFocus;
 
 type Props = {
   onReplayTour?: () => void;
   onReset?: () => void;
 };
 
+const SETTINGS_VIEWS: SettingsFocus[] = ['budget', 'preferences', 'data'];
+
 export function AccountScreen({ onReplayTour, onReset }: Props) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const compact = width < 360;
+  const reduced = useReducedMotion();
+  const press = (pressed: boolean) => pressed && (reduced ? styles.pressed : styles.pressedScale);
   const [account, setAccount] = useState(getAccountState());
   const [view, setView] = useState<ViewId>('home');
   const [mode, setMode] = useState<'in' | 'up' | 'recover'>('in');
@@ -64,19 +74,33 @@ export function AccountScreen({ onReplayTour, onReset }: Props) {
     }
   }
 
-  if (view === 'settings' || view === 'ai') {
+  async function leave() {
+    const ok = await askConfirm({
+      title: accountCopy.signOutTitle,
+      message: accountCopy.signOutBody,
+      confirmLabel: accountCopy.signOutConfirm,
+      cancelLabel: accountCopy.cancel,
+      icon: 'logout',
+    });
+    if (!ok) return;
+    await run(() => signOutAccount());
+    setEmail('');
+  }
+
+  if (view === 'settings' || SETTINGS_VIEWS.includes(view as SettingsFocus)) {
     return (
       <SettingsScreen
         onBack={() => setView('home')}
         onReplayTour={onReplayTour}
         onReset={onReset}
-        focus={view === 'ai' ? 'ai' : undefined}
+        focus={view === 'settings' ? undefined : (view as SettingsFocus)}
       />
     );
   }
 
-  const inset = layout.pageInset;
+  const inset = width < 360 ? layout.smallPageInset : layout.pageInset;
   const signedIn = Boolean(account.email);
+  const art = compact ? 72 : 104;
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: navPillTop(insets.bottom) }]}>
@@ -85,21 +109,23 @@ export function AccountScreen({ onReplayTour, onReset }: Props) {
         {view !== 'home' ? (
           <IconButton onPress={() => setView('home')} accessibilityLabel="Atrás" icon="chevron-left" />
         ) : null}
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.title} accessibilityRole="header">
-            {view === 'personal'
-              ? accountCopy.personal
-              : view === 'household'
-                ? accountCopy.householdSection
-                : view === 'security'
-                  ? accountCopy.security
-                  : accountCopy.title}
-          </Text>
-          {view === 'home' ? <Text style={styles.lead}>{signedIn ? accountCopy.leadUser : accountCopy.leadGuest}</Text> : null}
-        </View>
+        <Text style={[styles.title, compact && styles.titleCompact]} accessibilityRole="header" numberOfLines={2}>
+          {view === 'personal'
+            ? accountCopy.personal
+            : view === 'household'
+              ? accountCopy.householdSection
+              : view === 'security'
+                ? accountCopy.security
+                : accountCopy.title}
+        </Text>
+        {view === 'home' ? (
+          <IconButton onPress={() => setView('settings')} accessibilityLabel={accountCopy.settings} icon="settings" />
+        ) : null}
       </View>
 
       <ScrollView
+        key={`${signedIn ? 'in' : 'out'}-${view}`}
+        style={styles.scroll}
         contentContainerStyle={[styles.body, { paddingHorizontal: inset, paddingBottom: space.xxl }]}
         keyboardShouldPersistTaps="handled"
       >
@@ -109,18 +135,19 @@ export function AccountScreen({ onReplayTour, onReset }: Props) {
             <Button label={accountCopy.openSettings} variant="secondary" onPress={() => setView('settings')} />
           </View>
         ) : account.recovery ? (
-          <View style={styles.card}>
-            <Text style={styles.hint}>{accountCopy.recoveryHint}</Text>
+          <SecondaryArt name="security" title={accountCopy.recoveryHint}>
             <Text style={styles.label}>{accountCopy.newPassword}</Text>
             <Input value={password} onChangeText={setPassword} placeholder="Tu clave" secureTextEntry autoCapitalize="none" accessibilityLabel={accountCopy.newPassword} />
             {account.notice ? <Text style={styles.hint}>{account.notice}</Text> : null}
             {error ? <Text style={styles.warn}>{error}</Text> : null}
             <Button label={busy ? 'Un momento…' : accountCopy.savePassword} disabled={busy} onPress={() => void run(() => updatePassword(password))} />
-          </View>
+          </SecondaryArt>
         ) : view === 'personal' ? (
-          <View style={styles.card}>
+          <SecondaryArt name="personal-info">
             <Text style={styles.label}>{accountCopy.name}</Text>
-            <Input value={name} onChangeText={setName} placeholder="Ana" autoCapitalize="words" accessibilityLabel={accountCopy.name} />
+            <Input value={name} onChangeText={setName} placeholder="Ana" autoCapitalize="words" accessibilityLabel={accountCopy.name} multiline style={styles.wrapInput} />
+            <Text style={styles.label}>{accountCopy.email}</Text>
+            <Text style={styles.value} accessibilityLabel={`${accountCopy.email} ${account.email}`}>{account.email}</Text>
             {error ? <Text style={styles.warn}>{error}</Text> : null}
             <Button
               label={busy ? 'Un momento…' : accountCopy.save}
@@ -132,14 +159,14 @@ export function AccountScreen({ onReplayTour, onReset }: Props) {
                 })
               }
             />
-          </View>
+          </SecondaryArt>
         ) : view === 'household' ? (
-          <View style={styles.card}>
+          <SecondaryArt name="household-members" title={account.householdName || 'Mi hogar'}>
             <Text style={styles.hint}>{householdRoleLabel(account.householdRole)}</Text>
             {account.householdRole === 'owner' ? (
               <>
                 <Text style={styles.label}>{accountCopy.household}</Text>
-                <Input value={household} onChangeText={setHousehold} placeholder="Mi hogar" accessibilityLabel={accountCopy.household} />
+                <Input value={household} onChangeText={setHousehold} placeholder="Mi hogar" accessibilityLabel={accountCopy.household} multiline style={styles.wrapInput} />
                 {error ? <Text style={styles.warn}>{error}</Text> : null}
                 <Button
                   label={busy ? 'Un momento…' : accountCopy.save}
@@ -153,62 +180,83 @@ export function AccountScreen({ onReplayTour, onReset }: Props) {
                 />
               </>
             ) : (
-              <Text style={styles.value}>{account.householdName || 'Mi hogar'}</Text>
+              <Text style={styles.hint}>{accountCopy.householdHintMember}</Text>
             )}
-          </View>
+          </SecondaryArt>
         ) : view === 'security' ? (
-          <View style={styles.card}>
+          <SecondaryArt name="security">
             <Text style={styles.label}>{accountCopy.newPassword}</Text>
             <Input value={password} onChangeText={setPassword} placeholder="Tu clave" secureTextEntry autoCapitalize="none" accessibilityLabel={accountCopy.newPassword} />
             {account.notice ? <Text style={styles.hint}>{account.notice}</Text> : null}
             {error ? <Text style={styles.warn}>{error}</Text> : null}
             <Button label={busy ? 'Un momento…' : accountCopy.savePassword} disabled={busy} onPress={() => void run(() => updatePassword(password))} />
-          </View>
+          </SecondaryArt>
         ) : signedIn ? (
           <>
-            <View style={styles.profile}>
+            <Pressable
+              onPress={() => setView('personal')}
+              accessibilityRole="button"
+              accessibilityLabel={accountCopy.editProfile}
+              style={({ pressed }) => [styles.profile, press(pressed)]}
+            >
               <View style={styles.avatar} accessibilityLabel={`Iniciales ${accountInitials(account.displayName || '')}`}>
                 <Text style={styles.avatarText}>{accountInitials(account.displayName || '')}</Text>
               </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
+              <View style={styles.profileText}>
                 <Text style={styles.profileName}>{account.displayName || 'Tu cuenta'}</Text>
-                <Text style={styles.hint}>{account.email}</Text>
+                <Text style={styles.hint}>{accountCopy.editProfile}</Text>
               </View>
-              <IconButton onPress={() => setView('personal')} accessibilityLabel={accountCopy.edit} icon="settings-2" />
-            </View>
+              <Icon name="chevron-right" size={20} color={colors.secondary} />
+            </Pressable>
 
             <Pressable
               onPress={() => setView('household')}
               accessibilityRole="button"
-              accessibilityLabel={`${accountCopy.householdSection}: ${account.householdName || 'Mi hogar'}`}
-              style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+              accessibilityLabel={`${accountCopy.manageHousehold}: ${account.householdName || 'Mi hogar'}`}
+              style={({ pressed }) => [styles.hero, press(pressed)]}
             >
-              <Text style={styles.kicker}>{accountCopy.householdSection}</Text>
-              <Text style={styles.value}>{account.householdName || 'Mi hogar'}</Text>
-              <Text style={styles.hint}>{householdRoleLabel(account.householdRole) || accountCopy.householdHintMember}</Text>
+              <View style={styles.heroText}>
+                <Text style={styles.heroKicker}>{accountCopy.householdSection}</Text>
+                <Text style={styles.heroTitle}>{account.householdName || 'Mi hogar'}</Text>
+                <Text style={styles.heroMeta}>{householdRoleLabel(account.householdRole)}</Text>
+                <View style={styles.heroAction}>
+                  <Text style={styles.heroActionText}>{accountCopy.manageHousehold}</Text>
+                  <Icon name="chevron-right" size={16} color={colors.primaryDark} />
+                </View>
+              </View>
+              <AccountArt name="household" size={art} />
             </Pressable>
 
-            <View style={styles.card}>
-              <AccountRow label={accountCopy.personal} hint={accountCopy.personalHint} onPress={() => setView('personal')} />
-              <AccountRow label={accountCopy.settings} hint={accountCopy.settingsHint} onPress={() => setView('settings')} />
-              <AccountRow label={accountCopy.ai} hint={accountCopy.aiHint} onPress={() => setView('ai')} />
-              <AccountRow label={accountCopy.security} hint={accountCopy.securityHint} onPress={() => setView('security')} last />
-            </View>
+            <Group title={accountCopy.preferences}>
+              <AccountRow icon="wallet" label={accountCopy.budget} reduced={reduced} onPress={() => setView('budget')} />
+              <AccountRow icon="sliders-horizontal" label={accountCopy.personalization} reduced={reduced} onPress={() => setView('preferences')} last />
+            </Group>
+
+            <Group title={accountCopy.accountGroup}>
+              <AccountRow icon="shield" label={accountCopy.security} reduced={reduced} onPress={() => setView('security')} />
+              <AccountRow icon="refresh-cw" label={accountCopy.data} reduced={reduced} onPress={() => setView('data')} last />
+            </Group>
 
             {account.notice ? <Text style={styles.warn}>{account.notice}</Text> : null}
             {error ? <Text style={styles.warn}>{error}</Text> : null}
-            <Button label={accountCopy.signOut} variant="secondary" disabled={busy} onPress={() => void run(() => signOutAccount())} />
+            <Pressable onPress={() => void leave()} disabled={busy} accessibilityRole="button" accessibilityLabel={accountCopy.signOut} style={styles.logout}>
+              <Text style={styles.logoutText}>{accountCopy.signOut}</Text>
+            </Pressable>
           </>
         ) : (
           <>
+            <View style={styles.guestHead}>
+              <AccountArt name="profile" size={compact ? 48 : 56} />
+              <Text style={[styles.lead, styles.guestLead]}>{accountCopy.leadGuest}</Text>
+            </View>
             <View style={styles.card}>
               <Text style={styles.hint}>{accountCopy.guestHint}</Text>
               {mode === 'up' ? (
                 <>
                   <Text style={styles.label}>{accountCopy.name}</Text>
-                  <Input value={name} onChangeText={setName} placeholder="Ana" autoCapitalize="words" accessibilityLabel={accountCopy.name} />
+                  <Input value={name} onChangeText={setName} placeholder="Ana" autoCapitalize="words" accessibilityLabel={accountCopy.name} multiline style={styles.wrapInput} />
                   <Text style={styles.label}>{accountCopy.household}</Text>
-                  <Input value={household} onChangeText={setHousehold} placeholder="Mi hogar" accessibilityLabel={accountCopy.household} />
+                  <Input value={household} onChangeText={setHousehold} placeholder="Mi hogar" accessibilityLabel={accountCopy.household} multiline style={styles.wrapInput} />
                 </>
               ) : null}
               <Text style={styles.label}>{accountCopy.email}</Text>
@@ -241,15 +289,7 @@ export function AccountScreen({ onReplayTour, onReset }: Props) {
                 }
               />
               {mode === 'in' ? (
-                <Button
-                  label={accountCopy.forgot}
-                  variant="ghost"
-                  disabled={busy}
-                  onPress={() => {
-                    setMode('recover');
-                    setError(null);
-                  }}
-                />
+                <Button label={accountCopy.forgot} variant="ghost" disabled={busy} onPress={() => { setMode('recover'); setError(null); }} />
               ) : null}
               <Button
                 label={mode === 'up' ? accountCopy.haveAccount : mode === 'recover' ? accountCopy.backToSignIn : accountCopy.createAccount}
@@ -261,10 +301,11 @@ export function AccountScreen({ onReplayTour, onReset }: Props) {
                 }}
               />
             </View>
-            <View style={styles.card}>
-              <AccountRow label={accountCopy.settings} hint={accountCopy.settingsHint} onPress={() => setView('settings')} />
-              <AccountRow label={accountCopy.ai} hint={accountCopy.aiHint} onPress={() => setView('ai')} last />
-            </View>
+            <Group title={accountCopy.preferences}>
+              <AccountRow icon="wallet" label={accountCopy.budget} reduced={reduced} onPress={() => setView('budget')} />
+              <AccountRow icon="sliders-horizontal" label={accountCopy.personalization} reduced={reduced} onPress={() => setView('preferences')} />
+              <AccountRow icon="refresh-cw" label={accountCopy.data} reduced={reduced} onPress={() => setView('data')} last />
+            </Group>
           </>
         )}
       </ScrollView>
@@ -272,29 +313,50 @@ export function AccountScreen({ onReplayTour, onReset }: Props) {
   );
 }
 
+function SecondaryArt({ name, title, children }: { name: AccountIconName; title?: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.card}>
+      <View style={styles.secondaryHead}>
+        <AccountArt name={name} size={56} />
+        {title ? <Text style={styles.secondaryTitle}>{title}</Text> : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.card}>
+      <Text style={styles.groupTitle}>{title}</Text>
+      {children}
+    </View>
+  );
+}
+
 function AccountRow({
+  icon,
   label,
-  hint,
   onPress,
   last,
+  reduced,
 }: {
+  icon: IconName;
   label: string;
-  hint: string;
   onPress: () => void;
   last?: boolean;
+  reduced: boolean;
 }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.row, !last && styles.rowLine, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, !last && styles.rowLine, pressed && (reduced ? styles.pressed : styles.pressedScale)]}
     >
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={styles.rowLabel}>{label}</Text>
-        <Text style={styles.hint}>{hint}</Text>
-      </View>
-      <Icon name="chevron-right" size={20} color={colors.secondary} />
+      <Icon name={icon} size={22} color={colors.primaryDark} />
+      <Text style={styles.rowLabel} numberOfLines={2}>{label}</Text>
+      <Icon name="chevron-right" size={18} color={colors.secondary} />
     </Pressable>
   );
 }
@@ -310,16 +372,22 @@ function accountError(err: unknown) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  topBar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.md },
-  title: { ...typography.title, color: colors.title },
-  lead: { ...typography.body, color: colors.secondary, marginTop: 2 },
+  scroll: { flex: 1 },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm, minHeight: layout.minTouchTarget },
+  title: { ...typography.title, color: colors.title, flex: 1 },
+  titleCompact: { fontSize: 22, lineHeight: 28 },
+  lead: { ...typography.body, color: colors.secondary },
+  guestHead: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  guestLead: { flex: 1, minWidth: 0 },
   body: { gap: space.md },
+  wrapInput: { minHeight: layout.minTouchTarget, textAlignVertical: 'top' },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: space.lg,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
     gap: space.sm,
   },
   profile: {
@@ -327,14 +395,15 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: space.lg,
+    padding: space.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
   },
+  profileText: { flex: 1, minWidth: 0 },
   avatar: {
-    width: 56,
-    height: 56,
+    width: 52,
+    height: 52,
     borderRadius: radius.pill,
     backgroundColor: colors.primarySoft,
     alignItems: 'center',
@@ -342,13 +411,43 @@ const styles = StyleSheet.create({
   },
   avatarText: { ...typography.section, color: colors.primaryDark },
   profileName: { ...typography.section, color: colors.text },
-  kicker: { ...typography.label, color: colors.secondary },
-  value: { ...typography.section, color: colors.text },
+  hero: {
+    backgroundColor: colors.primary,
+    borderRadius: radius.xl,
+    padding: space.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    overflow: 'hidden',
+  },
+  heroText: { flex: 1, minWidth: 0, gap: 4 },
+  heroKicker: { ...typography.label, color: colors.onPrimaryMuted },
+  heroTitle: { ...typography.section, color: colors.onPrimary },
+  heroMeta: { ...typography.caption, color: colors.onPrimaryMuted },
+  heroAction: {
+    alignSelf: 'flex-start',
+    marginTop: space.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.md,
+    minHeight: layout.minTouchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  heroActionText: { ...typography.label, color: colors.primaryDark },
+  groupTitle: { ...typography.section, color: colors.title, marginBottom: 2 },
+  secondaryHead: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  secondaryTitle: { ...typography.section, color: colors.text, flex: 1 },
   label: { ...typography.label, color: colors.text, marginTop: 4 },
+  value: { ...typography.body, color: colors.text, alignSelf: 'stretch', ...(Platform.OS === 'web' ? { overflowWrap: 'anywhere' as const } : null) },
   hint: { ...typography.caption, color: colors.secondary },
   warn: { ...typography.caption, color: colors.danger },
-  row: { minHeight: layout.minTouchTarget, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.sm },
-  rowLine: { borderBottomWidth: 1, borderBottomColor: colors.border },
-  rowLabel: { ...typography.body, color: colors.text },
-  pressed: { opacity: 0.86 },
+  row: { minHeight: layout.minTouchTarget, flexDirection: 'row', alignItems: 'center', gap: space.md },
+  rowLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  rowLabel: { ...typography.body, color: colors.text, flex: 1 },
+  logout: { minHeight: layout.minTouchTarget, alignItems: 'center', justifyContent: 'center' },
+  logoutText: { ...typography.label, color: colors.primaryDark, textDecorationLine: 'underline' },
+  pressed: { opacity: 0.88 },
+  pressedScale: { opacity: 0.92, transform: [{ scale: motion.pressScale }] },
 });

@@ -99,6 +99,51 @@ export const illustrations = {
 
 export type IllustrationName = keyof typeof illustrations;
 
+/** Iconos 3D de cuenta y hogar. PNG local con alfa; no reemplazan el catálogo anterior. */
+export const accountIcons = {
+  profile: { png: require('../../assets/3d/account/profile.png'), alt: 'Perfil' },
+  household: { png: require('../../assets/3d/account/household.png'), alt: 'Hogar' },
+  'household-members': { png: require('../../assets/3d/account/household-members.png'), alt: 'Integrantes del hogar' },
+  invitation: { png: require('../../assets/3d/account/invitation.png'), alt: 'Invitación' },
+  'personal-info': { png: require('../../assets/3d/account/personal-info.png'), alt: 'Información personal' },
+  preferences: { png: require('../../assets/3d/account/preferences.png'), alt: 'Preferencias' },
+  security: { png: require('../../assets/3d/account/security.png'), alt: 'Seguridad' },
+  'device-sync': { png: require('../../assets/3d/account/device-sync.png'), alt: 'Datos del dispositivo' },
+  notifications: { png: require('../../assets/3d/account/notifications.png'), alt: 'Notificaciones' },
+  support: { png: require('../../assets/3d/account/support.png'), alt: 'Ayuda' },
+  logout: { png: require('../../assets/3d/account/logout.png'), alt: 'Cerrar sesión' },
+  'household-created': { png: require('../../assets/3d/account/household-created.png'), alt: 'Hogar creado' },
+} as const;
+
+export type AccountIconName = keyof typeof accountIcons;
+
+export function AccountArt({
+  name,
+  size,
+  decorative = true,
+}: {
+  name: AccountIconName;
+  size: number;
+  decorative?: boolean;
+}) {
+  const asset = accountIcons[name];
+  return (
+    <Image
+      source={asset.png}
+      resizeMode="contain"
+      fadeDuration={0}
+      accessibilityIgnoresInvertColors
+      accessible={!decorative}
+      accessibilityRole={decorative ? undefined : 'image'}
+      accessibilityLabel={decorative ? undefined : asset.alt}
+      accessibilityElementsHidden={decorative}
+      importantForAccessibility={decorative ? 'no-hide-descendants' : 'yes'}
+      aria-hidden={decorative}
+      style={{ width: size, height: size, flexShrink: 0 }}
+    />
+  );
+}
+
 export const brandAssets = {
   logo: {
     webp: require('../../assets/brand/mercapp-logo.webp'),

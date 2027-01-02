@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FoodProfileSettings } from '../components/FoodProfileSettings';
 import { VocabularySettings } from '../components/VocabularySettings';
 import { AiUsageSummary } from '../components/AiUsageSummary';
@@ -9,6 +9,8 @@ import { InfoModal } from '../../../shared/InfoModal';
 import { syncExpiryReminders } from '../../../services/expiryReminders';
 import { cancelMarketProposal } from '../../../services/marketProposal';
 import { Icon } from '../../../shared/icons';
+import { AccountArt, Illustration } from '../../../shared/assets';
+import { accountCopy } from '../../../shared/copy/account';
 import { uiCopy } from '../../../shared/uiCopy';
 import {
   View,
@@ -69,12 +71,11 @@ type Props = {
   onBack?: () => void;
   onReplayTour?: () => void;
   onReset?: () => void;
-  focus?: 'ai';
+  focus?: 'budget' | 'preferences' | 'data';
 };
 
 export function SettingsScreen({ onBack, onReplayTour, onReset, focus }: Props) {
   const insets = useSafeAreaInsets();
-  const scrollRef = useRef<{ scrollTo?: (opts: { y: number; animated?: boolean }) => void } | null>(null);
   const [budget, setBudget] = useState(String(getState().settings.budgetDefault || 200000));
   const [monthlyBudget, setMonthlyBudget] = useState(String(getState().settings.monthlyBudget || ''));
   const [delfosUrl, setDelfosUrl] = useState(getState().settings.delfosApiBase || '');
@@ -240,30 +241,56 @@ export function SettingsScreen({ onBack, onReplayTour, onReset, focus }: Props) 
   const deleteBusy = deleting !== null || saving || backupBusy || syncing;
   const eff = effectiveProvider(ai);
   const meta = providerMeta(eff);
+  const showAll = !focus;
+  const showBudget = showAll || focus === 'budget';
+  const showPreferences = showAll || focus === 'preferences';
+  const showData = showAll || focus === 'data';
+  const showAi = showAll;
+  const focusTitle =
+    focus === 'budget' ? accountCopy.budget
+      : focus === 'preferences' ? accountCopy.personalization
+        : focus === 'data' ? accountCopy.data
+          : t.title;
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: navPillTop(insets.bottom) }]}>
       <StatusBar style="dark" />
       <View style={[styles.topBar, { paddingHorizontal: inset }]}>
         {onBack ? <IconButton onPress={onBack} accessibilityLabel={t.back} icon="chevron-left" /> : null}
+        {focus === 'budget' ? <Illustration name="presupuesto" size={40} /> : null}
+        {focus === 'preferences' ? <AccountArt name="preferences" size={40} /> : null}
+        {focus === 'data' ? <AccountArt name="device-sync" size={40} /> : null}
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.title} accessibilityRole="header">{t.title}</Text>
-          <Text style={styles.lead}>{t.lead}</Text>
+          <Text style={[styles.title, width < 360 && styles.titleCompact]} accessibilityRole="header" numberOfLines={2}>{focusTitle}</Text>
+          {showAll ? <Text style={styles.lead}>{t.lead}</Text> : null}
         </View>
       </View>
 
       <ScrollView
-        ref={scrollRef as never}
+        style={styles.scroll}
         contentContainerStyle={[styles.body, { paddingHorizontal: inset, paddingBottom: space.xxl }]}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={[styles.section, { marginTop: 0 }]} accessibilityRole="header">{t.tour}</Text>
-        <View style={styles.card}>
-          <Text style={styles.hint}>{t.tourHint}</Text>
-          <Button label={t.tourAction} accessibilityLabel={t.tourLabel} variant="secondary" wrap onPress={() => onReplayTour?.()} />
-        </View>
+        {showAll ? (
+          <>
+            <Text style={[styles.section, { marginTop: 0 }]} accessibilityRole="header">{t.tour}</Text>
+            <View style={styles.card}>
+              <Text style={styles.hint}>{t.tourHint}</Text>
+              <Button label={t.tourAction} accessibilityLabel={t.tourLabel} variant="secondary" wrap onPress={() => onReplayTour?.()} />
+            </View>
+          </>
+        ) : null}
 
-        <Text style={styles.section} accessibilityRole="header">{t.market}</Text>
+        {showBudget ? (
+          <>
+        {showAll ? (
+        <Text
+          style={styles.section}
+          accessibilityRole="header"
+        >
+          {t.market}
+        </Text>
+        ) : null}
         <View style={styles.card}>
           <Text style={styles.label}>{t.budget}</Text>
           <Input
@@ -312,11 +339,20 @@ export function SettingsScreen({ onBack, onReplayTour, onReset, focus }: Props) 
             </>
           ) : null}
         </View>
+          </>
+        ) : null}
 
+        {showPreferences ? (
+          <>
         <FoodProfileSettings />
         <VocabularySettings />
 
-        <Text style={styles.section} accessibilityRole="header">{uiCopy.planning.suggestionStyle}</Text>
+        <Text
+          style={styles.section}
+          accessibilityRole="header"
+        >
+          {uiCopy.planning.suggestionStyle}
+        </Text>
         <View style={styles.card}>
           <Text style={styles.hintSmall}>{t.styleHint}</Text>
           <ProfilePicker
@@ -332,8 +368,17 @@ export function SettingsScreen({ onBack, onReplayTour, onReset, focus }: Props) 
             }}
           />
         </View>
+          </>
+        ) : null}
 
-        <Text style={styles.section} accessibilityRole="header">{t.backup}</Text>
+        {showData ? (
+          <>
+        <Text
+          style={[styles.section, showAll ? null : { marginTop: 0 }]}
+          accessibilityRole="header"
+        >
+          {t.backup}
+        </Text>
         <View style={styles.card}>
           <Text style={styles.hintSmall}>{t.backupHint}</Text>
           <Button
@@ -449,7 +494,11 @@ export function SettingsScreen({ onBack, onReplayTour, onReset, focus }: Props) 
           />
           {backupMsg ? <Notice text={backupMsg} tone={backupError ? 'error' : 'info'} /> : null}
         </View>
+          </>
+        ) : null}
 
+        {showAll ? (
+          <>
         <Text style={styles.section} accessibilityRole="header">{t.categories}</Text>
         <View style={styles.card}>
           <Text style={styles.hintSmall}>{t.categoriesHint}</Text>
@@ -521,16 +570,17 @@ export function SettingsScreen({ onBack, onReplayTour, onReset, focus }: Props) 
             ))
           )}
         </View>
+          </>
+        ) : null}
 
-        <Text
-          style={styles.section}
-          accessibilityRole="header"
-          onLayout={(event) => {
-            if (focus === 'ai') scrollRef.current?.scrollTo?.({ y: Math.max(0, event.nativeEvent.layout.y - 8), animated: false });
-          }}
-        >
-          {t.ai}
-        </Text>
+        {showAi ? (
+          <>
+        {showAll ? (
+          <View style={styles.aiHead}>
+            <FeedbackIcon name="ai-assistant" size="alert" />
+            <Text style={[styles.section, styles.aiTitle]} accessibilityRole="header">{t.ai}</Text>
+          </View>
+        ) : null}
         <View style={styles.card}>
           <Text style={styles.hint}>{t.aiHint}</Text>
           <Pressable
@@ -696,7 +746,18 @@ export function SettingsScreen({ onBack, onReplayTour, onReset, focus }: Props) 
         </View>
 
         <AiUsageSummary />
+          </>
+        ) : null}
 
+        {focus === 'budget' ? (
+          <View style={styles.card}>
+            {saveError ? <Notice text={saveError} tone="error" /> : null}
+            <Button label={saving ? t.saving : t.save} wrap onPress={() => void save()} disabled={saving} />
+          </View>
+        ) : null}
+
+        {showData ? (
+          <>
         <Text style={[styles.section, { color: colors.errorText }]} accessibilityRole="header">{t.dangerTitle}</Text>
         <View style={styles.card}>
           <Text style={styles.hintSmall}>{t.dangerHint}</Text>
@@ -722,6 +783,8 @@ export function SettingsScreen({ onBack, onReplayTour, onReset, focus }: Props) 
           />
           {deleteError ? <Notice text={deleteError} tone="error" /> : null}
         </View>
+          </>
+        ) : null}
       </ScrollView>
 
       <InfoModal
@@ -741,6 +804,9 @@ export function SettingsScreen({ onBack, onReplayTour, onReset, focus }: Props) 
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
+  scroll: { flex: 1 },
+  aiHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.md },
+  aiTitle: { marginTop: 0, flex: 1 },
   topBar: {
     width: '100%',
     maxWidth: layout.contentMaxWidth,
@@ -751,6 +817,7 @@ const styles = StyleSheet.create({
     marginBottom: space.lg,
   },
   title: { ...typography.title },
+  titleCompact: { fontSize: 22, lineHeight: 28 },
   lead: { ...typography.body, color: colors.secondary, marginTop: space.xs },
   body: { width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center', gap: space.md },
   section: {

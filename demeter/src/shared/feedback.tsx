@@ -22,6 +22,7 @@ const feedbackIcons: Record<FeedbackName, number> = {
   'empty-search': require('../../assets/3d/feedback/empty-search.png'),
   'ai-assistant': require('../../assets/3d/feedback/ai-assistant.png'),
   processing: require('../../assets/3d/feedback/processing.png'),
+  logout: require('../../assets/3d/account/logout.png'),
 };
 
 /** Decorativo: el mensaje de al lado comunica el estado. */

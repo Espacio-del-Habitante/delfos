@@ -35,6 +35,7 @@ Para cambiar un token, edita `tokens` o `typography` en `theme.ts`. Los iconos n
 | Componente | Props | Uso |
 |---|---|---|
 | `Illustration` | `name: IllustrationName`, `size? = 96`, `decorative? = true`, `alt?`, `style?` | Ilustración 3D con proporción conservada. Es decorativa por defecto; usa `decorative={false}` si aporta información propia. |
+| `AccountArt` | `name: AccountIconName`, `size`, `decorative? = true` | Icono 3D local de cuenta y hogar (PNG 320 px con alfa). No sustituye las ilustraciones anteriores. |
 | `BrandLogo` | `width? = 156`, `decorative? = false`, `style?` | Logo horizontal aprobado, sobre fondo claro. |
 | `BrandIcon` | `size? = 48`, `decorative? = true`, `style?` | Icono aprobado de la mascota. |
 | `Icon` (`shared/icons.tsx`) | `name: IconName`, `size?`, `color?`, `accessibilityLabel?`, `strokeWidth?` | Icono SVG centralizado. Sin `accessibilityLabel` queda oculto a lectores de pantalla. |

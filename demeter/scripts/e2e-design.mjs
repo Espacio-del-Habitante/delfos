@@ -645,7 +645,9 @@ test('MOVIL', 'Respetar áreas seguras y teclado en pantallas pequeñas', async 
       assert(await a.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${width}px ${name}`);
     }
     const amount = width === 320 ? 240 : 300;
+    await click(a, 'Ajustes');
     const settings = a.page.getByLabel('Dirección del servicio', { exact: true });
+    await settings.scrollIntoViewIfNeeded();
     await settings.focus();
     await keyboard(amount);
     await accessible(settings, height - amount);

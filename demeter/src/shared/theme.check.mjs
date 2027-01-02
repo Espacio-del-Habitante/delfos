@@ -61,6 +61,11 @@ for (const [fg, bg] of pairs) {
 const catalog = JSON.parse(readFileSync(new URL('../../assets/catalog.json', import.meta.url), 'utf8'));
 const source = readFileSync(new URL('./assets.tsx', import.meta.url), 'utf8');
 assert.equal(Object.keys(catalog.illustrations).length, 12);
+assert.equal(Object.keys(catalog.account).length, 12);
+for (const [name, entry] of Object.entries(catalog.account)) {
+  assert.ok(existsSync(new URL(`../../${entry.png}`, import.meta.url)), `${name}: falta ${entry.png}`);
+  assert.ok(source.includes(`require('../../${entry.png}')`), `${name}: no registrado ${entry.png}`);
+}
 for (const [name, entry] of [...Object.entries(catalog.illustrations), ...Object.entries(catalog.brand)]) {
   for (const key of ['png', 'webp', 'webp256', 'smallPng']) {
     if (!entry[key]) continue;

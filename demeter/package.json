@@ -40,7 +40,8 @@
     "check:field": "node --no-warnings --experimental-strip-types --import ./scripts/register-ts.mjs src/domain/fieldParser.check.mjs && node --no-warnings --experimental-strip-types --import ./scripts/register-ts.mjs src/domain/receiptReconciliation.check.mjs && node --no-warnings --experimental-strip-types --import ./scripts/register-ts.mjs src/domain/proposalScenario.check.mjs && node --no-warnings --experimental-strip-types --import ./scripts/register-store.mjs src/services/productEntry.check.mjs && node --no-warnings --experimental-strip-types --import ./scripts/register-store.mjs src/services/receiptReconciliation.check.mjs && node --no-warnings --experimental-strip-types --import ./scripts/register-store.mjs src/services/proposalScenario.check.mjs && node --no-warnings --experimental-strip-types --import ./scripts/register-store.mjs src/services/fieldUx.check.mjs && node --no-warnings --experimental-strip-types --import ./scripts/register-store.mjs src/services/aiUsage.check.mjs",
     "e2e:field": "E2E_OUT=${E2E_OUT:-/tmp/e2e-field}/entry node scripts/e2e-field-entry.mjs && E2E_OUT=${E2E_OUT:-/tmp/e2e-field}/recon node scripts/e2e-field-recon.mjs && E2E_OUT=${E2E_OUT:-/tmp/e2e-field}/proposal node scripts/e2e-field-proposal.mjs && E2E_OUT=${E2E_OUT:-/tmp/e2e-field}/ux node scripts/e2e-field-ux.mjs",
     "e2e:evolution": "node scripts/e2e-evolution.mjs",
-    "e2e:design": "node scripts/e2e-design.mjs"
+    "e2e:design": "node scripts/e2e-design.mjs",
+    "e2e:account": "node scripts/e2e-account.mjs"
   },
   "private": true
 }
