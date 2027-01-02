@@ -1,0 +1,30 @@
+-- Pruebas de aislamiento. Ejecutar solo en una base local desechable.
+-- No ejecutar en el proyecto compartido edh.
+--
+-- Preparación local, con dos usuarios ficticios A y B ya existentes en auth.users:
+--   1. Cada uno inserta su fila en mercapp.profiles con id = auth.uid().
+--   2. A llama mercapp.create_household('Casa A').
+--   3. B llama mercapp.create_household('Casa B').
+--
+-- Casos que deben fallar o devolver cero filas:
+--   - anon no puede leer mercapp.profiles, households ni household_members.
+--   - A no ve el perfil de B.
+--   - A no ve la casa de B ni sus miembros.
+--   - B no puede actualizar la casa de A.
+--   - B no puede insertarse como miembro de la casa de A.
+--   - A no puede insertar un miembro con role = 'owner'.
+--   - Un usuario no puede cambiar profiles.id a otro usuario.
+--
+-- Casos que deben funcionar:
+--   - A lee y actualiza su propio perfil.
+--   - A lee su casa y su membresía.
+--   - A agrega a B como member.
+--   - B, ya miembro, lee la casa de A y a sus miembros.
+--   - B puede salir de la casa de A.
+--   - A no pierde su membresía de owner al salir B.
+--
+-- Ejemplo de comprobación con el rol authenticated y el claim sub:
+--   set local role authenticated;
+--   select set_config('request.jwt.claim.sub', '<uuid-de-A>', true);
+--   select set_config('request.jwt.claims', '{"role":"authenticated","sub":"<uuid-de-A>"}', true);
+--   select count(*) from mercapp.households; -- solo casas de A
