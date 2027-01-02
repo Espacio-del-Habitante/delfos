@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { startExpiryReminderSync } from '../services/expiryReminders';
+import { startAuthSession } from '../services/authSession';
 import { View, StyleSheet } from 'react-native';
 import { MercadoScreen } from '../features/mercado/screens/MercadoScreen';
 import { RecipesScreen } from '../features/recipes/screens/RecipesScreen';
@@ -17,6 +18,7 @@ export function AppRoot() {
   const [focusFood, setFocusFood] = useState<string | null>(null);
 
   useEffect(() => startExpiryReminderSync(), []);
+  useEffect(() => startAuthSession(), []);
 
   return (
     <View style={styles.root}>

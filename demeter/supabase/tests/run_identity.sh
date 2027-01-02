@@ -31,7 +31,7 @@ cleanup() {
 trap cleanup EXIT
 
 psql_db -f "$ROOT/tests/local_auth_stub.sql"
-psql_db -f "$ROOT/migrations/20270102120000_mercapp_identity_households.sql"
+psql_db -f "$ROOT/migrations/20270102163501_mercapp_identity_households.sql"
 psql_db -f "$ROOT/tests/identity_isolation.sql"
 
 psql_db -c "insert into auth.users (id) values ('00000000-0000-4000-8000-000000000099');"

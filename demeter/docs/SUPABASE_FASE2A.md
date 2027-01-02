@@ -64,11 +64,11 @@ sequenceDiagram
   API-->>App: cuenta lista
 ```
 
-La Data API todavía no publica `mercapp`. El diagrama describe el flujo cuando el esquema quede expuesto. Hasta entonces la app no llama a este RPC.
+La fase 2B expone `mercapp` en la Data API y llama este RPC con la sesión autenticada.
 
 ## Operaciones de la migración
 
-Archivo: `demeter/supabase/migrations/20270102120000_mercapp_identity_households.sql`.
+Archivo: `demeter/supabase/migrations/20270102163501_mercapp_identity_households.sql`. El contenido es el mismo SQL aplicado en remoto; solo se alineó el nombre de archivo con la versión `20270102163501`. No se volvió a ejecutar.
 
 - Crea `profiles`, `households` y `household_members` solo en `mercapp`.
 - `profiles.id` referencia `auth.users` con `ON DELETE CASCADE`.
@@ -110,7 +110,7 @@ Antes de aplicar: el historial terminaba en `20260815191512`, `mercapp` no tení
 La migración se aplicó con el MCP oficial `apply_migration`, nombre `mercapp_identity_households`.
 
 - Versión remota: `20270102163501`
-- Archivo local: `demeter/supabase/migrations/20270102120000_mercapp_identity_households.sql`
+- Archivo local: `demeter/supabase/migrations/20270102163501_mercapp_identity_households.sql`
 - Commit del SQL aplicado: `400f8e9a1f1a7edbeb57e0823de887f67981a5f8`
 - Hora de registro: 2 de enero de 2027, 11:35, hora de Colombia
 
@@ -124,7 +124,7 @@ Verificación posterior:
 - Las tablas quedaron vacías. No se cargó la semilla. `auth.users` siguió en 34 filas y sin triggers de usuario.
 - `public`, `veritas`, `kratos` y `chronos` conservaron su cantidad de relaciones y la ACL previa. `public` sigue con el `USAGE` anónimo que ya tenían las otras aplicaciones.
 
-El esquema `mercapp` no se agregó a la Data API.
+En el despliegue de 2A el esquema `mercapp` todavía no estaba en la Data API. La fase 2B lo usa con la clave publicable.
 
 ## Reversión
 
