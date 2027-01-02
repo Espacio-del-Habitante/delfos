@@ -13,30 +13,31 @@ EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
 
 Copia el ejemplo a `demeter/.env` y completa solo la clave publicable de MercApp. `.env` no se versiona.
 
-## Dónde poner la clave en el agente
-
-No la pegues en el chat.
-
-1. Abre [Cloud Agents](https://cursor.com/dashboard/cloud-agents) y entra a Secrets.
-2. Agrega `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` como Runtime Secret.
-3. Agrega `EXPO_PUBLIC_SUPABASE_URL` como Environment Variable, con la URL de arriba.
-4. Aplica el secreto a este repositorio.
-5. Arranca un agente nuevo. Este agente ya estaba en marcha y no recibe secretos agregados después.
-
-La clave publicable viaja en la app. Aun así no debe quedar en Git ni en el chat.
-
 ## Cliente
 
 `src/services/supabaseClient.ts` crea el cliente con `db.schema = mercapp` y rechaza una clave `sb_secret_` o `service_role`.
 
-La sesión queda en SecureStore en el teléfono y en el almacenamiento del navegador en la vista web.
+La sesión queda en SecureStore en el teléfono y en el almacenamiento del navegador en la vista web. En web, `detectSessionInUrl` permite completar la recuperación de clave cuando el enlace vuelve a la app.
 
 Al entrar o crear la cuenta, la app llama `mercapp.bootstrap_account`. Si el proyecto pide confirmar el correo, la cuenta se crea y el hogar se prepara en el primer ingreso.
 
-`mercapp` ya está entre los esquemas expuestos de la Data API, junto con `public`, `veritas`, `kratos` y `chronos`. `anon` sigue sin permiso sobre `mercapp`.
+`mercapp` está entre los esquemas de la Data API. `anon` no tiene `USAGE` sobre `mercapp`: una solicitud anónima recibe `permission denied for schema mercapp`. Un usuario autenticado sí puede leer su perfil y su hogar.
+
+## Cuenta
+
+- Registro, confirmación de correo, login y `bootstrap_account`.
+- Recuperación de contraseña y cambio de clave tras el enlace.
+- Edición de `profiles.display_name` y, si el rol es `owner`, de `households.name`.
+- El invitado sigue usando `demeter_mercado_v1`. Cada cuenta usa `demeter_mercado_v1:user:<id>`.
+- Un ticket de sesión descarta respuestas tardías de un login o bootstrap anterior después de salir o cambiar de usuario.
+
+## Migración
+
+El archivo local se renombró a `demeter/supabase/migrations/20270102163501_mercapp_identity_households.sql` para coincidir con la versión remota. El SQL no se volvió a aplicar.
 
 ## Qué no hace esta fase
 
 - No sincroniza mercados.
 - No invita a otras personas al hogar.
 - No cambia la configuración global de Auth.
+- No activa suscripciones ni IA administrada.

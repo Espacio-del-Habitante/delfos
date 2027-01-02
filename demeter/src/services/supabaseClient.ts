@@ -79,7 +79,7 @@ function createMercappClient(url: string, key: string) {
       storage: sessionStorage,
       persistSession: true,
       autoRefreshToken: true,
-      detectSessionInUrl: false,
+      detectSessionInUrl: Platform.OS === 'web',
     },
   });
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const migration = fs.readFileSync(new URL('./migrations/20270102120000_mercapp_identity_households.sql', import.meta.url), 'utf8');
+const migration = fs.readFileSync(new URL('./migrations/20270102163501_mercapp_identity_households.sql', import.meta.url), 'utf8');
 const seed = fs.readFileSync(new URL('./seed/dev_identity.sql', import.meta.url), 'utf8');
 const sql = migration.replace(/--.*$/gm, '');
 

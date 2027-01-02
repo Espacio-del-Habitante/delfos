@@ -1,5 +1,5 @@
 -- Semilla ficticia de desarrollo. No ejecutar en el proyecto compartido edh.
--- Requiere la migración 20270102120000 y usuarios ya creados en un entorno local.
+-- Requiere la migración 20270102163501 y usuarios ya creados en un entorno local.
 -- Los UUID de abajo son de ejemplo y no corresponden a personas reales.
 -- El alta normal usa mercapp.bootstrap_account. Esta semilla no agrega terceros en edh.
 
