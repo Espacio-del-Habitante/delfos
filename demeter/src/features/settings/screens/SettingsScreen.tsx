@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FoodProfileSettings } from '../components/FoodProfileSettings';
+import { AccountSettings } from '../components/AccountSettings';
 import { uiCopy } from '../../../shared/uiCopy';
 import {
   View,
@@ -216,6 +217,8 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
         contentContainerStyle={[styles.body, { paddingBottom: 16 }]}
         keyboardShouldPersistTaps="handled"
       >
+        <AccountSettings />
+
         <Text style={styles.section}>Recorrido</Text>
         <View style={styles.card}>
           <Text style={styles.hint}>
