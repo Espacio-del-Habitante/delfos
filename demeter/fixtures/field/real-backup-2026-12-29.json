@@ -1,0 +1,1386 @@
+{
+ "version": 1,
+ "app": "mercapp",
+ "exportedAt": "2026-12-29T22:11:52.619Z",
+ "state": {
+  "settings": {
+   "budgetDefault": 1000000,
+   "monthlyBudget": 1000000,
+   "currency": "COP",
+   "ai": {
+    "cloud_enabled": true,
+    "provider": "gemini",
+    "text_model": "gemini-2.5-flash-lite",
+    "vision_model": "gemini-3.8-flash",
+    "base_url": "https://generativelanguage.googleapis.com/v1beta",
+    "api_key": ""
+   },
+   "delfosApiBase": "",
+   "delfosAccountId": null,
+   "statsWidgets": [
+    "donut",
+    "trend",
+    "ideal",
+    "prices"
+   ],
+   "customCategories": [],
+   "shopProfile": "fitness"
+  },
+  "trips": [
+   {
+    "id": "trip_my98uq3a_mw4k1",
+    "createdAt": "2026-12-29T21:54:35.542Z",
+    "closedAt": null,
+    "storeName": "MercApp",
+    "budget": 1000000,
+    "status": "open",
+    "items": [],
+    "receipt": null,
+    "sync": null
+   },
+   {
+    "id": "trip_my9802aj_ly012",
+    "createdAt": "2026-12-29T21:30:45.020Z",
+    "closedAt": "2026-12-29T21:54:35.522Z",
+    "storeName": "D1 la flora",
+    "budget": 1000000,
+    "status": "closed",
+    "items": [
+     {
+      "id": "item_my985nb5_yr6fx",
+      "name": "granola chunks amarillo",
+      "qty": 1,
+      "unit": "und",
+      "amount": 7350,
+      "category": "otros",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T21:35:05.537Z",
+      "unitPrice": 7350,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my987fri_owess",
+      "name": "bocadillo leno",
+      "qty": 21,
+      "unit": "und",
+      "amount": 5150,
+      "category": "otros",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T21:36:29.070Z",
+      "unitPrice": 245,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my989u5h_rktyq",
+      "name": ". paquetito arandanos",
+      "qty": 1,
+      "unit": "und",
+      "amount": null,
+      "category": "otros",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T21:38:21.029Z",
+      "unitPrice": null,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my98b3h9_tj6w8",
+      "name": "jamon serrano",
+      "qty": 2,
+      "unit": "und",
+      "amount": 17400,
+      "category": "proteina",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T21:39:19.773Z",
+      "unitPrice": 8700,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my98gacd_em871",
+      "name": "leche entera latti",
+      "qty": 16,
+      "unit": "und",
+      "amount": 135840,
+      "category": "lacteos",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T21:43:21.949Z",
+      "unitPrice": 8490,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     }
+    ],
+    "receipt": {
+     "ticketTotal": 90800,
+     "photoDataUrl": null
+    },
+    "sync": null
+   },
+   {
+    "id": "trip_my96c8zf_cc24w",
+    "createdAt": "2026-12-29T20:44:14.331Z",
+    "closedAt": "2026-12-29T21:30:45.000Z",
+    "storeName": "Merca mío la flora",
+    "budget": 1000000,
+    "status": "closed",
+    "items": [
+     {
+      "id": "item_my96dc86_2hss1",
+      "name": "pan artesanal bimbo",
+      "qty": 1,
+      "unit": "und",
+      "amount": 8900,
+      "category": "harinas",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:45:05.190Z",
+      "unitPrice": 8900,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96ds9u_2fq1s",
+      "name": "luker tradicional",
+      "qty": 1,
+      "unit": "und",
+      "amount": 17200,
+      "category": "otros",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:45:25.986Z",
+      "unitPrice": 17200,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96e31r_xc8ht",
+      "name": "galletas osorio",
+      "qty": 1,
+      "unit": "und",
+      "amount": 12650,
+      "category": "harinas",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:45:39.951Z",
+      "unitPrice": 12650,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96egpo_v0a45",
+      "name": "harina pan arepas choclo",
+      "qty": 1,
+      "unit": "und",
+      "amount": 8900,
+      "category": "harinas",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:45:57.660Z",
+      "unitPrice": 8900,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96eydz_2i4w0",
+      "name": "harina trigo as oros",
+      "qty": 500,
+      "unit": "g",
+      "amount": 2350,
+      "category": "harinas",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:46:20.567Z",
+      "unitPrice": 5,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96fujm_1axhy",
+      "name": "salsa fruko mayonesa",
+      "qty": 1000,
+      "unit": "g",
+      "amount": 24350,
+      "category": "otros",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:47:02.242Z",
+      "unitPrice": 24,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96ggfm_xi3or",
+      "name": "huevo u",
+      "qty": 2,
+      "unit": "cubeta",
+      "amount": 35800,
+      "category": "proteina",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:47:30.610Z",
+      "unitPrice": 17900,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96gvy8_1nqa2",
+      "name": "pechugas pollo",
+      "qty": 2,
+      "unit": "und",
+      "amount": 49126,
+      "category": "proteina",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:47:50.720Z",
+      "unitPrice": 24563,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96hay7_wn6wc",
+      "name": "costilla ahumada",
+      "qty": 2,
+      "unit": "lb",
+      "amount": 29590,
+      "category": "otros",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:48:10.159Z",
+      "unitPrice": 14795,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96ibc8_usjuy",
+      "name": "espaldilla res",
+      "qty": 1,
+      "unit": "und",
+      "amount": 38034,
+      "category": "proteina",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:48:57.320Z",
+      "unitPrice": 38034,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96impu_jpo2q",
+      "name": "pepino res",
+      "qty": 2,
+      "unit": "lb",
+      "amount": 29580,
+      "category": "proteina",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:49:12.066Z",
+      "unitPrice": 14790,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96j2mn_bz59m",
+      "name": "bola negra res",
+      "qty": 2,
+      "unit": "lb",
+      "amount": 60570,
+      "category": "proteina",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:49:32.687Z",
+      "unitPrice": 30285,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96jl8z_620fj",
+      "name": "pernil cerdo",
+      "qty": 2,
+      "unit": "lb",
+      "amount": 20456,
+      "category": "proteina",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:49:56.819Z",
+      "unitPrice": 10228,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96jw8o_9misd",
+      "name": "cerdo tocinetas",
+      "qty": 2,
+      "unit": "lb",
+      "amount": 26776,
+      "category": "proteina",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:50:11.064Z",
+      "unitPrice": 13388,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96kp37_sku1d",
+      "name": "palitos con queso mini",
+      "qty": 1,
+      "unit": "und",
+      "amount": 7801,
+      "category": "lacteos",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:50:48.451Z",
+      "unitPrice": 7801,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96mj49_4bef6",
+      "name": "yogur marquesa .",
+      "qty": 1800,
+      "unit": "ml",
+      "amount": 23650,
+      "category": "lacteos",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:52:14.025Z",
+      "unitPrice": 13,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96ncgn_x5p5r",
+      "name": "yogur griego natural",
+      "qty": 500,
+      "unit": "und",
+      "amount": 21850,
+      "category": "lacteos",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:52:52.055Z",
+      "unitPrice": 44,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96ojxg_chegm",
+      "name": "mac pollo",
+      "qty": 250,
+      "unit": "g",
+      "amount": 14250,
+      "category": "proteina",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:53:48.388Z",
+      "unitPrice": 57,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96pdn1_4zk5r",
+      "name": "mantequilla alpina con sal",
+      "qty": 129,
+      "unit": "g",
+      "amount": 19900,
+      "category": "lacteos",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:54:26.893Z",
+      "unitPrice": 154,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96qbt8_15e57",
+      "name": "queso crema kolita",
+      "qty": 400,
+      "unit": "g",
+      "amount": 12350,
+      "category": "lacteos",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:55:11.180Z",
+      "unitPrice": 31,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96recb_an583",
+      "name": "Queso parmesano",
+      "qty": 100,
+      "unit": "g",
+      "amount": 12900,
+      "category": "otros",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:56:01.115Z",
+      "unitPrice": 129,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96tx8r_reazz",
+      "name": "aceite merc mio",
+      "qty": 5000,
+      "unit": "ml",
+      "amount": 37900,
+      "category": "otros",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T20:57:58.923Z",
+      "unitPrice": 8,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96xmg9_p8vdb",
+      "name": "arroz",
+      "qty": 2,
+      "unit": "bolsa",
+      "amount": 41400,
+      "category": "granos",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T21:00:51.561Z",
+      "unitPrice": 20700,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96y6dp_8iol0",
+      "name": "frijol cinetica lima",
+      "qty": 1,
+      "unit": "lb",
+      "amount": 3650,
+      "category": "granos",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T21:01:17.389Z",
+      "unitPrice": 3650,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my96yygz_up39i",
+      "name": "panela",
+      "qty": 2,
+      "unit": "paq",
+      "amount": 9980,
+      "category": "otros",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T21:01:53.795Z",
+      "unitPrice": 4990,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my972dnv_vhbet",
+      "name": "azucar",
+      "qty": 8,
+      "unit": "lb",
+      "amount": 13440,
+      "category": "otros",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T21:04:33.451Z",
+      "unitPrice": 1680,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my975x26_ddw2w",
+      "name": "Cafe sello rojo",
+      "qty": 450,
+      "unit": "g",
+      "amount": 22400,
+      "category": "otros",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T21:07:18.558Z",
+      "unitPrice": 50,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my97odvs_zldgn",
+      "name": "queso cueros",
+      "qty": 1,
+      "unit": "und",
+      "amount": 9950,
+      "category": "lacteos",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T21:21:40.168Z",
+      "unitPrice": 9950,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     },
+     {
+      "id": "item_my97pcpz_tzbch",
+      "name": "queso tajado florida",
+      "qty": 400,
+      "unit": "g",
+      "amount": 19950,
+      "category": "lacteos",
+      "photoDataUrl": null,
+      "createdAt": "2026-12-29T21:22:25.319Z",
+      "unitPrice": 50,
+      "packQty": null,
+      "packUnit": null,
+      "needsReview": false
+     }
+    ],
+    "receipt": {
+     "ticketTotal": 636274,
+     "photoDataUrl": null
+    },
+    "sync": null
+   }
+  ],
+  "products": {
+   "pan artesanal bimbo": {
+    "name": "pan artesanal bimbo",
+    "category": "harinas",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 8900,
+      "qty": 1,
+      "unit": "und",
+      "amount": 8900,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "luker tradicional": {
+    "name": "luker tradicional",
+    "category": "otros",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 17200,
+      "qty": 1,
+      "unit": "und",
+      "amount": 17200,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "galletas osorio": {
+    "name": "galletas osorio",
+    "category": "harinas",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 12650,
+      "qty": 1,
+      "unit": "und",
+      "amount": 12650,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "harina pan arepas choclo": {
+    "name": "harina pan arepas choclo",
+    "category": "harinas",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 8900,
+      "qty": 1,
+      "unit": "und",
+      "amount": 8900,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "harina trigo as oros": {
+    "name": "harina trigo as oros",
+    "category": "harinas",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 5,
+      "qty": 500,
+      "unit": "g",
+      "amount": 2350,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "salsa fruko mayonesa": {
+    "name": "salsa fruko mayonesa",
+    "category": "otros",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 24,
+      "qty": 1000,
+      "unit": "g",
+      "amount": 24350,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "huevo u": {
+    "name": "huevo u",
+    "category": "proteina",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 17900,
+      "qty": 2,
+      "unit": "cubeta",
+      "amount": 35800,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "pechugas pollo": {
+    "name": "pechugas pollo",
+    "category": "proteina",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 24563,
+      "qty": 2,
+      "unit": "und",
+      "amount": 49126,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "costilla ahumada": {
+    "name": "costilla ahumada",
+    "category": "otros",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 14795,
+      "qty": 2,
+      "unit": "lb",
+      "amount": 29590,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "espaldilla res": {
+    "name": "espaldilla res",
+    "category": "proteina",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 38034,
+      "qty": 1,
+      "unit": "und",
+      "amount": 38034,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "pepino res": {
+    "name": "pepino res",
+    "category": "proteina",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 14790,
+      "qty": 2,
+      "unit": "lb",
+      "amount": 29580,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "bola negra res": {
+    "name": "bola negra res",
+    "category": "proteina",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 30285,
+      "qty": 2,
+      "unit": "lb",
+      "amount": 60570,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "pernil cerdo": {
+    "name": "pernil cerdo",
+    "category": "proteina",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 10228,
+      "qty": 2,
+      "unit": "lb",
+      "amount": 20456,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "cerdo tocinetas": {
+    "name": "cerdo tocinetas",
+    "category": "proteina",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 13388,
+      "qty": 2,
+      "unit": "lb",
+      "amount": 26776,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "palitos con queso mini": {
+    "name": "palitos con queso mini",
+    "category": "lacteos",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 7801,
+      "qty": 1,
+      "unit": "und",
+      "amount": 7801,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "yogur marquesa .": {
+    "name": "yogur marquesa .",
+    "category": "lacteos",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 13,
+      "qty": 1800,
+      "unit": "ml",
+      "amount": 23650,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "yogur griego natural 21.": {
+    "name": "yogur griego natural 21.",
+    "category": "lacteos",
+    "photos": [],
+    "priceHistory": []
+   },
+   "yogur griego natural": {
+    "name": "yogur griego natural",
+    "category": "lacteos",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 44,
+      "qty": 500,
+      "unit": "und",
+      "amount": 21850,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "mac pollo": {
+    "name": "mac pollo",
+    "category": "proteina",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 57,
+      "qty": 250,
+      "unit": "g",
+      "amount": 14250,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "mantequilla alpina con sal": {
+    "name": "mantequilla alpina con sal",
+    "category": "lacteos",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 154,
+      "qty": 129,
+      "unit": "g",
+      "amount": 19900,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "queso crema kolita": {
+    "name": "queso crema kolita",
+    "category": "lacteos",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 31,
+      "qty": 400,
+      "unit": "g",
+      "amount": 12350,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "que es su parmesano": {
+    "name": "que es su parmesano",
+    "category": "otros",
+    "photos": [],
+    "priceHistory": []
+   },
+   "queso parmesano": {
+    "name": "Queso parmesano",
+    "category": "otros",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 129,
+      "qty": 100,
+      "unit": "g",
+      "amount": 12900,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "aceite merc mio": {
+    "name": "aceite merc mio",
+    "category": "otros",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 8,
+      "qty": 5000,
+      "unit": "ml",
+      "amount": 37900,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "arroz": {
+    "name": "arroz",
+    "category": "granos",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 20700,
+      "qty": 2,
+      "unit": "bolsa",
+      "amount": 41400,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "frijol cinetica lima": {
+    "name": "frijol cinetica lima",
+    "category": "granos",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 3650,
+      "qty": 1,
+      "unit": "lb",
+      "amount": 3650,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "panela": {
+    "name": "panela",
+    "category": "otros",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 4990,
+      "qty": 2,
+      "unit": "paq",
+      "amount": 9980,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "azucar": {
+    "name": "azucar",
+    "category": "otros",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 1680,
+      "qty": 8,
+      "unit": "lb",
+      "amount": 13440,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "kfc sello rojo": {
+    "name": "kfc sello rojo",
+    "category": "otros",
+    "photos": [],
+    "priceHistory": []
+   },
+   "cafe sello rojo": {
+    "name": "Cafe sello rojo",
+    "category": "otros",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 50,
+      "qty": 450,
+      "unit": "g",
+      "amount": 22400,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "queso cueros": {
+    "name": "queso cueros",
+    "category": "lacteos",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 9950,
+      "qty": 1,
+      "unit": "und",
+      "amount": 9950,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "queso tajado florida": {
+    "name": "queso tajado florida",
+    "category": "lacteos",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:30:45.000Z",
+      "unitPrice": 50,
+      "qty": 400,
+      "unit": "g",
+      "amount": 19950,
+      "tripId": "trip_my96c8zf_cc24w",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "granola chunks amarillo": {
+    "name": "granola chunks amarillo",
+    "category": "otros",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:54:35.522Z",
+      "unitPrice": 7350,
+      "qty": 1,
+      "unit": "und",
+      "amount": 7350,
+      "tripId": "trip_my9802aj_ly012",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "u bocadillo leno": {
+    "name": "u bocadillo leno",
+    "category": "otros",
+    "photos": [],
+    "priceHistory": []
+   },
+   "bocadillo leno": {
+    "name": "bocadillo leno",
+    "category": "otros",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:54:35.522Z",
+      "unitPrice": 245,
+      "qty": 21,
+      "unit": "und",
+      "amount": 5150,
+      "tripId": "trip_my9802aj_ly012",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   ". paquetito arandanos": {
+    "name": ". paquetito arandanos",
+    "category": "otros",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:54:35.522Z",
+      "unitPrice": 0,
+      "qty": 1,
+      "unit": "und",
+      "amount": null,
+      "tripId": "trip_my9802aj_ly012",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "jamon serrano": {
+    "name": "jamon serrano",
+    "category": "proteina",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:54:35.522Z",
+      "unitPrice": 8700,
+      "qty": 2,
+      "unit": "und",
+      "amount": 17400,
+      "tripId": "trip_my9802aj_ly012",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   },
+   "leche entera latti": {
+    "name": "leche entera latti",
+    "category": "lacteos",
+    "photos": [],
+    "priceHistory": [
+     {
+      "date": "2026-12-29T21:54:35.522Z",
+      "unitPrice": 8490,
+      "qty": 16,
+      "unit": "und",
+      "amount": 135840,
+      "tripId": "trip_my9802aj_ly012",
+      "packQty": null,
+      "packUnit": null
+     }
+    ]
+   }
+  },
+  "activeTripId": "trip_my98uq3a_mw4k1",
+  "planning": {
+   "version": 1,
+   "profile": {
+    "people": 3,
+    "days": 30,
+    "diet": "variada",
+    "customDiet": "",
+    "restrictions": "none",
+    "allergies": [],
+    "intolerances": [],
+    "avoids": [],
+    "dislikes": [],
+    "style": "variado",
+    "budget": 750000,
+    "updatedAt": "2026-12-29T22:08:45.734Z"
+   },
+   "proposal": {
+    "items": [
+     {
+      "id": "p_arroz",
+      "name": "Arroz",
+      "qty": 6,
+      "unit": "kg",
+      "category": "granos"
+     },
+     {
+      "id": "p_papa",
+      "name": "Papa",
+      "qty": 10,
+      "unit": "kg",
+      "category": "verduras"
+     },
+     {
+      "id": "p_pechuga-de-pollo",
+      "name": "Pechuga de pollo",
+      "qty": 7,
+      "unit": "kg",
+      "category": "proteina"
+     },
+     {
+      "id": "p_tomate",
+      "name": "Tomate",
+      "qty": 5,
+      "unit": "kg",
+      "category": "verduras"
+     },
+     {
+      "id": "p_cebolla",
+      "name": "Cebolla",
+      "qty": 4,
+      "unit": "kg",
+      "category": "verduras"
+     },
+     {
+      "id": "p_aceite-de-oliva",
+      "name": "Aceite de oliva",
+      "qty": 2,
+      "unit": "lt",
+      "category": "otros"
+     },
+     {
+      "id": "p_zanahoria",
+      "name": "Zanahoria",
+      "qty": 4,
+      "unit": "kg",
+      "category": "verduras"
+     },
+     {
+      "id": "p_yogur",
+      "name": "Yogur",
+      "qty": 5,
+      "unit": "lt",
+      "category": "lacteos"
+     },
+     {
+      "id": "p_avena",
+      "name": "Avena",
+      "qty": 3,
+      "unit": "kg",
+      "category": "granos"
+     },
+     {
+      "id": "p_frijoles",
+      "name": "Frijoles",
+      "qty": 3,
+      "unit": "kg",
+      "category": "granos"
+     },
+     {
+      "id": "p_manzana",
+      "name": "Manzana",
+      "qty": 40,
+      "unit": "und",
+      "category": "frutas"
+     },
+     {
+      "id": "p_queso-campesino",
+      "name": "Queso campesino",
+      "qty": 3,
+      "unit": "kg",
+      "category": "lacteos"
+     },
+     {
+      "id": "p_harina-de-maiz",
+      "name": "Harina de maíz",
+      "qty": 5,
+      "unit": "kg",
+      "category": "harinas"
+     },
+     {
+      "id": "p_pasta",
+      "name": "Pasta",
+      "qty": 5,
+      "unit": "kg",
+      "category": "harinas"
+     },
+     {
+      "id": "p_pan",
+      "name": "Pan",
+      "qty": 10,
+      "unit": "paq",
+      "category": "harinas"
+     },
+     {
+      "id": "p_naranja",
+      "name": "Naranja",
+      "qty": 40,
+      "unit": "und",
+      "category": "frutas"
+     },
+     {
+      "id": "p_platano",
+      "name": "Plátano",
+      "qty": 30,
+      "unit": "und",
+      "category": "verduras"
+     },
+     {
+      "id": "p_carne-molida",
+      "name": "Carne molida",
+      "qty": 4,
+      "unit": "kg",
+      "category": "proteina"
+     },
+     {
+      "id": "p_aguacate",
+      "name": "Aguacate",
+      "qty": 20,
+      "unit": "und",
+      "category": "frutas"
+     },
+     {
+      "id": "p_brocoli",
+      "name": "Brócoli",
+      "qty": 3,
+      "unit": "kg",
+      "category": "verduras"
+     },
+     {
+      "id": "p_lechuga",
+      "name": "Lechuga",
+      "qty": 10,
+      "unit": "und",
+      "category": "verduras"
+     },
+     {
+      "id": "p_ajo",
+      "name": "Ajo",
+      "qty": 10,
+      "unit": "und",
+      "category": "verduras"
+     },
+     {
+      "id": "p_limon",
+      "name": "Limón",
+      "qty": 40,
+      "unit": "und",
+      "category": "frutas"
+     },
+     {
+      "id": "p_huevos",
+      "name": "Huevos",
+      "qty": 20,
+      "unit": "und",
+      "category": "proteina"
+     },
+     {
+      "id": "p_leche",
+      "name": "Leche",
+      "qty": 10,
+      "unit": "lt",
+      "category": "lacteos"
+     },
+     {
+      "id": "p_cafe",
+      "name": "Café",
+      "qty": 1,
+      "unit": "kg",
+      "category": "bebidas"
+     },
+     {
+      "id": "p_sal",
+      "name": "Sal",
+      "qty": 1,
+      "unit": "kg",
+      "category": "otros"
+     },
+     {
+      "id": "p_almendras",
+      "name": "Almendras",
+      "qty": 1,
+      "unit": "kg",
+      "category": "snacks"
+     },
+     {
+      "id": "p_miel",
+      "name": "Miel",
+      "qty": 1,
+      "unit": "kg",
+      "category": "otros"
+     }
+    ],
+    "source": "ai",
+    "createdAt": "2026-12-29T22:08:45.734Z"
+   },
+   "savedRecipes": [],
+   "meals": [],
+   "reminders": {
+    "enabled": false,
+    "daysBefore": 3
+   }
+  }
+ }
+}

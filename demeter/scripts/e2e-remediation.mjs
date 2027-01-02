@@ -1,14 +1,15 @@
 /**
  * Reejecución de los 34 escenarios de aceptación sobre la versión remediada.
  * Los criterios de dinero siguen en $0. Los porcentajes visibles usan la política
- * de presentación: presupuesto con hasta 3 decimales y variaciones con 2.
+ * de presentación: presupuesto con hasta 2 decimales y variaciones con 2.
  */
 import { chromium } from 'playwright-core';
+import { acceptAppConfirm, confirmAppDialog } from './accept-confirm.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const BASE = 'http://127.0.0.1:8081/';
-const OUT = path.resolve('docs/e2e-acceptance/remediation');
+const BASE = process.env.E2E_BASE_URL || 'http://127.0.0.1:8081/';
+const OUT = path.resolve(process.env.E2E_OUT || 'docs/e2e-acceptance/remediation');
 const CHROME = '/usr/bin/google-chrome-stable';
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -24,7 +25,7 @@ function record(row) {
 async function shot(page, name) {
   const file = path.join(OUT, `${name}.png`);
   await page.screenshot({ path: file, fullPage: true });
-  return `docs/e2e-acceptance/remediation/${name}.png`;
+  return process.env.E2E_OUT ? file : `docs/e2e-acceptance/remediation/${name}.png`;
 }
 async function bodyText(page) {
   return page.locator('body').innerText();
@@ -50,7 +51,7 @@ async function openApp(browser, { width = 390, height = 844, clock, speech } = {
     timezoneId: 'America/Bogota',
   });
   const page = await context.newPage();
-  page.on('dialog', (d) => d.accept());
+  await acceptAppConfirm(page);
   await page.addInitScript(({ initialClock, speechOn }) => {
     localStorage.setItem('@tour_guide:mercapp-welcome-v3', 'completed');
     if (speechOn) {
@@ -184,6 +185,7 @@ async function openMonthChip(page, pattern) {
   if (!(await chip.count())) {
     await page.getByRole('button', { name: 'Elegir periodo' }).click();
     chip = page.getByRole('button', { name: pattern });
+    await chip.first().waitFor({ timeout: 3000 }).catch(() => {});
   }
   const found = (await chip.count()) > 0;
   if (found) await chip.first().click();
@@ -217,11 +219,11 @@ try {
     const trip = activeTrip(await stored(page));
     const text = await bodyText(page);
     const pct = (text.match(/(\d+(?:[.,]\d+)?)%\s*utilizado/) || [])[1] || '';
-    const pass = ok && trip.items.length === 6 && lineTotal(trip) === 391700 && text.includes('$8.300') && (pct === '97,925' || pct === '97.925');
+    const pass = ok && trip.items.length === 6 && lineTotal(trip) === 391700 && text.includes('$8.300') && (pct === '97,93' || pct === '97.93');
     record({
       id: 'E2E-01',
       scenario: 'Crear y registrar un mercado real',
-      expected: '6 productos, total $391.700, disponible $8.300, 97,925% usado.',
+      expected: '6 productos, total $391.700, disponible $8.300, 97,93% usado.',
       obtained: `${acc.join(' | ')} pct=${pct} nombres=${trip.items.map((i) => i.name).join(',')}`,
       status: pass ? 'PASS' : 'FAIL',
       evidence: await shot(page, 'e2e-01'),
@@ -231,11 +233,11 @@ try {
     const over = activeTrip(await stored(page));
     const overText = await bodyText(page);
     const overPct = (overText.match(/(\d+(?:[.,]\d+)?)%\s*utilizado/) || [])[1] || '';
-    const overOk = over.items.length === 7 && lineTotal(over) === 414100 && overText.includes('Te pasaste por $14.100') && (overPct === '103,525' || overPct === '103.525');
+    const overOk = over.items.length === 7 && lineTotal(over) === 414100 && overText.includes('Te pasaste por $14.100') && (overPct === '103,53' || overPct === '103.53');
     record({
       id: 'E2E-02',
       scenario: 'Superar el presupuesto',
-      expected: '7 productos, $414.100, exceso $14.100, 103,525%.',
+      expected: '7 productos, $414.100, exceso $14.100, 103,53%.',
       obtained: `productos=${over.items.length} total=${lineTotal(over)} pct=${overPct}`,
       status: overOk ? 'PASS' : 'FAIL',
       evidence: await shot(page, 'e2e-02'),
@@ -244,7 +246,7 @@ try {
     await closeComposer(page);
     await page.getByText(/cafe|café/).first().click();
     await page.getByRole('button', { name: /Quitar cafe/ }).click();
-    await page.waitForTimeout(300);
+    await confirmAppDialog(page);
     let mid = activeTrip(await stored(page));
     const removed = lineTotal(mid) === 391700 && mid.items.length === 6;
     await page.getByText(/huevos/).first().click();
@@ -513,9 +515,9 @@ try {
   await freezeClock(monthPage);
   await go(monthPage, 'Estadísticas');
   const monthExpect = [
-    ['diciembre de 2026', 107676, 42324, '71,784', 1],
-    ['enero de 2027', 133100, 16900, '88,733', 2],
-    ['febrero de 2027', 106000, 44000, '70,667', 1],
+    ['diciembre de 2026', 107676, 42324, '71,78', 1],
+    ['enero de 2027', 133100, 16900, '88,73', 2],
+    ['febrero de 2027', 106000, 44000, '70,67', 1],
   ];
   const monthNotes = [];
   let monthsOk = true;
@@ -532,7 +534,7 @@ try {
   record({
     id: 'E2E-12',
     scenario: 'Validación del resumen mensual',
-    expected: 'Diciembre $107.676 disponible $42.324 71,784%. Enero $133.100 disponible $16.900 88,733%. Febrero $106.000 disponible $44.000 70,667%. Acumulado $346.776.',
+    expected: 'Diciembre $107.676 disponible $42.324 71,78%. Enero $133.100 disponible $16.900 88,73%. Febrero $106.000 disponible $44.000 70,67%. Acumulado $346.776.',
     obtained: `${monthNotes.join(' | ')} acumulado=${marchText.includes(cop(346776))}`,
     status: monthsOk && marchText.includes(cop(346776)) ? 'PASS' : 'FAIL',
     evidence: await shot(monthPage, 'e2e-12'),
@@ -571,7 +573,7 @@ try {
   });
 
   await go(monthPage, 'Historial');
-  await monthPage.getByLabel('Buscar en historial').fill('huevos x30');
+  await monthPage.getByLabel('Buscar en historial').fill('huevos');
   await monthPage.getByLabel(/Ver compras de/).first().click();
   const eggSearch = await bodyText(monthPage);
   await monthPage.getByLabel('Volver al historial').click();
@@ -662,7 +664,7 @@ try {
     await go(page, 'Estadísticas');
     await page.getByText('Cambios de precio').scrollIntoViewIfNeeded().catch(() => {});
     const text = await bodyText(page);
-    const ok = text.includes(cop(40000)) && text.includes(cop(38000)) && (text.includes('-5%') || text.includes('-5,00%') || text.includes('−5%'));
+    const ok = text.includes(cop(40000)) && text.includes(cop(38000)) && (text.includes('-5%') || text.includes('-5,00%') || text.includes('−5%') || text.includes('−5,00%'));
     record({
       id: 'E2E-16',
       scenario: 'Comparación entre presentaciones',
@@ -680,9 +682,11 @@ try {
     for (const phrase of decPlan) await addPhrase(page, phrase);
     await closeTrip(page, 110000);
     await go(page, 'Estadísticas');
+    const initialStats = await bodyText(page);
+    await page.getByRole('button', { name: 'Cómo se calculan los porcentajes', exact: true }).click();
     const stats = await bodyText(page);
     const closed = (await stored(page)).trips.find((t) => t.status === 'closed');
-    const ok = lineTotal(closed) === 107676 && Number(closed.receipt?.ticketTotal) === 110000 && stats.includes(cop(2324)) && /no se reparte/i.test(stats);
+    const ok = lineTotal(closed) === 107676 && Number(closed.receipt?.ticketTotal) === 110000 && initialStats.includes(cop(2324)) && /no se reparten/i.test(stats);
     record({
       id: 'E2E-18',
       scenario: 'Conciliación',
@@ -732,6 +736,7 @@ try {
     await go(page, 'Historial');
     await page.getByLabel(/Ver compras de/).first().click();
     await page.getByRole('button', { name: 'Anular compra' }).click();
+    await confirmAppDialog(page);
     await page.getByLabel('Volver al historial').click();
 
     // La compra de $50.000 se cerró para poder seguir. Se reabre el escenario dejando una compra abierta nueva.
@@ -767,6 +772,7 @@ try {
       const detail = await bodyText(page);
       if (detail.includes(cop(40400))) {
         await page.getByRole('button', { name: 'Anular compra' }).click();
+        await confirmAppDialog(page);
         voided = true;
         await page.getByLabel('Volver al historial').click();
         break;
@@ -1041,7 +1047,7 @@ try {
     await go(page, 'Ajustes');
     await page.getByPlaceholder('Pega aquí el texto de la copia').fill('{esto no es un respaldo');
     await page.getByRole('button', { name: 'Recuperar copia pegada' }).click();
-    await page.waitForTimeout(600);
+    await confirmAppDialog(page);
     const trip = activeTrip(await stored(page));
     const text = await bodyText(page);
     record({

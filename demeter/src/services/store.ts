@@ -31,6 +31,11 @@ import {
   type PlanningData,
 } from '../domain/planning';
 import { convertFoodQty, foodKey } from '../domain/food';
+import type { PriceSource } from '../domain/productModel';
+import { foldName, normalizeVocabulary, type LearnedWord } from '../domain/productIdentity';
+import { categorizeProduct } from '../domain/categories';
+import type { ReconciliationRecord } from '../domain/receiptReconciliation';
+import { consumeExpiryBatch, rebaseExpiryBatches, validateExpiryPurchase } from '../domain/expiry';
 
 const BASE_KEY = 'demeter_mercado_v1';
 let KEY = BASE_KEY;
@@ -65,6 +70,10 @@ export type CartItem = {
   brand?: string | null;
   /** Lotes opcionales con vencimientos independientes. */
   expiryBatches?: ExpiryBatch[];
+  /** Número corto dentro de la compra, para corregir por voz. */
+  ref?: number;
+  variant?: string | null;
+  priceSource?: PriceSource | null;
 };
 
 export type Trip = {
@@ -75,7 +84,7 @@ export type Trip = {
   budget: number;
   status: 'open' | 'checkout' | 'closed';
   items: CartItem[];
-  receipt: { photoDataUrl?: string | null; ticketTotal?: number | null; notes?: string } | null;
+  receipt: { photoDataUrl?: string | null; ticketTotal?: number | null; notes?: string; reconciliation?: ReconciliationRecord } | null;
   sync: { at: string; ok: boolean; error?: string } | null;
   /** Compra de prueba: visible en historial, fuera de estadísticas. */
   excludeFromStats?: boolean;
@@ -114,7 +123,12 @@ export type AppSettings = {
   customCategories?: CategoryDef[];
   /** Perfil de compra: guía recomendaciones y recetas. */
   shopProfile?: ShopProfileId;
+  /** Marcas y palabras que el usuario enseñó. */
+  vocabulary?: LearnedWord[];
 };
+
+/** Registro sin confirmar. Sobrevive a un reinicio y no entra al catálogo. */
+export type EntryDraft = { text: string; savedAt: string; payload: Record<string, unknown> };
 
 type State = {
   settings: AppSettings;
@@ -122,6 +136,7 @@ type State = {
   trips: Trip[];
   products: Record<string, Product>;
   planning?: PlanningData;
+  draft?: EntryDraft | null;
 };
 
 const DEFAULT: State = {
@@ -466,7 +481,7 @@ export function getActiveTrip() {
   return cache.trips.find((t) => t.id === cache.activeTripId) || null;
 }
 
-export async function startTrip({ budget }: { budget?: number } = {}) {
+export async function startTrip({ budget, storeName }: { budget?: number; storeName?: string } = {}) {
   const current = getActiveTrip();
   // No spawnear otro open si ya hay uno (evita basura / mercados fantasma).
   if (current && current.status !== 'closed') return current;
@@ -475,7 +490,7 @@ export async function startTrip({ budget }: { budget?: number } = {}) {
     id: uid('trip'),
     createdAt: todayIso(),
     closedAt: null,
-    storeName: 'MercApp',
+    storeName: cleanStoreName(storeName),
     budget: Number(budget ?? cache.settings.budgetDefault) || 0,
     status: 'open',
     items: [],
@@ -486,6 +501,48 @@ export async function startTrip({ budget }: { budget?: number } = {}) {
   cache.activeTripId = trip.id;
   await persist();
   return trip;
+}
+
+function cleanStoreName(name?: string | null) {
+  return String(name || '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'MercApp';
+}
+
+export async function updateActiveTripStore(name: string) {
+  const trip = getActiveTrip();
+  if (!trip || trip.status === 'closed') throw new Error('Abre un mercado primero');
+  trip.storeName = cleanStoreName(name);
+  await persist();
+  return trip;
+}
+
+export function getVocabulary(): LearnedWord[] {
+  return normalizeVocabulary(cache.settings.vocabulary);
+}
+
+export async function learnWord(entry: LearnedWord) {
+  const list = getVocabulary();
+  const prev = list.find((w) => foldName(w.word) === foldName(entry.word));
+  const merged = prev ? { ...prev, heard: [...(prev.heard || []), ...(entry.heard || [])] } : entry;
+  cache.settings.vocabulary = normalizeVocabulary([...list.filter((w) => w !== prev), merged]);
+  await persist();
+  return cache.settings.vocabulary;
+}
+
+export async function forgetWord(word: string) {
+  cache.settings.vocabulary = getVocabulary().filter((w) => foldName(w.word) !== foldName(word));
+  await persist();
+}
+
+export function getDraft(): EntryDraft | null {
+  const d = cache.draft;
+  return d && typeof d.text === 'string' && d.payload && typeof d.payload === 'object' ? d : null;
+}
+
+export async function saveDraft(draft: { text: string; payload: Record<string, unknown> } | null) {
+  if (!draft && !cache.draft) return;
+  if (draft) cache.draft = { text: draft.text, payload: draft.payload, savedAt: todayIso() };
+  else delete cache.draft;
+  await persist();
 }
 
 function touchProductMeta(item: CartItem) {
@@ -536,6 +593,11 @@ function historyFromClosed(
   });
 }
 
+function nextRef(trip: Trip | null, offset = 0) {
+  const items = trip && trip.status !== 'closed' ? trip.items : [];
+  return items.reduce((max, it, i) => Math.max(max, it.ref || i + 1), 0) + 1 + offset;
+}
+
 export async function addItem(item: Omit<CartItem, 'id' | 'createdAt'> & { id?: string }) {
   const trip = getActiveTrip();
   if (!trip || trip.status === 'closed') throw new Error('Abre un mercado primero');
@@ -565,9 +627,13 @@ export async function addItem(item: Omit<CartItem, 'id' | 'createdAt'> & { id?: 
     ...(item.estimatedAmount != null ? { estimatedAmount: roundCop(item.estimatedAmount) } : {}),
     ...(item.brand ? { brand: String(item.brand).trim().slice(0, 100) } : {}),
     ...(item.expiryBatches?.length ? { expiryBatches: checkBatches(item.expiryBatches) } : {}),
+    ref: nextRef(trip),
+    ...(item.variant ? { variant: String(item.variant).trim().slice(0, 100) } : {}),
+    ...(item.priceSource && amount != null ? { priceSource: item.priceSource } : {}),
   };
+  if (row.expiryBatches) validateExpiryPurchase(row, row.expiryBatches);
+  // El catálogo definitivo solo se escribe al cerrar la compra.
   trip.items.push(row);
-  touchProductMeta(row);
   await persist();
   return { trip, item: row };
 }
@@ -594,6 +660,26 @@ export async function updateItem(itemId: string, patch: Partial<CartItem>) {
     patch = { ...patch, amount };
   }
   if (patch.expiryBatches !== undefined) patch = { ...patch, expiryBatches: checkBatches(patch.expiryBatches) };
+  const nextUnit = patch.unit !== undefined ? patch.unit : row.unit;
+  const unitChanged = (nextUnit || 'und') !== (row.unit || 'und');
+  if (unitChanged && patch.expiryBatches === undefined && row.expiryBatches?.length) {
+    const converted = rebaseExpiryBatches(row.expiryBatches, row, { ...row, ...patch });
+    if (converted !== row.expiryBatches) patch = { ...patch, expiryBatches: converted };
+  }
+  if (
+    patch.expiryBatches !== undefined ||
+    unitChanged ||
+    (patch.qty != null && Number(patch.qty) !== Number(row.qty))
+  ) {
+    const nextBatches = patch.expiryBatches ?? row.expiryBatches ?? [];
+    if (nextBatches.length) {
+      validateExpiryPurchase(
+        { ...row, ...patch },
+        nextBatches,
+        { purchase: row, batches: row.expiryBatches },
+      );
+    }
+  }
   if (row.estimatedAmount != null && patch.estimatedAmount === undefined && (patch.qty != null || patch.unit != null)) {
     const nextQty = patch.qty != null ? Number(patch.qty) : row.qty;
     const converted = convertFoodQty(nextQty, patch.unit || row.unit, row.unit);
@@ -606,7 +692,6 @@ export async function updateItem(itemId: string, patch: Partial<CartItem>) {
   if (patch.amount !== undefined && patch.amount != null) delete row.estimatedAmount;
   if (row.amount != null && row.qty) row.unitPrice = roundCop(row.amount / row.qty);
   row.needsReview = Boolean(suggestMassCoerce(row.qty, row.unit));
-  touchProductMeta(row);
   await persist();
   return { trip, item: row };
 }
@@ -643,6 +728,7 @@ export async function setCheckout(receiptPatch: {
   photoDataUrl?: string | null;
   ticketTotal?: number | null;
   notes?: string;
+  storeName?: string;
 } = {}) {
   const trip = getActiveTrip();
   if (!trip) throw new Error('Abre un mercado primero');
@@ -652,8 +738,15 @@ export async function setCheckout(receiptPatch: {
     const n = Number(receiptPatch.ticketTotal);
     if (!Number.isFinite(n) || n < 0) throw new Error('Ese total de factura no cuadra');
   }
+  const { storeName, ...receipt } = receiptPatch;
+  if (storeName !== undefined && typeof storeName !== 'string') {
+    throw new Error('Ese nombre de establecimiento no cuadra');
+  }
+  if (storeName !== undefined) {
+    trip.storeName = storeName.replace(/\s+/g, ' ').trim().slice(0, 80) || 'MercApp';
+  }
   trip.status = 'checkout';
-  trip.receipt = { ...(trip.receipt || {}), ...receiptPatch };
+  trip.receipt = { ...(trip.receipt || {}), ...receipt };
   await persist();
   return trip;
 }
@@ -682,8 +775,47 @@ export async function closeTrip() {
     trip.status = 'closed';
     trip.closedAt = todayIso();
     cache.activeTripId = null;
+    delete cache.draft;
     await persist();
     return trip;
+  } finally {
+    closingTrip = false;
+  }
+}
+
+/** Aplica la conciliación, cierra y abre la siguiente compra en una sola escritura. */
+export async function closeReconciledTrip(
+  tripId: string,
+  reconId: string,
+  build: (trip: Trip) => Pick<Trip, 'items' | 'receipt' | 'storeName'>,
+) {
+  const trip = cache.trips.find((t) => t.id === tripId);
+  if (!trip) throw new Error('Ese mercado no está');
+  if (trip.status === 'closed' && trip.receipt?.reconciliation?.id === reconId) return trip;
+  if (closingTrip) throw new Error('Ese mercado ya se está cerrando');
+  if (trip.status === 'closed' || trip.id !== cache.activeTripId) throw new Error('Ese mercado ya cerró');
+  const patch = build(structuredClone(trip));
+  if (!patch.items.length) throw new Error('El carrito está vacío · suma algo primero');
+  const previous = { trips: cache.trips, products: cache.products, activeTripId: cache.activeTripId, ...(cache.draft ? { draft: cache.draft } : {}) };
+  closingTrip = true;
+  try {
+    const now = todayIso();
+    const closed: Trip = { ...trip, ...patch, status: 'closed', closedAt: now };
+    const next: Trip = {
+      id: uid('trip'), createdAt: now, closedAt: null, storeName: 'MercApp',
+      budget: Number(cache.settings.budgetDefault) || 0, status: 'open', items: [], receipt: null, sync: null,
+    };
+    cache.products = structuredClone(cache.products);
+    for (const item of closed.items) rememberProduct(item, closed.id);
+    cache.trips = [next, ...cache.trips.map((t) => (t.id === tripId ? closed : t))];
+    cache.activeTripId = next.id;
+    delete cache.draft;
+    await persist();
+    return closed;
+  } catch (e) {
+    Object.assign(cache, previous);
+    emit();
+    throw e;
   } finally {
     closingTrip = false;
   }
@@ -760,6 +892,8 @@ export type HistorySuggestion = {
   unit: string;
   amount: number | null;
   category: string;
+  packQty?: number;
+  packUnit?: string;
   source: 'last-month' | 'usual' | 'last';
   label: string;
 };
@@ -811,7 +945,8 @@ export function suggestFromHistory(name: string): HistorySuggestion | null {
     qty,
     unit,
     amount: amount != null && Number.isFinite(amount) ? amount : null,
-    category: product.category || 'otros',
+    category: product.category && product.category !== 'otros' ? product.category : categorizeProduct(product.name),
+    ...(best.packQty && best.packUnit ? { packQty: best.packQty, packUnit: best.packUnit } : {}),
     source,
     label: `${prefix} · ${formatQty(qty, unit)}`,
   };
@@ -887,7 +1022,7 @@ function checkBatches(batches: ExpiryBatch[]): ExpiryBatch[] {
     const id = b.id || uid('lote');
     if (ids.has(id)) throw new Error('Hay lotes repetidos');
     ids.add(id);
-    return { id, date: b.date, qty: b.qty == null ? null : Number(b.qty), status: b.status };
+    return { ...b, id, date: b.date, qty: b.qty == null ? null : Number(b.qty), status: b.status };
   });
 }
 
@@ -964,6 +1099,7 @@ export async function addPlannedItems(
       needsReview: false,
       ...(estimate != null && estimate > 0 ? { estimatedAmount: estimate } : {}),
       ...(item.brand ? { brand: item.brand } : {}),
+      ref: nextRef(current, rows.length),
     });
   }
   if (!rows.length) return { added: 0, skipped };
@@ -971,7 +1107,6 @@ export async function addPlannedItems(
     budget: opts.budget && opts.budget > 0 ? opts.budget : cache.settings.budgetDefault,
   });
   trip.items.push(...rows);
-  for (const row of rows) touchProductMeta(row);
   await persist();
   return { added: rows.length, skipped };
 }
@@ -983,6 +1118,7 @@ export async function setItemExpiryBatches(tripId: string, itemId: string, batch
   if (!trip || !item) throw new Error('Ese producto ya no está');
   const checked = checkBatches(batches);
   const previous = item.expiryBatches;
+  validateExpiryPurchase(item, checked, { purchase: item, batches: previous });
   if (checked.length) item.expiryBatches = checked;
   else delete item.expiryBatches;
   try {
@@ -994,4 +1130,50 @@ export async function setItemExpiryBatches(tripId: string, itemId: string, batch
     throw e;
   }
   return checked;
+}
+
+export async function consumeItemExpiryBatch(tripId: string, itemId: string, batchId: string, amount?: number) {
+  const item = cache.trips.find((t) => t.id === tripId)?.items.find((i) => i.id === itemId);
+  if (!item) throw new Error('Ese producto ya no está');
+  return setItemExpiryBatches(tripId, itemId, consumeExpiryBatch(item, item.expiryBatches || [], batchId, amount));
+}
+
+/** Borra mercados o restablece la app, conservando el estado anterior si falla el guardado. */
+export async function deleteAppData(scope: 'markets' | 'all') {
+  if (closingTrip) throw new Error('Estamos cerrando una compra. Inténtalo de nuevo.');
+  if (scope === 'markets' && hydrateFailed) {
+    throw new Error('No pudimos leer tus datos guardados · no los reemplazamos');
+  }
+  const run = persistChain.then(async () => {
+    if (scope === 'markets') {
+      const next: State = { ...cache, trips: [], activeTripId: null, products: {} };
+      delete next.draft;
+      await AsyncStorage.setItem(
+        KEY,
+        JSON.stringify({ ...next, settings: stripAiKeyFromSettings(next.settings) }),
+      );
+      cache = next;
+    } else {
+      const keys = await AsyncStorage.getAllKeys();
+      const remove = [
+        ...new Set([
+          KEY,
+          'demeter_expiry_reminders_v1',
+          'mercapp_ai_api_key_web',
+          ...keys.filter(
+            (key) => key.startsWith('demeter_') || key.startsWith('mercapp_') || key.startsWith('@tour_guide:'),
+          ),
+        ]),
+      ];
+      await writeAiApiKey('');
+      cache.settings = { ...cache.settings, ai: { ...cache.settings.ai, api_key: '' } };
+      await AsyncStorage.multiRemove(remove);
+      cache = structuredClone(DEFAULT);
+      hydrated = true;
+      hydrateFailed = false;
+    }
+    emit();
+  });
+  persistChain = run.catch(() => {});
+  await run;
 }

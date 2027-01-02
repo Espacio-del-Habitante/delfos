@@ -3,6 +3,8 @@ import {
   providerMeta,
   type AiSettings,
 } from './aiSettings';
+import { aiCostUsd, aiErrorCode, aiTokens, type AiFeature, type AiTokens } from '../domain/aiUsage';
+import { aiUsageTrip, recordAiUsage } from './aiUsage';
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout>;
@@ -29,8 +31,41 @@ function imageParts(image?: AiImage) {
   return { mime: m[1], base64: m[2], dataUrl: image.dataUrl };
 }
 
+export type { AiFeature };
+export type AiCallOptions = { feature?: AiFeature; timeoutMs?: number };
+
 /** Completar texto o imagen → JSON, usando la config de MercApp. */
-export async function completeJson(ai: AiSettings, prompt: string, image?: AiImage): Promise<string> {
+type Trace = AiTokens & { requests: number; retries: number; retryError: string | null };
+
+function trace(t: Trace, data: unknown, provider: AiSettings['provider']) {
+  try {
+    Object.assign(t, aiTokens(provider, data));
+  } catch {
+    /* Medir es opcional. */
+  }
+}
+
+export async function completeJson(ai: AiSettings, prompt: string, image?: AiImage, opts: AiCallOptions = {}): Promise<string> {
+  const started = Date.now();
+  const tripId = aiUsageTrip();
+  const t: Trace = { requests: 0, retries: 0, retryError: null, inputTokens: null, outputTokens: null };
+  let error: string | null = null;
+  try {
+    return await completeWithRetry(ai, prompt, image, opts, t);
+  } catch (e) {
+    error = aiErrorCode(e);
+    throw e;
+  } finally {
+    recordAiUsage(() => {
+      const provider = effectiveProvider(ai);
+      const meta = providerMeta(provider);
+      const model = image ? ai.vision_model || meta.suggested_vision_model : ai.text_model || meta.suggested_text_model;
+      return { ...t, at: new Date(started).toISOString(), feature: opts.feature ?? 'otra', provider, model, tripId, latencyMs: Date.now() - started, costUsd: aiCostUsd(model, t), error };
+    }, ai?.api_key);
+  }
+}
+
+async function completeWithRetry(ai: AiSettings, prompt: string, image: AiImage | undefined, opts: AiCallOptions, t: Trace): Promise<string> {
   imageParts(image);
   if (
     effectiveProvider(ai) !== 'local' &&
@@ -40,15 +75,17 @@ export async function completeJson(ai: AiSettings, prompt: string, image?: AiIma
     throw new Error('offline');
   }
   try {
-    return await completeJsonOnce(ai, prompt, image);
+    return await completeJsonOnce(ai, prompt, image, opts, t);
   } catch (e) {
     const msg = e instanceof Error ? e.message : '';
     if (/Falta la clave|HTTP 4\d\d|timeout|offline/.test(msg)) throw e;
-    return completeJsonOnce(ai, prompt, image);
+    t.retries++;
+    t.retryError = aiErrorCode(e);
+    return completeJsonOnce(ai, prompt, image, opts, t);
   }
 }
 
-async function completeJsonOnce(ai: AiSettings, prompt: string, image?: AiImage): Promise<string> {
+async function completeJsonOnce(ai: AiSettings, prompt: string, image: AiImage | undefined, opts: AiCallOptions, t: Trace): Promise<string> {
   const provider = effectiveProvider(ai);
   const meta = providerMeta(provider);
   const base = (ai.base_url || meta.default_base_url).replace(/\/$/, '');
@@ -56,9 +93,10 @@ async function completeJsonOnce(ai: AiSettings, prompt: string, image?: AiImage)
   const model = img
     ? ai.vision_model || meta.suggested_vision_model
     : ai.text_model || meta.suggested_text_model;
-  const timeout = img ? 20000 : 8000;
+  const timeout = opts.timeoutMs ?? (img ? 20000 : 8000);
 
   if (provider === 'local') {
+    t.requests++;
     const res = await withTimeout(
       fetch(`${base}/api/chat`, {
         method: 'POST',
@@ -77,6 +115,7 @@ async function completeJsonOnce(ai: AiSettings, prompt: string, image?: AiImage)
     );
     if (!res.ok) throw new Error(`Ollama HTTP ${res.status}`);
     const data = (await res.json()) as { message?: { content?: string } };
+    trace(t, data, provider);
     return stripJsonFence(data.message?.content || '');
   }
 
@@ -84,6 +123,7 @@ async function completeJsonOnce(ai: AiSettings, prompt: string, image?: AiImage)
     if (!ai.api_key.trim()) throw new Error('Falta la clave de acceso de Gemini');
     // Header en vez de ?key= evita filtrar la key en logs de URL.
     const url = `${base}/models/${encodeURIComponent(model)}:generateContent`;
+    t.requests++;
     const res = await withTimeout(
       fetch(url, {
         method: 'POST',
@@ -108,10 +148,12 @@ async function completeJsonOnce(ai: AiSettings, prompt: string, image?: AiImage)
       candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
     };
     const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+    trace(t, data, provider);
     return stripJsonFence(text);
   }
 
   if (!ai.api_key.trim()) throw new Error('Falta la clave de acceso');
+  t.requests++;
   const res = await withTimeout(
     fetch(`${base}/chat/completions`, {
       method: 'POST',
@@ -141,6 +183,7 @@ async function completeJsonOnce(ai: AiSettings, prompt: string, image?: AiImage)
   );
   if (!res.ok) throw new Error(`Compatible HTTP ${res.status}`);
   const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+  trace(t, data, provider);
   return stripJsonFence(data.choices?.[0]?.message?.content || '');
 }
 

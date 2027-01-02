@@ -144,8 +144,8 @@ const idealShort = idealMonthlyMarket({
   leche: { name: 'leche', category: 'lacteos', priceHistory: [{ date: '2026-12-01', qty: 1, unit: 'und', unitPrice: 4000, amount: 4000 }] },
 }, 12, new Date('2027-03-05T17:00:00.000Z'));
 assert.equal(idealShort.ready, false);
-assert.equal(formatUsedPct(97.925), '97,925');
-assert.equal(formatUsedPct(103.525), '103,525');
+assert.equal(formatUsedPct(97.925), '97,93');
+assert.equal(formatUsedPct(103.525), '103,53');
 
 const basketNow = new Date('2027-03-05T17:00:00.000Z');
 const basket = idealMonthlyMarket({
@@ -208,7 +208,7 @@ assert.equal(eggsSpark[0].steps[1].pct, 5.56);
 assert.equal(eggsSpark[0].overallPct, 15.15);
 
 assert.equal(categorizeProduct('fresas'), 'frutas');
-assert.equal(categorizeProduct('aceite'), 'otros');
+assert.equal(categorizeProduct('aceite'), 'despensa');
 assert.equal(categorizeProduct('champiñones'), 'verduras');
 
 const nl = [

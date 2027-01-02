@@ -6,6 +6,26 @@ import { expiryCopy } from './copy/expiry';
 /** Textos de interfaz de MercApp. Las pantallas leen este catálogo. */
 export const uiCopy = {
   brand: 'MercApp',
+  common: {
+    close: 'Cerrar',
+    confirm: 'Dale',
+    back: 'Volver',
+    next: 'Continuar',
+    progress: 'Progreso',
+    profileQuestion: '¿Cómo quieres comprar hoy?',
+    tagline: 'Tu asistente de mercado',
+    loadingBrand: 'MercApp cargando',
+    available: (amount: string) => `${amount} disponibles`,
+    over: (amount: string) => `Exceso de ${amount}`,
+    budget: (amount: string) => `Presupuesto\u00a0${amount}`,
+    noBudget: 'Sin presupuesto',
+    priceUp: 'Subió',
+    priceDown: 'Bajó',
+    priceSame: 'Sin cambios',
+    priceUnavailable: 'Sin precio comparable',
+    noChartData: 'Todavía no hay datos para mostrar',
+    alerts: { info: 'Listo', warn: 'Atención', error: 'No se pudo' },
+  },
   search: 'Buscar',
   searchCart: 'Buscar en tu carrito',
   searchPlaceholder: 'Nombre del producto',
@@ -15,9 +35,12 @@ export const uiCopy = {
   productsLabel: 'Productos',
   productsInCart: 'en tu carrito',
   budgetUsed: (pct: string) => `${pct}% utilizado`,
+  budgetStatus: {
+    available: 'Presupuesto disponible',
+    near: 'Próximo al límite',
+    over: 'Presupuesto superado',
+  },
   budgetNone: 'Esta compra no tiene presupuesto',
-  budgetLeft: (amount: string) => `Te quedan ${amount}`,
-  budgetLow: (amount: string) => `Te queda poco: ${amount}`,
   budgetOver: (amount: string) => `Te pasaste por ${amount}`,
   cartTitle: 'Carrito',
   cartSearchCount: (found: number, total: number) => `Encontré ${found} de ${total}`,
@@ -68,7 +91,7 @@ export const uiCopy = {
     monthOpen: 'Este mes sigue en curso.',
     historyTotal: 'Todo el historial',
     historyHint: 'Suma de todas las compras cerradas. No es el gasto de este mes.',
-    gap: (amount: string) => `Hay ${amount} de diferencia entre la factura y lo detallado. Esa diferencia no se reparte entre categorías.`,
+    gap: (amount: string) => `Diferencia acumulada entre facturas y productos: ${amount}.`,
     emptyMonth: 'Este mes no tiene compras.',
     categories: '¿En qué gastaste?',
     categoriesEmpty: 'Cuando cierres compras con precios, aquí verás en qué se fue la plata.',
@@ -76,7 +99,7 @@ export const uiCopy = {
     trend: 'Gasto mensual',
     trendEmpty: 'Con compras de 2 meses te mostramos cómo va tu gasto.',
     trendHint: 'Toca un mes para ver el gasto exacto.',
-    trendOpen: 'En curso',
+    trendOpen: 'Mes en curso',
     trendNotComparable: 'Todavía no lo comparo con el mes anterior.',
     trendVsPrevious: 'Frente al mes anterior',
     trendPurchases: (count: number) => (count === 1 ? '1 compra' : `${count} compras`),
@@ -98,6 +121,7 @@ export const uiCopy = {
     filterUp: 'Subieron',
     filterDown: 'Bajaron',
     filterSame: 'Sin cambios',
+    filterInsufficient: 'Sin datos suficientes',
     sortUp: 'Mayor subida',
     sortDown: 'Mayor baja',
     sortName: 'Nombre',
@@ -165,3 +189,9 @@ export const uiCopy = {
   meals: mealsCopy,
   expiry: expiryCopy,
 } as const;
+export * from './copy/data';
+export * from './copy/history';
+export * from './copy/mercado';
+export * from './copy/mercadoForms';
+export * from './copy/onboarding';
+export * from './copy/settings';

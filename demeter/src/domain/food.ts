@@ -98,7 +98,7 @@ export function foodGroup(category: string): FoodGroup {
   if (category === 'frutas' || category === 'verduras') return 'frutas';
   if (category === 'lacteos') return 'lacteos';
   if (category === 'granos') return 'granos';
-  if (category === 'harinas' || category === 'bebidas') return 'despensa';
+  if (category === 'harinas' || category === 'bebidas' || category === 'despensa') return 'despensa';
   return 'otros';
 }
 
@@ -110,7 +110,7 @@ export function foodCategory(name: string, proposed?: unknown) {
     if (CATEGORIES.some((c) => c.id === p)) return p;
     const groups: Record<string, string> = {
       carnes: 'proteina', 'carnes y huevos': 'proteina',
-      'frutas y verduras': 'verduras', despensa: 'otros',
+      'frutas y verduras': 'verduras',
     };
     if (groups[p]) return groups[p];
   }

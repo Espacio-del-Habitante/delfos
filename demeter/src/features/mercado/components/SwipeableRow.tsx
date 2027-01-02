@@ -7,7 +7,10 @@ import {
   Text,
   View,
 } from 'react-native';
-import { colors, radius } from '../../../shared/theme';
+import { colors, fonts, radius } from '../../../shared/theme';
+import { Icon } from '../../../shared/icons';
+import { useReducedMotion } from '../../../shared/modalMotion';
+import { mercadoCopy as c } from '../../../shared/copy/mercado';
 
 const ACTION = 88;
 const OPEN_AT = ACTION * 0.45;
@@ -27,18 +30,20 @@ type Props = {
 /** Deslizar a la izquierda → revela Quitar. Sin deps nuevas (PanResponder). */
 export function SwipeableRow({ children, onDelete, onPress, open, onOpenChange, flush, corner }: Props) {
   const x = useRef(new Animated.Value(0)).current;
+  const reduced = useReducedMotion();
+  const reducedRef = useRef(reduced);
+  reducedRef.current = reduced;
   const openRef = useRef(open);
   openRef.current = open;
   const startX = useRef(0);
   const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
-    Animated.spring(x, {
-      toValue: open ? -ACTION : 0,
-      useNativeDriver: true,
-      bounciness: 0,
-      speed: 18,
-    }).start();
+    Animated.timing(x, {
+        toValue: open ? -ACTION : 0,
+        duration: reducedRef.current ? 0 : 180,
+        useNativeDriver: true,
+      }).start();
   }, [open, x]);
 
   const pan = useRef(
@@ -60,21 +65,19 @@ export function SwipeableRow({ children, onDelete, onPress, open, onOpenChange, 
         const shouldOpen = projected < -OPEN_AT || g.vx < -0.55;
         setDragging(false);
         onOpenChange(shouldOpen);
-        Animated.spring(x, {
-          toValue: shouldOpen ? -ACTION : 0,
-          useNativeDriver: true,
-          bounciness: 0,
-          speed: 18,
-        }).start();
+        Animated.timing(x, {
+        toValue: shouldOpen ? -ACTION : 0,
+        duration: reducedRef.current ? 0 : 180,
+        useNativeDriver: true,
+      }).start();
       },
       onPanResponderTerminate: () => {
         setDragging(false);
-        Animated.spring(x, {
-          toValue: openRef.current ? -ACTION : 0,
-          useNativeDriver: true,
-          bounciness: 0,
-          speed: 18,
-        }).start();
+        Animated.timing(x, {
+        toValue: openRef.current ? -ACTION : 0,
+        duration: reducedRef.current ? 0 : 180,
+        useNativeDriver: true,
+      }).start();
       },
     }),
   ).current;
@@ -95,9 +98,10 @@ export function SwipeableRow({ children, onDelete, onPress, open, onOpenChange, 
           style={({ pressed }) => [styles.deleteBtn, pressed && { opacity: 0.88 }]}
           onPress={onDelete}
           accessibilityRole="button"
-          accessibilityLabel="Quitar producto"
+          accessibilityLabel={c.removeProduct}
         >
-          <Text style={styles.deleteTxt}>Quitar</Text>
+          <Icon name="trash" size={18} color={colors.onPrimary} />
+          <Text style={styles.deleteTxt}>{c.remove}</Text>
         </Pressable>
       </View>
       <Animated.View
@@ -143,11 +147,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.danger,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.md,
+    borderRadius: 0,
+    gap: 4,
   },
   deleteTxt: {
     color: colors.onPrimary,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: fonts.bold,
     fontSize: 13,
   },
 });

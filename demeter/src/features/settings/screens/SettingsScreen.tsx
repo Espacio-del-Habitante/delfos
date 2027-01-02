@@ -1,26 +1,37 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FoodProfileSettings } from '../components/FoodProfileSettings';
 import { AccountSettings } from '../components/AccountSettings';
+import { VocabularySettings } from '../components/VocabularySettings';
+import { AiUsageSummary } from '../components/AiUsageSummary';
+import { settingsCopy as t } from '../../../shared/copy/settings';
+import { Button, IconButton, Input } from '../../../shared/ui';
+import { Notice } from '../../../shared/planningUi';
+import { InfoModal } from '../../../shared/InfoModal';
+import { syncExpiryReminders } from '../../../services/expiryReminders';
+import { cancelMarketProposal } from '../../../services/marketProposal';
+import { Icon } from '../../../shared/icons';
 import { uiCopy } from '../../../shared/uiCopy';
 import {
   View,
   Text,
-  TextInput,
   Pressable,
   StyleSheet,
   ScrollView,
   Switch,
-  ActivityIndicator,
   Platform,
-  Alert,
+  ActivityIndicator,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { colors, radius, space, field, type, card } from '../../../shared/theme';
+import { colors, radius, space, card, fonts, layout, typography } from '../../../shared/theme';
 import { showAlert } from '../../../shared/alerts';
+import { askConfirm } from '../../../shared/confirm';
+import { FeedbackIcon } from '../../../shared/feedback';
 import { navPillTop } from '../../../shared/BottomNav';
 import {
   AI_PROVIDERS,
+  isImageGenerationModel,
   effectiveProvider,
   listAiModels,
   maskKey,
@@ -34,6 +45,7 @@ import {
   getState,
   getCustomCategories,
   addCustomCategory,
+  deleteAppData,
   removeCustomCategory,
   getShopProfile,
   setShopProfile,
@@ -57,9 +69,10 @@ const CAT_EMOJIS = ['🧺', '🏷️', '🏠', '🐶', '💊', '🧸', '🔧', '
 type Props = {
   onBack?: () => void;
   onReplayTour?: () => void;
+  onReset?: () => void;
 };
 
-export function SettingsScreen({ onBack, onReplayTour }: Props) {
+export function SettingsScreen({ onBack, onReplayTour, onReset }: Props) {
   const insets = useSafeAreaInsets();
   const [budget, setBudget] = useState(String(getState().settings.budgetDefault || 200000));
   const [monthlyBudget, setMonthlyBudget] = useState(String(getState().settings.monthlyBudget || ''));
@@ -82,6 +95,14 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
   const [backupPaste, setBackupPaste] = useState('');
   const [backupBusy, setBackupBusy] = useState(false);
   const [backupMsg, setBackupMsg] = useState<string | null>(null);
+  const [backupError, setBackupError] = useState(false);
+  const [testError, setTestError] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [deleteScope, setDeleteScope] = useState<'markets' | 'all' | null>(null);
+  const [deleting, setDeleting] = useState<'markets' | 'all' | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const { width } = useWindowDimensions();
+  const inset = width < layout.smallScreen ? layout.smallPageInset : layout.pageInset;
 
   useEffect(
     () =>
@@ -109,7 +130,7 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
       const res = await listAiModels(cfg);
       setModels(res.models);
       setModelSource(res.source);
-      setModelError(res.error ? friendlyError(res.error, 'No salieron modelos esta vez') : null);
+      setModelError(res.error ? friendlyError(res.error, t.modelsError) : null);
     } finally {
       setLoadingModels(false);
     }
@@ -136,6 +157,7 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
 
   async function save() {
     setSaving(true);
+    setSaveError(null);
     try {
       const budgetN = Number(String(budget).replace(/\D/g, '')) || 200000;
       const monthlyN = Number(String(monthlyBudget).replace(/\D/g, '')) || 0;
@@ -145,7 +167,9 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
         delfosApiBase: delfosUrl.trim(),
       });
       await updateAiSettings(ai);
-      showToast('Quedó guardado');
+      showToast(t.saved);
+    } catch (e: unknown) {
+      setSaveError(friendlyError(e, t.saveError));
     } finally {
       setSaving(false);
     }
@@ -156,10 +180,11 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
     setTestMsg(null);
     try {
       const res = await testAiConnection(ai);
+      setTestError(!res.ok);
       setTestMsg(
         res.ok
-          ? `OK · ${res.detail || res.provider}`
-          : `No se pudo conectar. ${friendlyError(res.error, 'Revisa la dirección o la clave de acceso.')}`,
+          ? t.connected(providerMeta(res.provider).label)
+          : `${t.connectError} ${friendlyError(res.error, t.connectHint)}`,
       );
     } finally {
       setTesting(false);
@@ -169,7 +194,7 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
   async function syncPending() {
     const url = delfosUrl.trim() || getState().settings.delfosApiBase || '';
     if (!url) {
-      setSyncMsg('Pon la URL de Delfos arriba y guarda primero');
+      setSyncMsg(t.syncMissing);
       return;
     }
     setSyncing(true);
@@ -178,350 +203,362 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
       await updateSettings({ delfosApiBase: url });
       const res = await syncAllPendingToDelfos(getState().settings);
       setPendingCount(pendingSyncTrips().length);
-      if (res.total === 0) setSyncMsg('Nada pendiente · estás al día');
+      if (res.total === 0) setSyncMsg(t.syncNone);
       else if (res.fail === 0)
-        setSyncMsg(`¡Listo! ${res.ok} mercado${res.ok === 1 ? '' : 's'} en Delfos`);
-      else setSyncMsg(`${res.ok} bien · ${res.fail} se trabaron`);
+        setSyncMsg(t.syncOk(res.ok));
+      else setSyncMsg(t.syncPartial(res.ok, res.fail));
     } catch (e: unknown) {
-      setSyncMsg(friendlyError(e, 'No pudimos hablar con Delfos ahora'));
+      setSyncMsg(friendlyError(e, t.syncError));
     } finally {
       setSyncing(false);
     }
   }
 
+  async function confirmDelete() {
+    if (!deleteScope || deleting) return;
+    const scope = deleteScope;
+    setDeleteScope(null);
+    setDeleting(scope);
+    setDeleteError(null);
+    try {
+      if (scope === 'all') cancelMarketProposal();
+      await syncExpiryReminders();
+      await deleteAppData(scope);
+    } catch {
+      setDeleteError(t.deleteError);
+      setDeleting(null);
+      return;
+    }
+    const reminders = await syncExpiryReminders();
+    setDeleting(null);
+    if (reminders === 'error') showAlert(t.deleteReminderError, 'warn');
+    else showAlert(scope === 'all' ? t.deleteAllDone : t.deleteMarketsDone, 'info', 'delete');
+    if (scope === 'all') onReset?.();
+  }
+
+  const deleteBusy = deleting !== null || saving || backupBusy || syncing;
   const eff = effectiveProvider(ai);
   const meta = providerMeta(eff);
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: navPillTop(insets.bottom) }]}>
       <StatusBar style="dark" />
-      <View style={styles.topBar}>
-        {onBack ? (
-          <Pressable
-            onPress={onBack}
-            hitSlop={10}
-            style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
-            accessibilityLabel="Atrás"
-            accessibilityRole="button"
-          >
-            <Text style={styles.backTxt}>‹</Text>
-          </Pressable>
-        ) : (
-          <View style={{ width: 40 }} />
-        )}
-        <Text style={styles.title}>Ajustes</Text>
-        <View style={{ width: 40 }} />
+      <View style={[styles.topBar, { paddingHorizontal: inset }]}>
+        {onBack ? <IconButton onPress={onBack} accessibilityLabel={t.back} icon="chevron-left" /> : null}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.title} accessibilityRole="header">{t.title}</Text>
+          <Text style={styles.lead}>{t.lead}</Text>
+        </View>
       </View>
 
       <ScrollView
-        contentContainerStyle={[styles.body, { paddingBottom: 16 }]}
+        contentContainerStyle={[styles.body, { paddingHorizontal: inset, paddingBottom: space.xxl }]}
         keyboardShouldPersistTaps="handled"
       >
         <AccountSettings />
 
-        <Text style={styles.section}>Recorrido</Text>
+        <Text style={[styles.section, { marginTop: 0 }]} accessibilityRole="header">{t.tour}</Text>
         <View style={styles.card}>
-          <Text style={styles.hint}>
-            Un recorrido corto por MercApp: carrito, recetas, historial y estadísticas.
-          </Text>
-          <Pressable
-            onPress={() => onReplayTour?.()}
-            style={({ pressed }) => [styles.tourBtn, pressed && styles.tourBtnPressed]}
-            accessibilityLabel="Ver el recorrido de MercApp otra vez"
-          >
-            <Text style={styles.tourBtnTxt}>Ver el recorrido otra vez</Text>
-          </Pressable>
+          <Text style={styles.hint}>{t.tourHint}</Text>
+          <Button label={t.tourAction} accessibilityLabel={t.tourLabel} variant="secondary" wrap onPress={() => onReplayTour?.()} />
         </View>
 
-        <Text style={styles.section}>Mercado</Text>
+        <Text style={styles.section} accessibilityRole="header">{t.market}</Text>
         <View style={styles.card}>
-          <Text style={styles.label}>Presupuesto sugerido</Text>
-          <TextInput
+          <Text style={styles.label}>{t.budget}</Text>
+          <Input
             style={styles.input}
             value={budget ? Number(budget).toLocaleString('es-CO') : ''}
+            accessibilityLabel={t.budget}
             onChangeText={(t) => setBudget(t.replace(/[^\d]/g, ''))}
             keyboardType="number-pad"
             placeholder="200.000"
-            placeholderTextColor={colors.muted}
           />
-          <Text style={styles.hintSmall}>
-            Se propone al empezar. En cada mercado puedes cambiarlo. El del mes va aparte.
-          </Text>
-          <Text style={[styles.label, { marginTop: 14 }]}>Presupuesto del mes</Text>
-          <TextInput
+          <Text style={styles.hintSmall}>{t.budgetHint}</Text>
+          <Text style={[styles.label, styles.nextLabel]}>{t.monthlyBudget}</Text>
+          <Input
             style={styles.input}
             value={monthlyBudget ? Number(monthlyBudget).toLocaleString('es-CO') : ''}
+            accessibilityLabel={t.monthlyBudget}
             onChangeText={(t) => setMonthlyBudget(t.replace(/[^\d]/g, ''))}
             keyboardType="number-pad"
             placeholder="150.000"
-            placeholderTextColor={colors.muted}
           />
-          <Text style={styles.hintSmall}>
-            Tus compras quedan en este teléfono. La foto de la factura es opcional.
-          </Text>
+          <Text style={styles.hintSmall}>{t.monthlyHint}</Text>
+          <Text style={styles.hintSmall}>{t.localData}</Text>
           {featureEnabled('delfosSync') ? (
             <>
-              <Text style={[styles.label, { marginTop: 14 }]}>Dirección de Delfos</Text>
-              <TextInput
+              <Text style={[styles.label, styles.nextLabel]}>{t.delfos}</Text>
+              <Input
                 style={styles.input}
                 value={delfosUrl}
+            accessibilityLabel={t.delfos}
                 onChangeText={setDelfosUrl}
                 autoCapitalize="none"
                 autoCorrect={false}
                 placeholder="https://tu-delfos:5000"
-                placeholderTextColor={colors.muted}
-              />
-              <Text style={styles.hintSmall}>
-                Puedes acumular meses y mandar el lote a Delfos cuando quieras.
-              </Text>
-              <Pressable
-                disabled={syncing}
+                  />
+              <Text style={styles.hintSmall}>{t.delfosHint}</Text>
+              <Button
+                label={t.sync(pendingCount)}
+                accessibilityLabel={t.syncLabel}
+                variant="secondary"
+                wrap
                 onPress={() => void syncPending()}
-                style={({ pressed }) => [styles.syncBtn, pressed && { opacity: 0.9 }]}
-                accessibilityRole="button"
-                accessibilityLabel="Enviar mercados pendientes a Delfos"
-              >
-                {syncing ? (
-                  <ActivityIndicator color={colors.primary} />
-                ) : (
-                  <Text style={styles.syncBtnTxt}>
-                    {pendingCount > 0
-                      ? `Enviar a Delfos · ${pendingCount}`
-                      : 'Enviar a Delfos'}
-                  </Text>
-                )}
-              </Pressable>
-              {syncMsg ? <Text style={styles.hintSmall}>{syncMsg}</Text> : null}
+                disabled={syncing}
+                loading={syncing}
+              />
+              {syncMsg ? <Text style={styles.hintSmall} accessibilityLiveRegion="polite">{syncMsg}</Text> : null}
             </>
           ) : null}
         </View>
 
         <FoodProfileSettings />
+        <VocabularySettings />
 
-        <Text style={styles.section}>{uiCopy.planning.suggestionStyle}</Text>
+        <Text style={styles.section} accessibilityRole="header">{uiCopy.planning.suggestionStyle}</Text>
         <View style={styles.card}>
-          <Text style={styles.hintSmall}>
-            Elige el tipo de compra. Las sugerencias y las recetas se adaptan. También lo cambias en Mercado.
-          </Text>
+          <Text style={styles.hintSmall}>{t.styleHint}</Text>
           <ProfilePicker
             value={shopProfile}
             onChange={(id: ShopProfileId) => {
               setShopProfileState(id);
-              void setShopProfile(id).then(() => showToast('Tipo de compra guardado'));
+              void setShopProfile(id)
+                .then(() => showToast(t.styleSaved))
+                .catch((e: unknown) => {
+                  setShopProfileState(getShopProfile());
+                  showAlert(friendlyError(e, t.profileStyleError), 'error');
+                });
             }}
           />
         </View>
 
-        <Text style={styles.section}>Copia de seguridad</Text>
+        <Text style={styles.section} accessibilityRole="header">{t.backup}</Text>
         <View style={styles.card}>
-          <Text style={styles.hintSmall}>
-            Saca una copia de seguridad (mercados, productos, ajustes, perfil). Luego la
-            recuperas aquí o en otro dispositivo.
-          </Text>
-          <Pressable
-            disabled={backupBusy}
+          <Text style={styles.hintSmall}>{t.backupHint}</Text>
+          <Button
+            label={t.exportBackup}
+            accessibilityLabel={t.exportBackup}
+            variant="secondary"
+            wrap
             onPress={() => {
               void (async () => {
                 setBackupBusy(true);
+                setBackupError(false);
                 setBackupMsg(null);
                 try {
                   const res = await shareOrDownloadBackup();
                   setBackupMsg(
                     res.mode === 'download'
-                      ? `Descargado · ${res.name}`
-                      : `Listo para compartir · ${res.name}`,
+                      ? t.downloaded(res.name)
+                      : t.shared(res.name),
                   );
                 } catch (e: unknown) {
-                  setBackupMsg(friendlyError(e, 'No pudimos sacar la copia de seguridad'));
+                  setBackupError(true);
+                  setBackupMsg(friendlyError(e, t.exportError));
                 } finally {
                   setBackupBusy(false);
                 }
               })();
             }}
-            style={({ pressed }) => [styles.syncBtn, pressed && { opacity: 0.9 }]}
-            accessibilityRole="button"
-            accessibilityLabel="Sacar copia de seguridad"
-          >
-            {backupBusy ? (
-              <ActivityIndicator color={colors.primary} />
-            ) : (
-              <Text style={styles.syncBtnTxt}>Sacar copia de seguridad</Text>
-            )}
-          </Pressable>
+            disabled={backupBusy}
+          />
 
           {Platform.OS === 'web' ? (
-            <Pressable
-              disabled={backupBusy}
+            <Button
+              label={t.restoreFile}
+              accessibilityLabel={t.restoreFileLabel}
+              variant="secondary"
+              wrap
               onPress={() => {
                 void (async () => {
                   setBackupBusy(true);
+                  setBackupError(false);
                   setBackupMsg(null);
                   try {
                     const text = await pickBackupFileWeb();
-                    const ok =
-                      typeof window === 'undefined' ||
-                      window.confirm('Esto reemplaza tus compras y ajustes. ¿Recuperar la copia?');
+                    const ok = await askConfirm({
+                      title: t.restoreTitle,
+                      message: t.restoreConfirm,
+                      confirmLabel: t.confirmRestore,
+                      cancelLabel: t.cancelRestore,
+                      destructive: true,
+                      icon: 'backup',
+                    });
                     if (!ok) return;
                     await restoreBackupFromText(text);
-                    setBackupMsg('Copia recuperada. Tus datos volvieron a este teléfono.');
-                    showToast('Datos recuperados');
+                    setBackupMsg(t.restored);
+                    showAlert(t.restoredToast, 'info', 'backup');
                   } catch (e: unknown) {
-                    setBackupMsg(friendlyError(e, 'No pudimos recuperar ese archivo'));
+                      setBackupError(true);
+                    setBackupMsg(friendlyError(e, t.restoreFileError));
                   } finally {
                     setBackupBusy(false);
                   }
                 })();
               }}
-              style={({ pressed }) => [
-                styles.syncBtn,
-                { marginTop: 10 },
-                pressed && { opacity: 0.9 },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Recuperar copia desde un archivo"
-            >
-              <Text style={styles.syncBtnTxt}>Recuperar desde un archivo</Text>
-            </Pressable>
+              disabled={backupBusy}
+            />
           ) : null}
 
-          <Text style={[styles.label, { marginTop: 14 }]}>Pegar copia de seguridad</Text>
-          <TextInput
+          <Text style={[styles.label, styles.nextLabel]}>{t.pasteBackup}</Text>
+          <Input
             style={[styles.input, styles.backupInput]}
             value={backupPaste}
+            accessibilityLabel={t.pasteBackup}
             onChangeText={setBackupPaste}
             multiline
-            placeholder="Pega aquí el texto de la copia"
-            placeholderTextColor={colors.muted}
+            placeholder={t.pastePlaceholder}
             autoCapitalize="none"
             autoCorrect={false}
           />
-          <Pressable
-            disabled={backupBusy || !backupPaste.trim()}
+          <Button
+            label={t.restorePaste}
+            accessibilityLabel={t.restorePasteLabel}
+            variant="secondary"
+            wrap
             onPress={() => {
               const go = async () => {
                 setBackupBusy(true);
+                setBackupError(false);
                 setBackupMsg(null);
                 try {
                   await restoreBackupFromText(backupPaste);
                   setBackupPaste('');
-                  setBackupMsg('Copia recuperada. Tus datos volvieron a este teléfono.');
-                  showToast('Datos recuperados');
+                  setBackupMsg(t.restored);
+                  showAlert(t.restoredToast, 'info', 'backup');
                 } catch (e: unknown) {
-                  setBackupMsg(friendlyError(e, 'Esa copia no se pudo recuperar. Revisa que el texto esté completo.'));
+                  setBackupError(true);
+                  setBackupMsg(friendlyError(e, t.restoreTextError));
                 } finally {
                   setBackupBusy(false);
                 }
               };
-              if (Platform.OS === 'web') {
-                const ok =
-                  typeof window === 'undefined' ||
-                  window.confirm('Esto reemplaza tus compras y ajustes. ¿Recuperar la copia?');
+              void askConfirm({
+                title: t.restoreTitle,
+                message: Platform.OS === 'web' ? t.restoreConfirm : t.restoreNative,
+                confirmLabel: t.confirmRestore,
+                cancelLabel: t.cancelRestore,
+                destructive: true,
+                icon: 'backup',
+              }).then((ok) => {
                 if (ok) void go();
-                return;
-              }
-              Alert.alert(
-                'Recuperar copia',
-                'Esto reemplaza las compras y ajustes de este teléfono. ¿Seguro?',
-                [
-                  { text: 'Mejor no', style: 'cancel' },
-                  { text: 'Sí, restaurar', style: 'destructive', onPress: () => void go() },
-                ],
-              );
+              });
             }}
-            style={({ pressed }) => [
-              styles.syncBtn,
-              { marginTop: 10 },
-              (!backupPaste.trim() || backupBusy) && { opacity: 0.45 },
-              pressed && { opacity: 0.9 },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Recuperar copia pegada"
-          >
-            <Text style={styles.syncBtnTxt}>Recuperar desde el texto</Text>
-          </Pressable>
-          {backupMsg ? <Text style={styles.hintSmall}>{backupMsg}</Text> : null}
+            disabled={backupBusy || !backupPaste.trim()}
+          />
+          {backupMsg ? <Notice text={backupMsg} tone={backupError ? 'error' : 'info'} /> : null}
         </View>
 
-        <Text style={styles.section}>Categorías propias</Text>
+        <Text style={styles.section} accessibilityRole="header">{t.categories}</Text>
         <View style={styles.card}>
-          <Text style={styles.hintSmall}>
-            Créalas aquí y elígelas cuando edites un producto.
-          </Text>
+          <Text style={styles.hintSmall}>{t.categoriesHint}</Text>
+          <Text style={styles.label}>{t.categoryEmoji}</Text>
           <View style={styles.emojiRow}>
             {CAT_EMOJIS.map((e) => (
               <Pressable
                 key={e}
                 onPress={() => setNewCatEmoji(e)}
-                style={[styles.emojiChip, newCatEmoji === e && styles.emojiChipOn]}
+                accessibilityRole="radio"
+                accessibilityLabel={t.categoryEmojiLabel(e)}
+                accessibilityState={{ checked: newCatEmoji === e }}
+                aria-checked={newCatEmoji === e}
+                style={({ pressed }) => [styles.emojiChip, newCatEmoji === e && styles.emojiChipOn, pressed && { opacity: 0.7 }]}
               >
-                <Text style={{ fontSize: 18 }}>{e}</Text>
+                <Text style={{ fontSize: 20 }}>{e}</Text>
+                {newCatEmoji === e ? (
+                  <View style={styles.emojiCheck} aria-hidden>
+                    <Icon name="check" size={10} color={colors.onPrimary} strokeWidth={3} />
+                  </View>
+                ) : null}
               </Pressable>
             ))}
           </View>
-          <TextInput
+          <Text style={styles.label}>{t.categoryName}</Text>
+          <Input
             style={styles.input}
             value={newCatLabel}
+            accessibilityLabel={t.categoryName}
             onChangeText={setNewCatLabel}
-            placeholder="Nombre de categoría"
-            placeholderTextColor={colors.muted}
+            placeholder={t.categoryName}
           />
-          <Pressable
+          <Button
+            label={t.createCategory}
+            variant="secondary"
+            icon="plus"
+            wrap
             onPress={() => {
               void (async () => {
                 try {
                   await addCustomCategory({ label: newCatLabel, emoji: newCatEmoji });
                   setNewCatLabel('');
-                  showToast('Categoría lista');
-                } catch (e: any) {
-                  showToast(friendlyError(e, 'No pudimos crear esa categoría'));
+                  showToast(t.categorySaved);
+                } catch (e: unknown) {
+                  showAlert(friendlyError(e, t.categoryError), 'error');
                 }
               })();
             }}
-            style={({ pressed }) => [styles.syncBtn, { marginTop: 10 }, pressed && { opacity: 0.9 }]}
-          >
-            <Text style={styles.syncBtnTxt}>Crear categoría</Text>
-          </Pressable>
+          />
           {customCats.length === 0 ? (
-            <Text style={[styles.hintSmall, { marginTop: 10 }]}>
-              Aún no tienes categorías propias. Cuando quieras.
-            </Text>
+            <Text style={[styles.hintSmall, styles.divider]}>{t.noCategories}</Text>
           ) : (
             customCats.map((c) => (
               <View key={c.id} style={styles.catRow}>
                 <Text style={styles.catLabel}>
                   {c.emoji}  {c.label}
                 </Text>
-                <Pressable onPress={() => void removeCustomCategory(c.id)} hitSlop={8}>
-                  <Text style={styles.catRemove}>Quitar</Text>
-                </Pressable>
+                <Button
+                  label={t.remove}
+                  accessibilityLabel={t.removeCategory(c.label)}
+                  variant="ghost"
+                  onPress={() => {
+                    void removeCustomCategory(c.id).catch((e: unknown) => {
+                      showAlert(friendlyError(e, t.categoryRemoveError), 'error');
+                    });
+                  }}
+                />
               </View>
             ))
           )}
         </View>
 
-        <Text style={styles.section}>Ayuda automática</Text>
-        <Text style={styles.hint}>
-          Puedes usar Ollama en tu casa o un servicio en internet, como Gemini. La clave se queda
-          en este teléfono.
-        </Text>
-
+        <Text style={styles.section} accessibilityRole="header">{t.ai}</Text>
         <View style={styles.card}>
-          <View style={styles.rowBetween}>
-            <View style={{ flex: 1, paddingRight: 12 }}>
-              <Text style={styles.label}>Permitir servicio en internet</Text>
-              <Text style={styles.hintSmall}>Si está apagado, siempre usamos Ollama en este equipo</Text>
+          <Text style={styles.hint}>{t.aiHint}</Text>
+          <Pressable
+            style={styles.rowBetween}
+            accessibilityRole="switch"
+            accessibilityLabel={t.cloud}
+            accessibilityState={{ checked: ai.cloud_enabled }}
+            aria-checked={ai.cloud_enabled}
+            onPress={() => patchAi({ cloud_enabled: !ai.cloud_enabled })}
+            onKeyDown={(e) => {
+              if (Platform.OS === 'web' && e.nativeEvent?.key === ' ') {
+                e.preventDefault();
+                patchAi({ cloud_enabled: !ai.cloud_enabled });
+              }
+            }}
+          >
+            <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
+              <Text style={[styles.label, { marginBottom: 0 }]}>{t.cloud}</Text>
+              <Text style={styles.hintSmall}>{t.cloudHint}</Text>
             </View>
-            <Switch
-              value={ai.cloud_enabled}
-              onValueChange={(v) => patchAi({ cloud_enabled: v })}
-              trackColor={{ true: colors.soft, false: colors.border }}
-              thumbColor={ai.cloud_enabled ? colors.primary : colors.bg}
-            />
-          </View>
+            <View style={styles.switch} pointerEvents="none" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Switch
+                focusable={false}
+                tabIndex={-1}
+                accessibilityLabel={t.cloud}
+                value={ai.cloud_enabled}
+                onValueChange={(v) => patchAi({ cloud_enabled: v })}
+                trackColor={{ true: colors.primary, false: colors.controlBorder }}
+                thumbColor={colors.surface}
+              />
+            </View>
+          </Pressable>
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.label}>Proveedor</Text>
+          <Text style={styles.label}>{t.provider}</Text>
           <View style={styles.providerRow}>
             {AI_PROVIDERS.map((p) => {
               const on = ai.provider === p.id;
@@ -531,94 +568,107 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
                   key={p.id}
                   disabled={disabled}
                   onPress={() => onProvider(p.id)}
-                  style={[styles.providerChip, on && styles.providerChipOn, disabled && { opacity: 0.4 }]}
+                  accessibilityRole="radio"
+                  accessibilityLabel={p.label}
+                  accessibilityState={{ checked: on, disabled }}
+                  aria-checked={on}
+                  style={({ pressed }) => [
+                    styles.providerChip,
+                    on && styles.providerChipOn,
+                    disabled && styles.disabled,
+                    pressed && { opacity: 0.8 },
+                  ]}
                 >
-                  <Text style={[styles.providerTxt, on && styles.providerTxtOn]}>{p.label}</Text>
+                  <Text style={[styles.providerTxt, on && styles.providerTxtOn, disabled && { color: colors.disabledText }]}>{p.label}</Text>
+                  {on ? <Icon name="check" size={20} color={disabled ? colors.disabledText : colors.onPrimary} /> : null}
                 </Pressable>
               );
             })}
           </View>
-          <Text style={styles.hintSmall}>Ahora mismo: {providerMeta(eff).label}</Text>
+          <Text style={styles.hintSmall}>{t.currentProvider(providerMeta(eff).label)}</Text>
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.label}>Modelo de texto</Text>
-          <TextInput
+          <Text style={styles.label}>{t.textModel}</Text>
+          <Input
             style={styles.input}
             value={ai.text_model}
+            accessibilityLabel={t.textModel}
             onChangeText={(t) => patchAi({ text_model: t })}
             autoCapitalize="none"
             autoCorrect={false}
             placeholder={meta.suggested_text_model}
-            placeholderTextColor={colors.muted}
           />
-          <Text style={[styles.label, { marginTop: 14 }]}>Modelo de visión</Text>
-          <TextInput
+          <Text style={[styles.label, styles.nextLabel]}>{t.visionModel}</Text>
+          <Input
             style={styles.input}
             value={ai.vision_model}
+            accessibilityLabel={t.visionModel}
             onChangeText={(t) => patchAi({ vision_model: t })}
             autoCapitalize="none"
             autoCorrect={false}
             placeholder={meta.suggested_vision_model}
-            placeholderTextColor={colors.muted}
           />
-          <Text style={[styles.label, { marginTop: 14 }]}>Dirección del servicio</Text>
-          <TextInput
+          {isImageGenerationModel(ai.vision_model) ? (
+            <Notice tone="warn" text={t.imageGenerationWarning(ai.vision_model)} />
+          ) : ai.provider === 'gemini' ? (
+            <Text style={styles.hintSmall}>{t.visionSuggestion(meta.suggested_vision_model)}</Text>
+          ) : null}
+          <Text style={[styles.label, styles.nextLabel]}>{t.serviceUrl}</Text>
+          <Input
             style={styles.input}
             value={ai.base_url}
+            accessibilityLabel={t.serviceUrl}
             onChangeText={(t) => patchAi({ base_url: t })}
             autoCapitalize="none"
             autoCorrect={false}
             placeholder={meta.default_base_url}
-            placeholderTextColor={colors.muted}
           />
           {meta.needs_key && (
             <>
-              <Text style={[styles.label, { marginTop: 14 }]}>Clave de acceso</Text>
-              <TextInput
+              <Text style={[styles.label, styles.nextLabel]}>{t.apiKey}</Text>
+              <Input
                 style={styles.input}
                 value={ai.api_key}
+                accessibilityLabel={t.apiKey}
                 onChangeText={(t) => patchAi({ api_key: t })}
                 autoCapitalize="none"
                 autoCorrect={false}
                 secureTextEntry
-                placeholder={ai.api_key ? maskKey(ai.api_key) : 'pega tu clave aquí'}
-                placeholderTextColor={colors.muted}
+                placeholder={ai.api_key ? maskKey(ai.api_key) : t.apiKeyPlaceholder}
               />
-              <Text style={styles.hintSmall}>
-                Se guarda de forma protegida en el teléfono y no queda en la copia de seguridad.
-              </Text>
+              <Text style={styles.hintSmall}>{t.apiKeyHint}</Text>
             </>
           )}
         </View>
 
         <View style={styles.card}>
           <View style={styles.rowBetween}>
-            <Text style={styles.label}>Modelos disponibles</Text>
-            <Pressable onPress={() => void refreshModels(ai)} disabled={loadingModels}>
-              <Text style={styles.link}>{loadingModels ? '…' : 'Actualizar'}</Text>
-            </Pressable>
+            <Text style={[styles.label, { flex: 1, marginBottom: 0 }]}>{t.models}</Text>
+            <Button label={t.refresh} accessibilityLabel={t.refreshLabel} variant="ghost" onPress={() => void refreshModels(ai)} disabled={loadingModels} />
           </View>
-          {modelError ? <Text style={styles.warn}>{modelError}</Text> : null}
-          <Text style={styles.hintSmall}>
-            Origen:{' '}
-            {modelSource === 'fallback'
-              ? 'lista de respaldo'
-              : modelSource === 'suggested'
-                ? 'modelo sugerido'
-                : modelSource || 'sin consultar'}
-          </Text>
+          {modelError ? <Notice text={modelError} tone="error" /> : null}
+          <Text style={styles.hintSmall}>{t.source(modelSource)}</Text>
           {loadingModels ? (
-            <ActivityIndicator color={colors.primary} style={{ marginTop: 10 }} />
+            <View style={styles.loading} accessibilityLiveRegion="polite">
+              <FeedbackIcon name="processing" size="alert" />
+              <ActivityIndicator color={colors.primary} />
+              <Text style={styles.hintSmall}>{t.loadingModels}</Text>
+            </View>
           ) : (
             <View style={styles.modelList}>
               {(models.length ? models : [meta.suggested_text_model]).slice(0, 12).map((m) => (
                 <Pressable
                   key={m}
-                  style={[styles.modelChip, ai.text_model === m && styles.modelChipOn]}
+                  accessibilityRole="radio"
+                  accessibilityLabel={m}
+                  accessibilityState={{ checked: ai.text_model === m }}
+                  aria-checked={ai.text_model === m}
+                  style={({ pressed }) => [styles.modelChip, ai.text_model === m && styles.modelChipOn, pressed && { opacity: 0.7 }]}
                   onPress={() => patchAi({ text_model: m })}
                 >
-                  <Text style={[styles.modelTxt, ai.text_model === m && styles.modelTxtOn]} numberOfLines={1}>
+                  {ai.text_model === m ? <Icon name="check" size={16} color={colors.primaryDark} /> : null}
+                  <Text style={[styles.modelTxt, ai.text_model === m && styles.modelTxtOn]}>
                     {m}
                   </Text>
                 </Pressable>
@@ -627,25 +677,56 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
           )}
         </View>
 
-        <View style={styles.actions}>
-          <Pressable
-            style={({ pressed }) => [styles.secondary, pressed && { opacity: 0.85 }]}
-            onPress={() => void test()}
-            disabled={testing}
-          >
-            <Text style={styles.secondaryTxt}>{testing ? 'Probando…' : 'Probar'}</Text>
-          </Pressable>
-          <Pressable
-            style={({ pressed }) => [styles.primary, pressed && { transform: [{ scale: 0.97 }] }]}
-            onPress={() => void save()}
-            disabled={saving}
-          >
-            <Text style={styles.primaryTxt}>{saving ? '…' : 'Guardar'}</Text>
-          </Pressable>
+        <View style={styles.card}>
+          <Text style={styles.hint}>{t.saveHint}</Text>
+          {testMsg ? <Notice text={testMsg} tone={testError ? 'error' : 'info'} /> : null}
+          {saveError ? <Notice text={saveError} tone="error" /> : null}
+          <View style={styles.actions}>
+            <Button label={testing ? t.testing : t.test} variant="secondary" wrap style={{ flex: 1 }} onPress={() => void test()} disabled={testing} />
+            <Button label={saving ? t.saving : t.save} wrap style={{ flex: 1 }} onPress={() => void save()} disabled={saving} />
+          </View>
         </View>
-        {testMsg ? <Text style={styles.testMsg}>{testMsg}</Text> : null}
+
+        <AiUsageSummary />
+
+        <Text style={[styles.section, { color: colors.errorText }]} accessibilityRole="header">{t.dangerTitle}</Text>
+        <View style={styles.card}>
+          <Text style={styles.hintSmall}>{t.dangerHint}</Text>
+          <Text style={styles.hintSmall}>{t.deleteMarketsHint}</Text>
+          <Button
+            label={t.deleteMarkets}
+            variant="danger"
+            icon="trash"
+            wrap
+            loading={deleting === 'markets'}
+            disabled={deleteBusy}
+            onPress={() => { setDeleteError(null); setDeleteScope('markets'); }}
+          />
+          <Text style={[styles.hintSmall, styles.divider]}>{t.deleteAllHint}</Text>
+          <Button
+            label={t.deleteAll}
+            variant="danger"
+            icon="trash"
+            wrap
+            loading={deleting === 'all'}
+            disabled={deleteBusy}
+            onPress={() => { setDeleteError(null); setDeleteScope('all'); }}
+          />
+          {deleteError ? <Notice text={deleteError} tone="error" /> : null}
+        </View>
       </ScrollView>
 
+      <InfoModal
+        visible={deleteScope !== null}
+        title={deleteScope === 'all' ? t.deleteAllTitle : t.deleteMarketsTitle}
+        body={`${deleteScope === 'all' ? t.deleteAllHint : t.deleteMarketsHint} ${t.deleteFinal}`}
+        confirmLabel={deleteScope === 'all' ? t.deleteAllConfirm : t.deleteMarketsConfirm}
+        cancelLabel={t.deleteCancel}
+        destructive
+        icon="delete"
+        onClose={() => setDeleteScope(null)}
+        onConfirm={() => void confirmDelete()}
+      />
     </View>
   );
 }
@@ -653,138 +734,110 @@ export function SettingsScreen({ onBack, onReplayTour }: Props) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   topBar: {
+    width: '100%',
+    maxWidth: layout.contentMaxWidth,
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space.lg,
-    marginBottom: space.sm,
+    gap: space.sm,
+    marginBottom: space.lg,
   },
-  backBtn: {
+  title: { ...typography.title },
+  lead: { ...typography.body, color: colors.secondary, marginTop: space.xs },
+  body: { width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center', gap: space.md },
+  section: {
+    ...typography.section,
+    marginTop: space.md,
+  },
+  hint: { ...typography.body, fontSize: 14, lineHeight: 20, color: colors.secondary },
+  hintSmall: { ...typography.caption, fontSize: 13, lineHeight: 19 },
+  emojiRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  emojiChip: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'transparent',
-  },
-  backTxt: { fontSize: 28, lineHeight: 30, color: colors.text, marginTop: -2 },
-  title: { ...type.title, fontSize: 18 },
-  body: { paddingHorizontal: space.lg, gap: 10 },
-  section: {
-    ...type.label,
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
-    marginTop: 10,
-    marginBottom: 2,
-  },
-  hint: { color: colors.muted, fontSize: 13, lineHeight: 18, marginBottom: 4, fontFamily: 'Inter_400Regular' },
-  hintSmall: { color: colors.muted, fontSize: 12, marginTop: 6, fontFamily: 'Inter_400Regular' },
-  syncBtn: {
-    marginTop: 14,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: radius.md,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  syncBtnTxt: { color: colors.primary, fontFamily: 'Inter_700Bold', fontSize: 14 },
-  emojiRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, marginBottom: 10 },
-  emojiChip: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.bg,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
   },
   emojiChipOn: {
     borderColor: colors.primary,
+    borderWidth: 2,
     backgroundColor: colors.primarySoft,
+  },
+  emojiCheck: {
+    position: 'absolute',
+    right: 1,
+    bottom: 1,
+    width: 14,
+    height: 14,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   catRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 12,
-    marginTop: 8,
+    gap: space.sm,
+    paddingTop: space.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
-  catLabel: { fontFamily: 'Inter_600SemiBold', color: colors.text, fontSize: 14 },
-  catRemove: { color: colors.danger, fontFamily: 'Inter_600SemiBold', fontSize: 13 },
+  catLabel: { ...typography.body, fontFamily: fonts.semibold, flex: 1, minWidth: 0 },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: space.md },
   backupInput: {
-    minHeight: 96,
+    minHeight: 112,
     textAlignVertical: 'top',
-    fontSize: 12,
-    fontFamily: Platform.OS === 'web' ? 'monospace' : 'Inter_400Regular',
   },
-  tourBtn: {
-    marginTop: 10,
-    backgroundColor: colors.primary,
-    borderRadius: radius.pill,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  tourBtnPressed: {
-    transform: [{ scale: 0.97 }],
-    backgroundColor: colors.primaryDark,
-  },
-  tourBtnTxt: { color: colors.surface, fontFamily: 'Inter_700Bold', fontSize: 14 },
   card: {
     ...card(),
-    padding: space.md,
+    padding: space.lg,
+    gap: space.md,
+    minWidth: 0,
   },
-  label: { ...type.label, color: colors.text, marginBottom: 8 },
-  input: {
-    ...field(),
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: colors.text,
-    fontFamily: 'Inter_400Regular',
-  },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  providerRow: { gap: 8 },
+  label: { ...typography.label, fontSize: 14, lineHeight: 20, color: colors.text, marginBottom: -space.xs },
+  nextLabel: { marginTop: space.xs },
+  input: { minHeight: 48, width: '100%' },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
+  switch: { minWidth: 52, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  providerRow: { gap: space.sm },
   providerChip: {
-    ...field(),
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 12,
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   providerChipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  providerTxt: { color: colors.text, fontFamily: 'Inter_600SemiBold', fontWeight: '600', fontSize: 13 },
-  providerTxtOn: { color: colors.surface },
-  link: { color: colors.primary, fontWeight: '600', fontFamily: 'Inter_600SemiBold' },
-  warn: { color: colors.danger, fontSize: 12, marginTop: 6 },
-  modelList: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  providerTxt: { ...typography.body, fontSize: 14, lineHeight: 20, fontFamily: fonts.semibold, flex: 1 },
+  providerTxtOn: { color: colors.onPrimary },
+  disabled: { backgroundColor: colors.disabledSurface, borderColor: colors.disabledSurface },
+  loading: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 },
+  modelList: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   modelChip: {
-    ...field(),
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     maxWidth: '100%',
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surface,
   },
   modelChipOn: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-  modelTxt: { color: colors.text, fontSize: 12, fontFamily: 'Inter_400Regular' },
-  modelTxtOn: { color: colors.primary, fontFamily: 'Inter_600SemiBold', fontWeight: '600' },
-  actions: { flexDirection: 'row', gap: 10, marginTop: 8 },
-  secondary: {
-    flex: 1,
-    ...field(),
-    backgroundColor: colors.surface,
-    paddingVertical: 14,
-    alignItems: 'center',
-    borderRadius: radius.pill,
-  },
-  secondaryTxt: { color: colors.text, fontWeight: '600', fontFamily: 'Inter_600SemiBold' },
-  primary: {
-    flex: 1,
-    backgroundColor: colors.primary,
-    paddingVertical: 14,
-    alignItems: 'center',
-    borderRadius: radius.pill,
-  },
-  primaryTxt: { color: colors.surface, fontWeight: '700', fontFamily: 'Inter_700Bold' },
-  testMsg: { textAlign: 'center', color: colors.muted, marginTop: 8, fontFamily: 'Inter_400Regular' },
+  modelTxt: { ...typography.label, color: colors.text, flexShrink: 1 },
+  modelTxtOn: { color: colors.primaryDark, fontFamily: fonts.bold },
+  actions: { flexDirection: 'row', gap: space.sm },
 });

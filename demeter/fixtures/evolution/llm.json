@@ -30,58 +30,69 @@
     "contentBasis": "per_unit"
   },
   "proposal": {
-    "items": [
+    "meals": [
       {
-        "name": "arroz",
-        "qty": 1,
-        "unit": "kg",
-        "category": "granos"
+        "slot": "desayuno",
+        "title": "Banano de la mañana",
+        "ingredients": [
+          "banano"
+        ]
       },
       {
-        "name": "lentejas",
-        "qty": 500,
-        "unit": "g",
-        "category": "granos"
+        "slot": "almuerzo",
+        "title": "Arroz con lentejas de prueba",
+        "ingredients": [
+          "arroz",
+          "lentejas"
+        ]
       },
       {
-        "name": "banano",
-        "qty": 6,
-        "unit": "und",
-        "category": "frutas"
-      },
-      {
-        "name": "tomate",
-        "qty": 500,
-        "unit": "g",
-        "category": "verduras"
+        "slot": "cena",
+        "title": "Tomate con arroz",
+        "ingredients": [
+          "tomate",
+          "arroz"
+        ]
       }
     ]
   },
   "proposalAllergy": {
-    "items": [
+    "meals": [
       {
-        "name": "maní",
-        "qty": 200,
-        "unit": "g",
-        "category": "snacks"
+        "slot": "desayuno",
+        "title": "Banano con maní",
+        "ingredients": [
+          "banano",
+          "maní"
+        ]
       },
       {
-        "name": "mantequilla de maní",
-        "qty": 1,
-        "unit": "und",
-        "category": "otros"
+        "slot": "desayuno",
+        "title": "Tostada con mantequilla de maní",
+        "ingredients": [
+          "pan"
+        ]
       },
       {
-        "name": "arroz",
-        "qty": 1,
-        "unit": "kg",
-        "category": "granos"
+        "slot": "desayuno",
+        "title": "Banano de la mañana",
+        "ingredients": [
+          "banano"
+        ]
       },
       {
-        "name": "banano",
-        "qty": 6,
-        "unit": "und",
-        "category": "frutas"
+        "slot": "almuerzo",
+        "title": "Arroz blanco de prueba",
+        "ingredients": [
+          "arroz"
+        ]
+      },
+      {
+        "slot": "cena",
+        "title": "Arroz de la noche",
+        "ingredients": [
+          "arroz"
+        ]
       }
     ]
   },

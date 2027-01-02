@@ -1,5 +1,6 @@
 import { foldFood, foodKey, hasFoodWord, normalizeUnit, positiveNumber } from './food';
 import { CATEGORIES } from './categories';
+import { validateProposalPlan, validateProposalUsage, type ProposalPlan, type ProposalUsage } from './proposalPlan';
 
 export type DietId = 'variada' | 'vegetariana' | 'vegana' | 'proteina' | 'facil' | 'personalizada';
 export type MarketStyle = 'economico' | 'variado' | 'facil' | 'habitual';
@@ -61,6 +62,8 @@ export type ExpiryBatch = {
   id: string;
   date: string;
   qty?: number | null;
+  /** Consumo parcial acumulado; qty conserva la cantidad original del lote. */
+  consumedQty?: number;
   status: 'available' | 'consumed' | 'discarded' | 'untracked';
 };
 
@@ -70,12 +73,16 @@ export type ProposalItem = {
   qty: number;
   unit: string;
   category: string;
+  /** Ausente en propuestas guardadas con el formato anterior. */
+  usage?: ProposalUsage;
 };
+
+export type SavedProposal = { items: ProposalItem[]; source: 'ai' | 'local'; createdAt: string; plan?: ProposalPlan };
 
 export type PlanningData = {
   version: 1;
   profile: FoodProfile | null;
-  proposal: { items: ProposalItem[]; source: 'ai' | 'local'; createdAt: string } | null;
+  proposal: SavedProposal | null;
   savedRecipes: StructuredRecipe[];
   meals: PlannedMeal[];
   reminders: { enabled: boolean; daysBefore: 1 | 3 | 7 };
@@ -212,12 +219,14 @@ export function validateProposalItem(v: unknown): ProposalItem | null {
   const i = validateIngredient(v);
   if (!i || !obj(v)) return null;
   const category = typeof v.category === 'string' && CATEGORIES.some((c) => c.id === v.category) ? v.category : 'otros';
+  const usage = validateProposalUsage(v.usage);
   return {
     id: str(v.id, 120) || `p_${foldFood(i.name).replace(/[^a-z0-9]+/g, '-')}`,
     name: i.name,
     qty: i.qty,
     unit: i.unit,
     category,
+    ...(usage ? { usage } : {}),
   };
 }
 
@@ -227,10 +236,12 @@ export function normalizePlanning(v: unknown): PlanningData {
   if (!obj(v)) return out;
   out.profile = validateProfile(v.profile);
   if (obj(v.proposal) && Array.isArray(v.proposal.items)) {
+    const plan = validateProposalPlan(v.proposal.plan);
     out.proposal = {
       items: v.proposal.items.map(validateProposalItem).filter((x: ProposalItem | null): x is ProposalItem => !!x),
       source: v.proposal.source === 'ai' ? 'ai' : 'local',
       createdAt: typeof v.proposal.createdAt === 'string' ? v.proposal.createdAt : new Date().toISOString(),
+      ...(plan ? { plan } : {}),
     };
   }
   if (Array.isArray(v.savedRecipes)) {

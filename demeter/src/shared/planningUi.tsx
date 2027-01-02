@@ -1,20 +1,26 @@
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentProps, type ComponentRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
   Platform,
+  type TextInputProps,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MotionModal } from './modalMotion';
-import { Button, IconButton, Input } from './ui';
-import { colors, radius, space, type } from './theme';
+import { useKeyboardOpen } from './keyboardInset';
+import { Button, IconButton, Input, ProgressBar } from './ui';
+import { colors, fonts, layout, radius, shadow, space, type, typography } from './theme';
+import { Icon } from './icons';
+import { Illustration, type IllustrationName } from './assets';
 import { uiCopy } from './uiCopy';
+import { FeedbackIcon } from './feedback';
+import type { FeedbackName } from './feedbackSize';
+import { askConfirm } from './confirm';
 
 export function FeaturePage({
   visible,
@@ -37,22 +43,20 @@ export function FeaturePage({
 }) {
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const typing = useKeyboardOpen();
   useEffect(() => {
     if (scrollKey !== undefined) scroll.current?.scrollTo({ y: 0, animated: false });
   }, [scrollKey]);
   return (
     <MotionModal visible={visible} kind="page" onRequestClose={onBack || onClose}>
-      <KeyboardAvoidingView
+      <View
         style={s.root}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         accessibilityViewIsModal
       >
-        <View style={[s.inner, wide && { maxWidth: 960 }, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }]}>
+        <View style={[s.inner, wide && { maxWidth: layout.wideMaxWidth }, { paddingTop: insets.top + 8, paddingBottom: (typing ? 0 : insets.bottom) + 8 }]}>
           <View style={s.header}>
             <Text style={s.title} accessibilityRole="header">{title}</Text>
-            <IconButton onPress={onClose} accessibilityLabel={uiCopy.planning.close}>
-              <Text style={s.close}>×</Text>
-            </IconButton>
+            <IconButton onPress={onClose} accessibilityLabel={uiCopy.planning.close} icon="close" />
           </View>
           <ScrollView
             ref={scroll}
@@ -65,24 +69,90 @@ export function FeaturePage({
           </ScrollView>
           {footer ? <View style={s.footer}>{footer}</View> : null}
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </MotionModal>
   );
 }
 
-export function StepProgress({ step, total }: { step: number; total: number }) {
+export function StepProgress({ step, total, tone = 'plan' }: { step: number; total: number; tone?: 'plan' | 'brand' }) {
   const label = uiCopy.planning.step(step + 1, total);
   return (
-    <View
-      style={{ gap: 6 }}
-      accessibilityRole="progressbar"
-      accessibilityLabel={label}
-      accessibilityValue={{ min: 1, max: total, now: step + 1 }}
-    >
-      <Text style={planningStyles.muted}>{label}</Text>
-      <View style={s.track}>
-        <View style={[s.fill, { width: `${((step + 1) / total) * 100}%` }]} />
+    <View style={{ gap: space.sm }}>
+      <Text style={[planningStyles.label, { color: tone === 'plan' ? colors.plan : colors.primary }]}>{label}</Text>
+      <ProgressBar value={total > 0 ? ((step + 1) / total) * 100 : 0} tone={tone} accessibilityLabel={label} />
+    </View>
+  );
+}
+
+/** Contenido de un paso; se puede colocar dentro de FeaturePage para conservar su modal y safe areas. */
+export function Stepper({
+  step,
+  total,
+  title,
+  description,
+  illustration,
+  children,
+  onBack,
+  onNext,
+  nextLabel = uiCopy.common.next,
+  nextDisabled = false,
+  loading = false,
+  footer,
+}: {
+  /** Índice desde cero, igual que StepProgress. */
+  step: number;
+  total: number;
+  title: string;
+  description?: string;
+  illustration?: IllustrationName;
+  children: ReactNode;
+  onBack?: () => void;
+  onNext?: () => void;
+  nextLabel?: string;
+  nextDisabled?: boolean;
+  loading?: boolean;
+  footer?: ReactNode;
+}) {
+  const { width } = useWindowDimensions();
+  const small = width < 360;
+  return (
+    <View style={s.stepper}>
+      <View style={planningStyles.between}>
+        {onBack ? <Button label={uiCopy.common.back} variant="ghost" icon="chevron-left" onPress={onBack} /> : <View />}
+        <Text style={[typography.label, { color: colors.plan }]}>{uiCopy.planning.step(step + 1, total)}</Text>
       </View>
+      <View style={{ flexDirection: 'row', gap: space.xs }} accessible accessibilityRole="progressbar"
+        accessibilityLabel={uiCopy.planning.step(step + 1, total)}
+        accessibilityValue={{ min: 1, max: total, now: step + 1 }}>
+        {Array.from({ length: Math.max(0, total) }, (_, i) => (
+          <View key={i} style={[s.segment, { backgroundColor: i <= step ? colors.plan : colors.track }]} />
+        ))}
+      </View>
+      {small && illustration ? (
+        <View style={{ gap: space.sm }}>
+          <Text style={[typography.title, { fontSize: 24, lineHeight: 30 }]} accessibilityRole="header">{title}</Text>
+          <View style={s.stepHeader}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              {description ? <Text style={[typography.body, { color: colors.secondary }]}>{description}</Text> : null}
+            </View>
+            <Illustration name={illustration} size={64} />
+          </View>
+        </View>
+      ) : (
+        <View style={s.stepHeader}>
+          <View style={{ flex: 1, minWidth: 0, gap: space.sm }}>
+            <Text style={typography.title} accessibilityRole="header">{title}</Text>
+            {description ? <Text style={[typography.body, { color: colors.secondary }]}>{description}</Text> : null}
+          </View>
+          {illustration ? <Illustration name={illustration} size={72} /> : null}
+        </View>
+      )}
+      <View style={s.stepOptions}>{children}</View>
+      {footer ?? (onNext ? (
+        <View style={{ marginTop: space.sm }}>
+          <Button label={nextLabel} variant="plan" icon="arrow-right" onPress={onNext} disabled={nextDisabled} loading={loading} wrap />
+        </View>
+      ) : null)}
     </View>
   );
 }
@@ -97,6 +167,8 @@ export function Choice({
   compact = false,
   disabled = false,
   accessibilityLabel,
+  variant = 'default',
+  tone,
 }: {
   label: string;
   selected: boolean;
@@ -107,7 +179,15 @@ export function Choice({
   compact?: boolean;
   disabled?: boolean;
   accessibilityLabel?: string;
+  /** row: fila abierta para steppers y onboarding. */
+  variant?: 'default' | 'row';
+  tone?: 'brand' | 'plan' | 'expiry';
 }) {
+  const row = variant === 'row';
+  const accent = tone ?? (row ? 'plan' : 'brand');
+  const accentColor = accent === 'plan' ? colors.plan : accent === 'expiry' ? colors.expiry : colors.primary;
+  const accentText = accent === 'plan' ? colors.planDark : accent === 'expiry' ? colors.expiry : colors.primaryDark;
+  const accentBg = accent === 'plan' ? colors.planSoft : accent === 'expiry' ? colors.surface : colors.primarySoft;
   return (
     <Pressable
       onPress={onPress}
@@ -123,18 +203,33 @@ export function Choice({
       accessibilityState={{ checked: selected, selected, disabled }}
       aria-checked={selected}
       style={({ pressed }) => [
-        compact ? s.chip : s.choice,
-        selected && s.selected,
-        disabled && { opacity: 0.45 },
+        row ? s.choiceRow : compact ? s.chip : s.choice,
+        selected && (row
+          ? { backgroundColor: colors.transparent }
+          : { backgroundColor: accentBg, borderColor: accentColor }),
+        disabled && { backgroundColor: colors.disabledSurface },
         pressed && { opacity: 0.8 },
       ]}
     >
-      {icon ? <Text style={{ fontSize: 22 }}>{icon}</Text> : null}
-      <View style={compact ? undefined : { flex: 1, minWidth: 0 }}>
-        <Text style={[s.choiceText, selected && { color: colors.primaryDark }]}>{label}</Text>
-        {description ? <Text style={planningStyles.muted}>{description}</Text> : null}
+      {icon ? <Text style={{ fontSize: 22 }} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{icon}</Text> : null}
+      <View style={compact && !row ? undefined : { flex: 1, minWidth: 0 }}>
+        <Text style={[s.choiceText, row && s.choiceRowText, selected && { color: accentText }, disabled && { color: colors.disabledText }]}>{label}</Text>
+        {description ? <Text style={[planningStyles.muted, disabled && { color: colors.disabledText }]}>{description}</Text> : null}
       </View>
-      {!compact && selected ? <Text style={s.check}>✓</Text> : null}
+      {row ? (
+        <View
+          aria-hidden
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={[
+            s.radio,
+            multiple && { borderRadius: space.xs },
+            selected && { backgroundColor: accentColor, borderColor: accentColor },
+          ]}
+        >
+          {selected ? <Icon name="check" size={16} color={colors.onPrimary} strokeWidth={3} /> : null}
+        </View>
+      ) : !compact && selected ? <Icon name="check" size={20} color={accentText} /> : null}
     </Pressable>
   );
 }
@@ -148,6 +243,10 @@ export function Field({
   accessibilityLabel,
   multiline = false,
   error,
+  hint,
+  keyboardType,
+  inputRef,
+  suffix,
 }: {
   label: string;
   value: string;
@@ -157,42 +256,67 @@ export function Field({
   accessibilityLabel?: string;
   multiline?: boolean;
   error?: string | null;
+  hint?: string;
+  keyboardType?: TextInputProps['keyboardType'];
+  inputRef?: ComponentProps<typeof Input>['inputRef'];
+  suffix?: string;
 }) {
-  return (
-    <View style={{ gap: 4, minWidth: 0 }}>
-      <Text style={planningStyles.label}>{label}</Text>
+  const id = useId();
+  const input = (
       <Input
+        inputRef={inputRef}
+        accessibilityLabelledBy={accessibilityLabel && accessibilityLabel !== label ? undefined : id}
+        accessibilityHint={error || hint}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
         accessibilityLabel={accessibilityLabel || label}
-        keyboardType={numeric ? 'decimal-pad' : 'default'}
+        keyboardType={keyboardType ?? (numeric ? 'decimal-pad' : 'default')}
         multiline={multiline}
-        style={error ? { borderColor: colors.errorText } : undefined}
+        style={[multiline && { minHeight: 96, textAlignVertical: 'top' }, error ? { borderColor: colors.errorText, borderWidth: 2 } : undefined]}
       />
-      {error ? <Text style={planningStyles.error}>{error}</Text> : null}
+  );
+  return (
+    <View style={{ gap: space.xs, minWidth: 0 }}>
+      <Text style={planningStyles.label} nativeID={id}>{label}</Text>
+      {suffix ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <View style={{ flex: 1, minWidth: 0 }}>{input}</View>
+          <Text style={[planningStyles.label, { flexShrink: 1, maxWidth: '40%' }]}>{suffix}</Text>
+        </View>
+      ) : input}
+      {hint ? <Text style={planningStyles.muted}>{hint}</Text> : null}
+      {error ? <Text style={planningStyles.error} accessibilityLiveRegion="polite">⚠️ {error}</Text> : null}
     </View>
   );
 }
 
+export const FormField = Field;
+
 export function Notice({
   text,
   tone = 'info',
+  icon,
   action,
   onAction,
 }: {
   text: string;
   tone?: 'info' | 'warn' | 'error';
+  icon?: FeedbackName;
   action?: string;
   onAction?: () => void;
 }) {
+  const mark = icon || (tone === 'warn' ? 'warning' : tone === 'error' ? 'error' : 'info');
   return (
     <View
       accessibilityLiveRegion="polite"
       accessibilityRole={tone === 'error' ? 'alert' : undefined}
-      style={[s.notice, tone !== 'info' && { backgroundColor: colors.errorBg }]}
+      style={[s.notice, tone !== 'info' && { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.expiryAccent }]}
     >
-      <Text style={[planningStyles.body, tone !== 'info' && { color: colors.errorText }]}>{text}</Text>
+      <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
+        <FeedbackIcon name={mark} size="alert" />
+        <Text style={[planningStyles.body, { flex: 1 }, tone !== 'info' && { color: colors.errorText }]}>{text}</Text>
+      </View>
       {action && onAction ? <Button label={action} variant="ghost" onPress={onAction} /> : null}
     </View>
   );
@@ -201,6 +325,7 @@ export function Notice({
 export function Loading({ text }: { text: string }) {
   return (
     <View style={{ padding: space.lg, alignItems: 'center', gap: space.sm }} accessibilityLiveRegion="polite">
+      <FeedbackIcon name="processing" size="alert" />
       <ActivityIndicator color={colors.primary} />
       <Text style={planningStyles.body}>{text}</Text>
     </View>
@@ -208,19 +333,13 @@ export function Loading({ text }: { text: string }) {
 }
 
 export function confirmPlanning(message: string): Promise<boolean> {
-  if (Platform.OS === 'web') {
-    return Promise.resolve(typeof window === 'undefined' ? false : window.confirm(message));
-  }
-  return new Promise((resolve) => {
-    Alert.alert(
-      uiCopy.planning.confirm,
-      message,
-      [
-        { text: uiCopy.planning.cancel, style: 'cancel', onPress: () => resolve(false) },
-        { text: uiCopy.planning.confirm, style: 'destructive', onPress: () => resolve(true) },
-      ],
-      { cancelable: true, onDismiss: () => resolve(false) },
-    );
+  return askConfirm({
+    title: uiCopy.planning.confirm,
+    message,
+    confirmLabel: uiCopy.planning.confirm,
+    cancelLabel: uiCopy.planning.cancel,
+    destructive: true,
+    icon: 'warning',
   });
 }
 
@@ -232,17 +351,18 @@ export function useStoreTick(subscribe: (fn: () => void) => () => void) {
 }
 
 export const planningStyles = StyleSheet.create({
-  body: { ...type.body, fontSize: 14, lineHeight: 20 },
-  muted: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 18, color: colors.muted },
-  label: { fontFamily: 'Inter_600SemiBold', fontSize: 13, color: colors.text },
+  body: { ...typography.body, fontSize: 14, lineHeight: 20 },
+  muted: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.muted },
+  label: { fontFamily: fonts.semibold, fontSize: 13, color: colors.text },
   heading: { ...type.title, fontSize: 17 },
-  question: { ...type.title, fontSize: 22, lineHeight: 28 },
-  amount: { fontFamily: 'Inter_700Bold', fontSize: 15, color: colors.primaryDark },
-  error: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 18, color: colors.errorText },
+  question: { ...type.title, fontSize: 24, lineHeight: 30 },
+  amount: { fontFamily: fonts.bold, fontSize: 15, color: colors.text, fontVariant: ['tabular-nums'] },
+  error: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.errorText },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },
   stack: { gap: 10 },
   card: {
+    ...shadow.card,
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
     borderWidth: 1,
@@ -255,22 +375,19 @@ export const planningStyles = StyleSheet.create({
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg, alignItems: 'center' },
-  inner: { flex: 1, width: '100%', maxWidth: 760, paddingHorizontal: space.md },
+  inner: { flex: 1, width: '100%', maxWidth: layout.contentMaxWidth, paddingHorizontal: layout.pageInset },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
-  title: { ...type.title, fontSize: 21, flex: 1, minWidth: 0 },
-  close: { fontSize: 26, color: colors.text, lineHeight: 30 },
+  title: { ...typography.section, flex: 1, minWidth: 0 },
   content: { gap: 14, paddingBottom: 24, paddingTop: 4 },
   footer: { gap: 8, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  track: { height: 6, borderRadius: radius.pill, backgroundColor: colors.track, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: radius.pill, backgroundColor: colors.primary },
   choice: {
     minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: radius.lg,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
@@ -286,8 +403,24 @@ const s = StyleSheet.create({
     backgroundColor: colors.surface,
     maxWidth: '100%',
   },
-  selected: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-  choiceText: { fontFamily: 'Inter_600SemiBold', fontSize: 14, color: colors.text },
-  check: { color: colors.primaryDark, fontFamily: 'Inter_700Bold', fontSize: 16 },
+  choiceRow: {
+    minHeight: 60,
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    paddingHorizontal: space.xs,
+    paddingVertical: space.lg,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    backgroundColor: colors.transparent,
+  },
+  choiceText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.text },
+  choiceRowText: { fontSize: typography.body.fontSize, lineHeight: typography.body.lineHeight },
+  radio: { width: 24, height: 24, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.controlBorder, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  stepper: { gap: space.xl },
+  stepHeader: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  stepOptions: { gap: 0 },
+  segment: { flex: 1, height: 5, borderRadius: radius.pill },
   notice: { backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: 12, gap: 6 },
 });

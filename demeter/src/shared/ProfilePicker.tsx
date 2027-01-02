@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet } from 'react-native';
-import { colors, type } from './theme';
+import { colors, space, typography } from './theme';
 import { ProfileSelector } from './ui';
+import { uiCopy } from './uiCopy';
 import { SHOP_PROFILES, type ShopProfileId } from '../domain/shopProfiles';
 
 type Props = {
@@ -13,7 +14,7 @@ type Props = {
 export function ProfilePicker({ value, onChange, compact }: Props) {
   return (
     <View style={styles.wrap}>
-      {!compact ? <Text style={styles.label}>¿Cómo quieres comprar hoy?</Text> : null}
+      {!compact ? <Text style={styles.label}>{uiCopy.common.profileQuestion}</Text> : null}
       <ProfileSelector value={value} onChange={onChange} />
       {!compact ? (
         <Text style={styles.blurb}>
@@ -25,7 +26,7 @@ export function ProfilePicker({ value, onChange, compact }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 8 },
-  label: { ...type.label, color: colors.muted },
-  blurb: { ...type.label, fontSize: 12 },
+  wrap: { gap: space.sm },
+  label: { ...typography.label, color: colors.text },
+  blurb: { ...typography.caption },
 });

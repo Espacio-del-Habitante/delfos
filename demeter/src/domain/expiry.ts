@@ -1,5 +1,9 @@
 import { validDateOnly, type ExpiryBatch, type PlanningData } from './planning';
 import { uiCopy } from '../shared/uiCopy';
+import { formatEggQty, formatQty, formatUnit } from '../shared/format';
+import { uxCopy } from '../shared/copy/ux';
+import { convertFoodQty, foodKey, normalizeUnit } from './food';
+import { describeProduct, isMeasuredUnit } from './productModel';
 
 const c = uiCopy.expiry;
 const DAY = 86400000;
@@ -190,4 +194,287 @@ export function dueExpiryBatches<T extends ExpiryTrip>(
   return availableExpiryBatches(trips).filter(
     ({ batch }) => daysUntilExpiry(batch.date, now, timeZone) <= daysBefore,
   );
+}
+
+export type ExpiryPurchase = {
+  name?: string;
+  qty?: number;
+  unit?: string;
+  packQty?: number | null;
+  packUnit?: string | null;
+};
+
+const EPS = 1e-8;
+const clean = (n: number) => Math.round(n * 1e9) / 1e9;
+const positive = (n: unknown) => {
+  const v = Number(n);
+  return n != null && Number.isFinite(v) && v > 0 ? v : 0;
+};
+
+export type ExpiryDateParts = [string, string, string];
+
+/** Partes en orden colombiano: día, mes, año. */
+export function expiryDateParts(value: string): ExpiryDateParts {
+  const s = String(value || '');
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (iso) return [iso[3], iso[2], iso[1]];
+  const m = /^(\d{0,2})\/(\d{0,2})\/(\d{0,4})$/.exec(s);
+  if (m) return [m[1] ? m[1].padStart(2, '0') : '', m[2] ? m[2].padStart(2, '0') : '', m[3]];
+  return ['', '', ''];
+}
+
+export function expiryDateFromParts(parts: ExpiryDateParts): string {
+  if (parts.every((p) => !p)) return '';
+  const text = parts.join('/');
+  return parseExpiryDate(text) || text;
+}
+
+export function expiryAssigned(batches: readonly ExpiryBatch[] = []): number {
+  return clean((Array.isArray(batches) ? batches : []).reduce((sum, b) => sum + positive(b?.qty), 0));
+}
+
+function sameUnit(a?: string, b?: string) {
+  const x = a || 'und';
+  const y = b || 'und';
+  return x === y || (normalizeUnit(x) != null && normalizeUnit(x) === normalizeUnit(y));
+}
+
+/** Valida escrituras nuevas; conserva lotes anteriores inconsistentes mientras no aumente el exceso. */
+export function validateExpiryPurchase(
+  purchase: ExpiryPurchase,
+  batches: ExpiryBatch[],
+  previous?: { purchase: ExpiryPurchase; batches?: ExpiryBatch[] },
+) {
+  const old = Array.isArray(previous?.batches) ? previous!.batches! : [];
+  const purchased = Number(purchase.qty);
+  const total = expiryAssigned(batches);
+  if (Number.isFinite(purchased) && total > purchased + EPS) {
+    const oldPurchased = Number(previous?.purchase.qty);
+    const oldTotal = expiryAssigned(old);
+    const legacy =
+      previous &&
+      sameUnit(previous.purchase.unit, purchase.unit) &&
+      oldTotal > oldPurchased + EPS &&
+      total - purchased <= oldTotal - oldPurchased + EPS &&
+      batches.every((b) => {
+        const before = old.find((o) => o && o.id === b.id);
+        if (!before) return positive(b.qty) === 0;
+        return positive(b.qty) <= positive(before.qty) + EPS;
+      });
+    // Al sumar otra compra, los lotes nuevos son válidos si caben en la cantidad agregada.
+    const merged =
+      previous &&
+      sameUnit(previous.purchase.unit, purchase.unit) &&
+      oldTotal > oldPurchased + EPS &&
+      purchased > oldPurchased &&
+      old.every((o) => {
+        const next = batches.find((b) => b.id === o?.id);
+        return next && positive(next.qty) === positive(o.qty);
+      }) &&
+      total - oldTotal <= purchased - oldPurchased + EPS;
+    if (!legacy && !merged) {
+      throw new Error(c.excess(formatQty(total, purchase.unit), formatQty(purchased, purchase.unit)));
+    }
+  }
+  batches.forEach((b, i) => {
+    if (b.consumedQty == null) return;
+    const consumed = Number(b.consumedQty);
+    const before = old.find((o) => o && o.id === b.id);
+    const invalid =
+      !Number.isFinite(consumed) ||
+      consumed < 0 ||
+      (consumed > 0 && (b.qty == null || consumed > Number(b.qty) + EPS));
+    if (invalid && !(before && before.consumedQty === b.consumedQty && Number(before.qty) === Number(b.qty))) {
+      throw new Error(c.lessThanConsumed(i + 1));
+    }
+  });
+}
+
+function scaleBatches(batches: ExpiryBatch[], factor: (n: number) => number): ExpiryBatch[] {
+  return batches.map((batch) => {
+    if (!batch) return batch;
+    const next = { ...batch };
+    if (batch.qty != null) next.qty = clean(factor(Number(batch.qty)));
+    if (batch.consumedQty != null) next.consumedQty = clean(factor(Number(batch.consumedQty)));
+    return next;
+  });
+}
+
+function packOf(p: ExpiryPurchase) {
+  const m = describeProduct({ ...p, name: p.name || '', qty: Number(p.qty) || 0 });
+  return !m.bulk && m.netContent && m.contentUnit
+    ? { qty: m.netContent, unit: m.contentUnit }
+    : null;
+}
+
+/**
+ * Cuántas unidades nuevas equivalen a una anterior. Usa el contenido del empaque
+ * para pasar de cubetas a unidades o de bolsas a kilos, y al revés. null si no hay equivalencia.
+ */
+export function expiryUnitFactor(from: ExpiryPurchase, to: ExpiryPurchase): number | null {
+  const a = from.unit || 'und';
+  const b = to.unit || 'und';
+  if (sameUnit(a, b)) return 1;
+  const direct = convertFoodQty(1, a, b);
+  if (direct != null) return direct;
+  const before = packOf(from);
+  const after = packOf(to);
+  const samePack = !!before && !!after && before.qty === after.qty && before.unit === after.unit;
+  // El contenido heredado sin cambios no describe la nueva unidad de compra.
+  if (before && (!after || samePack)) {
+    const out = convertFoodQty(before.qty, before.unit, b);
+    if (out != null) return out;
+  }
+  if (after && (!before || !samePack)) {
+    const into = convertFoodQty(after.qty, after.unit, a);
+    if (into != null) return 1 / into;
+  }
+  return null;
+}
+
+/** Lotes para la nueva unidad. Sin equivalencia conservan su proporción de la compra. */
+export function rebaseExpiryBatches(batches: ExpiryBatch[], from: ExpiryPurchase, to: ExpiryPurchase): ExpiryBatch[] {
+  if (sameUnit(from.unit, to.unit)) return batches;
+  let factor = expiryUnitFactor(from, to);
+  const purchased = positive(to.qty);
+  // Una corrección por voz que no ajusta la compra al contenido no puede dejar los lotes por encima.
+  if (factor != null && purchased && convertFoodQty(1, from.unit || 'und', to.unit || 'und') == null &&
+    expiryAssigned(batches) * factor > purchased + EPS) factor = null;
+  factor ??= positive(from.qty) && purchased ? purchased / Number(from.qty) : 1;
+  return factor === 1 ? batches : scaleBatches(batches, (n) => n * factor);
+}
+
+export function hasExpiryQuantities(batches: readonly ExpiryBatch[]) {
+  return batches.some((b) => b && b.qty != null);
+}
+
+/** Unidades contables dentro de cada empaque (30 en una cubeta); null si no aplica. */
+export function expiryContentPerPack(p: ExpiryPurchase): number | null {
+  const pack = packOf(p);
+  return pack && pack.unit === 'und' && pack.qty > 1 && canHoldContent(p.unit) ? pack.qty : null;
+}
+
+export function isEggPurchase(p: ExpiryPurchase) {
+  return foodKey(p.name || '').includes('huevo');
+}
+
+/** Lotes antiguos que superan la compra pero caben si se leen como contenido. */
+export function legacyContentBatches(p: ExpiryPurchase, batches: ExpiryBatch[]): ExpiryBatch[] | null {
+  const per = expiryContentPerPack(p);
+  const total = expiryAssigned(batches);
+  const purchased = positive(p.qty);
+  if (!per || !purchased || total <= purchased + EPS || total > purchased * per + EPS) return null;
+  return scaleBatches(batches, (n) => n / per);
+}
+
+export type ExpiryScale = {
+  /** Unidades mostradas por cada unidad guardada. */
+  per: number;
+  content: boolean;
+  show: (stored: number) => number;
+  store: (shown: number) => number;
+  unit: (shown?: number) => string;
+  format: (stored: number) => string;
+};
+
+/**
+ * Vista de cantidades de lotes. Se guardan siempre en la unidad de compra, que es la que
+ * leen comidas y recordatorios; la interfaz puede mostrarlas en unidades de contenido.
+ */
+export function expiryScale(
+  p: ExpiryPurchase,
+  batches: readonly ExpiryBatch[] = [],
+  preferContent = true,
+): ExpiryScale {
+  const per = expiryContentPerPack(p);
+  const purchased = positive(p.qty);
+  const inconsistent = purchased > 0 && expiryAssigned(batches) > purchased + EPS;
+  const content = !!per && preferContent && !inconsistent;
+  const factor = content ? per! : 1;
+  const unit = content ? 'und' : p.unit || 'und';
+  const eggs = normalizeUnit(unit) === 'und' && isEggPurchase(p);
+  const show = (n: number) => (content ? Math.round(n * factor * 1000) / 1000 : n);
+  return {
+    per: factor,
+    content,
+    show,
+    store: (n) => (content ? clean(n / factor) : n),
+    unit: (n = 2) => (eggs ? uxCopy.batches.egg(n) : formatUnit(unit, n)),
+    format: (n) => (eggs ? formatEggQty(show(n)) : formatQty(show(n), unit)),
+  };
+}
+
+export function canHoldContent(unit?: string) {
+  const u = normalizeUnit(unit || 'und');
+  return !!u && u !== 'und' && !isMeasuredUnit(u);
+}
+
+export function expiryBatchAmounts(
+  batch: ExpiryBatch,
+  purchase?: ExpiryPurchase,
+  batches: readonly ExpiryBatch[] = [batch],
+) {
+  let original: number | null = batch.qty != null && Number.isFinite(Number(batch.qty))
+    ? Math.max(0, Number(batch.qty))
+    : null;
+  if (batch.qty == null && purchase) {
+    const unknown = batches.filter((b) => b && b.qty == null);
+    const purchased = Number(purchase.qty);
+    if (unknown.length === 1 && Number.isFinite(purchased) && purchased > 0) {
+      original = Math.max(0, clean(purchased - expiryAssigned(batches)));
+    }
+  }
+  if (original == null) return null;
+  const partial = Math.min(original, positive(batch.consumedQty));
+  const consumed = batch.status === 'consumed' ? original : partial;
+  const remaining = Math.max(0, clean(original - consumed));
+  return {
+    original,
+    consumed,
+    available: batch.status === 'available' ? remaining : 0,
+    remaining,
+  };
+}
+
+export function withExpiryStatus(batch: ExpiryBatch, status: ExpiryBatch['status']): ExpiryBatch {
+  if (batch.status === status) return batch;
+  const next = { ...batch, status };
+  // Restaurar un lote totalmente consumido vuelve a dejarlo disponible por completo.
+  if (status === 'available' && batch.status === 'consumed') delete next.consumedQty;
+  return next;
+}
+
+/** amount omitido consume todo lo que queda. */
+export function consumeExpiryBatch(
+  purchase: ExpiryPurchase,
+  batches: ExpiryBatch[],
+  batchId: string,
+  amount?: number,
+): ExpiryBatch[] {
+  const batch = batches.find((b) => b?.id === batchId);
+  if (!batch) throw new Error(c.missing);
+  if (batch.status !== 'available') throw new Error(c.notAvailable);
+  let next: ExpiryBatch;
+  if (amount === undefined) {
+    next = { ...batch, status: 'consumed' };
+  } else {
+    const amounts = expiryBatchAmounts(batch, purchase, batches);
+    if (
+      !amounts ||
+      typeof amount !== 'number' ||
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      amount > amounts.available + EPS
+    ) {
+      throw new Error(c.partialInvalid);
+    }
+    const consumed = Math.min(amounts.original, clean(amounts.consumed + amount));
+    next = {
+      ...batch,
+      qty: amounts.original,
+      consumedQty: consumed,
+      status: consumed >= amounts.original - EPS ? 'consumed' : 'available',
+    };
+  }
+  return batches.map((b) => (b?.id === batchId ? next : b));
 }

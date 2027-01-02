@@ -33,7 +33,7 @@ export async function analyzeProductPhoto(
   let raw: string;
   try {
     raw = await Promise.race([
-      completeJson(ai, buildProductPhotoPrompt(), { dataUrl: image }),
+      completeJson(ai, buildProductPhotoPrompt(), { dataUrl: image }, { feature: 'comparacion' }),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new CompareError('timeout')), timeoutMs);
       }),

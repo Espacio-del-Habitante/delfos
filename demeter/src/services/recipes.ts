@@ -55,7 +55,7 @@ export async function proposeRecipes(opts?: {
   if (aiReady(ai)) {
     try {
       const basePrompt = buildRecipesPrompt(items, profile);
-      const raw = await completeJson(ai, dietary ? appendDietaryPrompt(basePrompt, profileForAi(dietary)) : basePrompt);
+      const raw = await completeJson(ai, dietary ? appendDietaryPrompt(basePrompt, profileForAi(dietary)) : basePrompt, undefined, { feature: 'recetas' });
       const parsed = parseRecipesJson(raw).filter(compatible);
       if (parsed.length) {
         recipes = parsed;

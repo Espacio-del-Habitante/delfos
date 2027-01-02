@@ -168,7 +168,7 @@ export async function generateMealRecipes(input: {
       servings: input.servings,
       focus,
     });
-    const raw = await completeJson(ai, prompt);
+    const raw = await completeJson(ai, prompt, undefined, { feature: 'recetas' });
     const current = getPlanning().profile;
     const parsed = parseStructuredRecipes(raw, current, input.servings, () => uid('recipe'), focus);
     if (!parsed.recipes.length) throw new Error('No valid recipes');

@@ -3,6 +3,7 @@
  * Cada contexto usa almacenamiento vacío.
  */
 import { chromium } from 'playwright-core';
+import { acceptAppConfirm, confirmAppDialog } from './accept-confirm.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -36,7 +37,7 @@ async function openApp(browser, { width = 390, height = 844 } = {}) {
     timezoneId: 'America/Bogota',
   });
   const page = await context.newPage();
-  page.on('dialog', (d) => d.accept());
+  await acceptAppConfirm(page);
   await page.addInitScript(() => {
     localStorage.setItem('@tour_guide:mercapp-welcome-v3', 'completed');
   });
@@ -182,6 +183,7 @@ try {
     const searchShot = await shot(page, 'e2e-f-50');
     await page.getByText('producto 50', { exact: true }).first().click();
     await page.getByRole('button', { name: 'Quitar producto 50' }).click();
+    await confirmAppDialog(page);
     await page.waitForTimeout(400);
     const after = activeTrip(await stored(page));
     notes.fifty = {
@@ -213,9 +215,9 @@ try {
       const budgetVisible = budgetText.includes('Te quedan') || budgetText.includes('Presupuesto');
       const budgetMs = Date.now() - budgetStart;
       const editStart = Date.now();
-      await page.getByText('papa', { exact: true }).first().click();
+      await page.getByText('papa 2 kg', { exact: true }).first().click();
       await page.getByLabel('Cantidad (admite decimales)').fill('3');
-      await page.getByText('Listo', { exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Listo', exact: true }).click();
       await page.waitForTimeout(300);
       const editMs = Date.now() - editStart;
       const edited = activeTrip(await stored(page))?.items?.[0]?.qty === 3;
@@ -429,6 +431,7 @@ try {
     await go(page, 'Ajustes');
     await page.getByPlaceholder('Pega aquí el texto de la copia').fill('{esto no es un respaldo');
     await page.getByRole('button', { name: 'Recuperar copia pegada' }).click();
+    await confirmAppDialog(page);
     await page.waitForTimeout(600);
     const trip = activeTrip(await stored(page));
     notes.backup = {
@@ -448,13 +451,13 @@ try {
     await closeComposer(page);
     await page.getByText('papa', { exact: true }).first().click();
     await page.getByLabel('Cantidad (admite decimales)').fill('-3');
-    await page.getByText('Listo', { exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Listo', exact: true }).click();
     await page.waitForTimeout(400);
     const afterQty = activeTrip(await stored(page))?.items?.[0];
     const qtyText = await bodyText(page);
     await page.getByText('papa', { exact: true }).first().click();
     await page.getByLabel('Precio total').fill('0');
-    await page.getByText('Listo', { exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Listo', exact: true }).click();
     await page.waitForTimeout(400);
     const afterPrice = activeTrip(await stored(page))?.items?.[0];
     notes.invalid = {

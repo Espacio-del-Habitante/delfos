@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { defaultFoodProfile } from './planning.ts';
 import {
-  adjustProposalToBudget,
-  availableMarketFoods,
+  availableFoodNames,
+  buildMarketProposal,
   initialMarketProfile,
   localMarketProposal,
   marketFoodConflict,
@@ -23,13 +23,13 @@ assert.ok(one.length >= 6);
 assert.equal(new Set(one.map((i) => proposalKey(i.name))).size, one.length);
 assert.ok(one.every((i) => FOOD_GROUPS.some((g) => g.id === proposalGroup(i))));
 assert.ok(one.every((i) => proposalEstimate([], i) === null));
-assert.deepEqual(proposalTotals(one, []), { known: 0, pending: one.length });
+const empty = proposalTotals(one, []);
+assert.deepEqual([empty.known, empty.pending, empty.total], [0, one.length, null]);
 
 const two = localMarketProposal({ ...base, people: 2, days: 14 }, []);
-assert.equal(two.find((i) => i.name === 'Arroz')?.qty ?? 2, 2);
-const riceOne = availableMarketFoods(base, []).find((i) => i.name === 'Arroz');
-const riceTwo = availableMarketFoods({ ...base, people: 2, days: 14 }, []).find((i) => i.name === 'Arroz');
-assert.equal(riceTwo.qty, riceOne.qty * 4);
+const riceOne = one.find((i) => i.name === 'Arroz');
+const riceTwo = two.find((i) => i.name === 'Arroz');
+assert.ok(riceTwo.usage.need > riceOne.usage.need * 3 && riceTwo.usage.need < riceOne.usage.need * 5);
 
 const vegan = { ...base, diet: 'vegana', restrictions: 'declared', allergies: ['Maní', 'Almendras'], intolerances: ['Soya'], avoids: ['Cilantro'], dislikes: ['Tomates'] };
 for (const name of ['Pechuga de pollo', 'Huevos', 'Leche', 'Miel', 'Maní', 'Almendras', 'Tofu', 'Tomate']) {
@@ -65,47 +65,41 @@ assert.equal(proposalEstimate(trips, { name: 'Arroz', qty: 1, unit: 'und' }), nu
 assert.equal(proposalEstimate(trips, { name: 'Papa', qty: 1, unit: 'kg' }), null);
 
 const habitual = localMarketProposal({ ...base, style: 'habitual' }, trips);
-assert.ok(habitual.some((i) => i.name === 'Kimchi'));
-assert.ok(!availableMarketFoods(vegan, trips).some((i) => i.name === 'Kimchi'));
-assert.deepEqual(localMarketProposal({ ...base, style: 'habitual' }, []), localMarketProposal({ ...base, style: 'economico' }, []));
+assert.ok(habitual.some((i) => i.name === 'Arroz'));
+assert.ok(!habitual.some((i) => i.name === 'Kimchi'), 'solo entran ingredientes usados en comidas');
+assert.ok(!availableFoodNames(vegan).includes('Huevos'));
+assert.deepEqual(localMarketProposal({ ...base, style: 'habitual' }, [], { variety: 'baja' }), localMarketProposal({ ...base, style: 'economico' }, [], { variety: 'baja' }));
 
-const rice = { name: 'Arroz', qty: 1, unit: 'kg', category: 'granos' };
-const eggs = { name: 'Huevos', qty: 6, unit: 'und', category: 'proteina' };
-const parse = (items, profile = base) => parseMarketProposal(JSON.stringify({ items }), profile, trips);
-const valid = parse([{ ...rice, price: 1, amount: 1, estimatedAmount: 1 }, eggs]);
-assert.equal(valid.length, 2);
-assert.deepEqual(Object.keys(valid[0]).sort(), ['category', 'id', 'name', 'qty', 'unit']);
-assert.equal(proposalEstimate(trips, valid[0]), 4000);
-assert.equal(parse([{ ...rice, name: 'arroz blanco', qty: 500, unit: 'g' }])[0].name, 'Arroz');
+const lunch = { slots: ['almuerzo'] };
+const rice = { slot: 'almuerzo', title: 'Arroz de la casa', ingredients: ['Arroz', 'Huevos'] };
+const parse = (meals, profile = base) => parseMarketProposal(JSON.stringify({ meals }), profile, lunch, { trips });
+const valid = parse([{ ...rice, price: 1, amount: 1, estimatedAmount: 1, qty: 500 }]);
+const riceItem = valid.items.find((i) => i.name === 'Arroz');
+assert.deepEqual(Object.keys(riceItem).sort(), ['category', 'id', 'name', 'qty', 'unit', 'usage']);
+assert.equal(proposalEstimate(trips, riceItem), (riceItem.qty * riceItem.usage.size * 4));
+assert.ok(parse([{ ...rice, ingredients: ['arroz blanco'] }]).items.some((i) => i.name === 'Arroz'));
 
 for (const bad of [
-  { ...rice, qty: 0 },
-  { ...rice, qty: -1 },
-  { ...rice, qty: '1' },
-  { ...rice, qty: 1000 },
-  { ...rice, unit: 'lt' },
-  { ...rice, unit: 'cucharada' },
-  { ...rice, category: 'lacteos' },
-  { ...rice, category: 'inventada' },
-  { ...rice, name: 'Producto desconocido' },
-  { ...eggs, qty: 1.5 },
+  { ...rice, title: '' },
+  { ...rice, ingredients: [] },
+  { ...rice, ingredients: 'Arroz' },
+  { ...rice, ingredients: ['Producto desconocido'] },
+  { ...rice, ingredients: ['Arroz', 'Arroz blanco'] },
+  { ...rice, slot: 'cena' },
+  { slot: 'almuerzo', id: 'inventada' },
 ]) assert.equal(parse([bad]), null, JSON.stringify(bad));
 
-assert.equal(parse([rice, { ...rice, name: 'Arroz blanco' }]), null);
-assert.equal(parse([eggs], vegan), null);
-assert.deepEqual(parse([rice, eggs, { name: 'maní', qty: 100, unit: 'g', category: 'snacks' }], vegan).map((i) => i.name), ['Arroz']);
+assert.equal(parse([rice, rice]), null);
+assert.equal(parse([rice], vegan), null);
+const filtered = parse([rice, { slot: 'almuerzo', title: 'Arroz con maní', ingredients: ['Arroz', 'maní'] }, { slot: 'almuerzo', title: 'Arroz solo', ingredients: ['Arroz'] }], vegan);
+assert.equal(filtered.plan.meals[0].title, 'Arroz solo');
 assert.equal(parse([]), null);
-assert.equal(parseMarketProposal('no es json', base, trips), null);
-assert.equal(parseMarketProposal('[]', base, trips), null);
+assert.equal(parseMarketProposal('no es json', base, lunch, { trips }), null);
+assert.equal(parseMarketProposal('[]', base, lunch, { trips }), null);
 
-const unknown = { id: 'p_papa', name: 'Papa', qty: 1, unit: 'kg', category: 'verduras' };
-const adjusted = adjustProposalToBudget([...valid, unknown], 5000, trips);
-assert.deepEqual(adjusted, adjustProposalToBudget([...valid, unknown], 5000, trips));
-assert.ok(proposalTotals(adjusted, trips).known <= 5000);
-assert.deepEqual(adjusted.find((i) => i.name === 'Papa'), unknown);
-assert.equal(proposalTotals(adjusted, trips).pending, 1);
-assert.deepEqual(adjustProposalToBudget(valid, 100000, trips), valid);
-assert.deepEqual(adjustProposalToBudget([...valid, unknown], 1, trips), [unknown]);
+const items = buildMarketProposal(base, {}, { trips }).items;
+assert.deepEqual(buildMarketProposal({ ...base, budget: 1 }, {}, { trips }).items, items);
+assert.equal(proposalTotals(items, trips, 1).budget, 'over');
 
 assert.equal(validMarketProfile({ ...base, people: 0 }), null);
 assert.equal(validMarketProfile({ ...base, budget: -5 }), null);

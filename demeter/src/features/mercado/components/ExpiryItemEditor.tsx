@@ -1,12 +1,15 @@
+import { ProductIcon } from '../../../shared/ProductIcon';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { ExpiryBatch } from '../../../domain/planning';
-import { formatExpiryDate, normalizeExpiryBatches } from '../../../domain/expiry';
-import { getState, setItemExpiryBatches, subscribe, type CartItem } from '../../../services/store';
-import { ExpiryEditor } from '../../../shared/ExpiryEditor';
+import { daysUntilExpiry, formatExpiryDate, normalizeExpiryBatches, validateExpiryPurchase } from '../../../domain/expiry';
+import { validDateOnly } from '../../../domain/planning';
+import { getPlanning, getState, setItemExpiryBatches, subscribe, type CartItem } from '../../../services/store';
+import { ExpiryAmounts, ExpiryEditor } from '../../../shared/ExpiryEditor';
 import { Button } from '../../../shared/ui';
 import { FeaturePage, Notice, planningStyles, useStoreTick } from '../../../shared/planningUi';
-import { colors, space } from '../../../shared/theme';
+import { colors, radius, space, typography } from '../../../shared/theme';
+import { Icon } from '../../../shared/icons';
 import { friendlyError } from '../../../shared/appError';
 import { showAlert } from '../../../shared/alerts';
 import { uiCopy } from '../../../shared/uiCopy';
@@ -55,6 +58,7 @@ export function ExpiryItemEditor({
       }
       lock.current = true;
       setSaving(true);
+      validateExpiryPurchase(item, checked, { purchase: item, batches: item.expiryBatches });
       await setItemExpiryBatches(tripId, itemId, checked);
       onDirtyChange?.(false);
       onDone();
@@ -67,10 +71,22 @@ export function ExpiryItemEditor({
   }
 
   return (
-    <View style={planningStyles.stack}>
-      <Text style={planningStyles.heading}>{findItem(tripId, itemId)?.name || c.missing}</Text>
-      <ExpiryEditor value={draft} onChange={setDraft} />
-      <Text style={[planningStyles.muted, { color: colors.text }]}>{c.safety}</Text>
+    <View style={{ gap: space.lg }}>
+      <View style={[planningStyles.card, { padding: space.lg, gap: space.md }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          {findItem(tripId, itemId) ? (
+            <ProductIcon
+              name={findItem(tripId, itemId)!.name}
+              category={findItem(tripId, itemId)!.category}
+              photo={findItem(tripId, itemId)!.photoDataUrl}
+              size={28}
+            />
+          ) : null}
+          <Text style={[typography.title, { flexShrink: 1 }]} accessibilityRole="header">{findItem(tripId, itemId)?.name || c.missing}</Text>
+        </View>
+        <ExpiryEditor value={draft} onChange={setDraft} purchase={findItem(tripId, itemId)} />
+      </View>
+      <Text style={[planningStyles.muted, { color: colors.secondary }]}>{c.safety}</Text>
       {error ? <Notice text={error} tone="error" /> : null}
       <Button label={saving ? c.saving : c.save} onPress={() => void save()} disabled={saving} wrap />
       <Button label={c.cancel} variant="ghost" onPress={onCancel} disabled={saving} />
@@ -100,20 +116,46 @@ export function HistoryExpiry({ tripId, item }: { tripId: string; item: CartItem
 
   return (
     <View style={{ gap: space.xs }}>
-      {batches.length ? (
-        <Text style={[planningStyles.muted, { color: colors.text }]}>
-          {batches
-            .map((b) => `${formatExpiryDate(b.date)} · ${c.statuses[b.status] || c.statuses.untracked}`)
-            .join('\n')}
-        </Text>
-      ) : null}
+      {batches.map((b, i) => {
+        if (!b) return null;
+        const alert =
+          b.status === 'available' &&
+          validDateOnly(b.date) &&
+          daysUntilExpiry(b.date) <= getPlanning().reminders.daysBefore &&
+          !getState().trips.find((t) => t.id === tripId)?.voided;
+        return (
+          <View key={b.id || i}>
+            <Text style={[planningStyles.muted, { color: alert ? colors.expiry : colors.secondary }]}>
+              {`${formatExpiryDate(b.date)} · ${c.statuses[b.status] || c.statuses.untracked}`}
+            </Text>
+            <ExpiryAmounts batch={b} purchase={current} batches={batches} />
+          </View>
+        );
+      })}
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={c.historyItem(current.name)}
-        style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}
+        style={({ pressed }) => ({
+          minHeight: 44,
+          minWidth: 44,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          alignSelf: 'flex-start',
+          gap: space.xs,
+          paddingHorizontal: space.md,
+          borderRadius: radius.pill,
+          borderWidth: 1,
+          borderColor: colors.border,
+          backgroundColor: colors.surface,
+          opacity: pressed ? 0.7 : 1,
+        })}
       >
-        <Text style={[planningStyles.label, { color: colors.primaryDark }]}>{c.historyAction}</Text>
+        <Icon name="calendar" size={16} color={colors.plan} />
+        <Text style={[planningStyles.label, { color: colors.plan }]}>
+          {batches.length ? c.historyAction : c.registerHistory}
+        </Text>
       </Pressable>
       <FeaturePage visible={open} title={c.optional} onClose={requestClose}>
         {open ? (

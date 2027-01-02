@@ -1,0 +1,642 @@
+{
+ "origin": "synthetic",
+ "source": "Casos construidos para probar la conciliación de facturas.",
+ "discounts": {
+  "cart": [
+   {
+    "id": "s1",
+    "name": "aceite girasol",
+    "qty": 2,
+    "unit": "und",
+    "amount": 24000,
+    "category": "otros",
+    "createdAt": "2026-12-29T20:00:00Z"
+   },
+   {
+    "id": "s2",
+    "name": "cafe molido",
+    "qty": 1,
+    "unit": "und",
+    "amount": 15000,
+    "category": "otros",
+    "createdAt": "2026-12-29T20:00:00Z"
+   },
+   {
+    "id": "s3",
+    "name": "atun",
+    "qty": 3,
+    "unit": "lata",
+    "amount": 12000,
+    "category": "otros",
+    "createdAt": "2026-12-29T20:00:00Z"
+   }
+  ],
+  "receipt": {
+   "store": "Tienda sintética",
+   "total": 44000,
+   "lines": [
+    {
+     "name": "ACEITE GIRASOL",
+     "qty": 2,
+     "unit": "und",
+     "total": 24000,
+     "unitPrice": 12000,
+     "discount": 4000
+    },
+    {
+     "name": "CAFE MOLIDO",
+     "qty": 1,
+     "unit": "und",
+     "total": 13500,
+     "unitPrice": 15000,
+     "discount": 1500
+    },
+    {
+     "name": "ATUN",
+     "qty": 3,
+     "unit": "und",
+     "total": 12000,
+     "unitPrice": 4000
+    },
+    {
+     "name": "DESCUENTO CLIENTE",
+     "qty": 1,
+     "unit": "und",
+     "total": -1500
+    }
+   ],
+   "adjustments": [
+    {
+     "name": "Total descuentos",
+     "kind": "discount",
+     "amount": 5500
+    }
+   ]
+  }
+ },
+ "taxes": {
+  "cart": [
+   {
+    "id": "s4",
+    "name": "detergente",
+    "qty": 1,
+    "unit": "und",
+    "amount": 20000,
+    "category": "otros",
+    "createdAt": "2026-12-29T20:00:00Z"
+   },
+   {
+    "id": "s5",
+    "name": "jabon",
+    "qty": 2,
+    "unit": "und",
+    "amount": 10000,
+    "category": "otros",
+    "createdAt": "2026-12-29T20:00:00Z"
+   }
+  ],
+  "receipt": {
+   "total": 36250,
+   "lines": [
+    {
+     "name": "DETERGENTE",
+     "qty": 1,
+     "unit": "und",
+     "total": 20000
+    },
+    {
+     "name": "JABON",
+     "qty": 2,
+     "unit": "und",
+     "total": 10000
+    }
+   ],
+   "taxes": [
+    {
+     "name": "IVA 19%",
+     "amount": 5700,
+     "included": false
+    }
+   ],
+   "adjustments": [
+    {
+     "name": "Domicilio",
+     "kind": "charge",
+     "amount": 600
+    },
+    {
+     "name": "Ajuste al peso",
+     "kind": "adjustment",
+     "amount": -50
+    }
+   ]
+  }
+ },
+ "misflaggedTax": {
+  "cart": [
+   {
+    "id": "s6",
+    "name": "arroz",
+    "qty": 1,
+    "unit": "und",
+    "amount": 11900,
+    "category": "otros",
+    "createdAt": "2026-12-29T20:00:00Z"
+   }
+  ],
+  "receipt": {
+   "total": 11900,
+   "lines": [
+    {
+     "name": "ARROZ",
+     "qty": 1,
+     "unit": "und",
+     "total": 11900
+    },
+    {
+     "name": "SUBTOTAL",
+     "qty": 1,
+     "unit": "und",
+     "total": 10000
+    },
+    {
+     "name": "TOTAL",
+     "qty": 1,
+     "unit": "und",
+     "total": 11900
+    }
+   ],
+   "taxes": [
+    {
+     "name": "IVA",
+     "amount": 1900,
+     "included": false
+    }
+   ]
+  }
+ },
+ "balanced": {
+  "cart": [
+   {
+    "id": "s7",
+    "name": "arroz",
+    "qty": 1,
+    "unit": "und",
+    "amount": 12000,
+    "category": "otros",
+    "createdAt": "2026-12-29T20:00:00Z"
+   },
+   {
+    "id": "s8",
+    "name": "lentejas",
+    "qty": 1,
+    "unit": "und",
+    "amount": 8000,
+    "category": "otros",
+    "createdAt": "2026-12-29T20:00:00Z"
+   }
+  ],
+  "receipt": {
+   "total": 20000,
+   "lines": [
+    {
+     "name": "ARROZ",
+     "qty": 1,
+     "unit": "und",
+     "total": 10000
+    },
+    {
+     "name": "LENTEJAS",
+     "qty": 1,
+     "unit": "und",
+     "total": 10000
+    }
+   ]
+  }
+ },
+ "unreadable": {
+  "cart": [
+   {
+    "id": "s9",
+    "name": "arroz",
+    "qty": 1,
+    "unit": "und",
+    "amount": 5000,
+    "category": "otros",
+    "createdAt": "2026-12-29T20:00:00Z"
+   },
+   {
+    "id": "s10",
+    "name": "mantequilla",
+    "qty": 1,
+    "unit": "und",
+    "amount": 9000,
+    "category": "otros",
+    "createdAt": "2026-12-29T20:00:00Z"
+   }
+  ],
+  "receipt": {
+   "total": 21000,
+   "lines": [
+    {
+     "name": "ARROZ",
+     "qty": 1,
+     "unit": "und",
+     "total": 5500
+    },
+    {
+     "name": "??",
+     "qty": 1,
+     "unit": "und",
+     "total": 6000
+    },
+    {
+     "name": "MANTEQ",
+     "qty": null,
+     "unit": "und",
+     "total": null,
+     "unreadable": true
+    },
+    {
+     "name": "SAL REFISAL",
+     "qty": 2,
+     "unit": "und",
+     "total": 9500,
+     "unitPrice": 3000
+    }
+   ]
+  }
+ },
+ "extras": {
+  "cart": [
+   {
+    "id": "s11",
+    "name": "arroz",
+    "qty": 1,
+    "unit": "und",
+    "amount": 5000,
+    "category": "otros",
+    "createdAt": "2026-12-29T20:00:00Z"
+   },
+   {
+    "id": "s12",
+    "name": "cerveza",
+    "qty": 6,
+    "unit": "lata",
+    "amount": 18000,
+    "category": "otros",
+    "createdAt": "2026-12-29T20:00:00Z",
+    "expiryBatches": [
+     {
+      "id": "b0",
+      "date": "2027-06-01",
+      "qty": 6,
+      "status": "available"
+     }
+    ]
+   }
+  ],
+  "receipt": {
+   "total": 5000,
+   "lines": [
+    {
+     "name": "ARROZ",
+     "qty": 1,
+     "unit": "und",
+     "total": 5000
+    }
+   ]
+  }
+ },
+ "similar": {
+  "cart": [
+   {
+    "id": "s13",
+    "name": "leche entera",
+    "qty": 2,
+    "unit": "und",
+    "amount": 8000,
+    "category": "otros",
+    "createdAt": "2026-12-29T20:00:00Z"
+   },
+   {
+    "id": "s14",
+    "name": "leche deslactosada",
+    "qty": 1,
+    "unit": "und",
+    "amount": 4500,
+    "category": "otros",
+    "createdAt": "2026-12-29T20:00:00Z"
+   },
+   {
+    "id": "s15",
+    "name": "arroz diana",
+    "qty": 1,
+    "unit": "und",
+    "amount": 4000,
+    "category": "otros",
+    "createdAt": "2026-12-29T20:00:00Z",
+    "packQty": 1000,
+    "packUnit": "g"
+   }
+  ],
+  "receipt": {
+   "total": 22500,
+   "lines": [
+    {
+     "name": "LECHE DESLACTOSADA",
+     "qty": 1,
+     "unit": "und",
+     "total": 4500
+    },
+    {
+     "name": "LECHE ENTERA",
+     "qty": 1,
+     "unit": "und",
+     "total": 4000
+    },
+    {
+     "name": "LECHE ENTERA",
+     "qty": 1,
+     "unit": "und",
+     "total": 4000
+    },
+    {
+     "name": "ARROZ DIANA",
+     "qty": 1,
+     "unit": "und",
+     "total": 4000,
+     "packQty": 1000,
+     "packUnit": "g"
+    },
+    {
+     "name": "ARROZ DIANA",
+     "qty": 1,
+     "unit": "und",
+     "total": 2000,
+     "packQty": 500,
+     "packUnit": "g"
+    },
+    {
+     "name": "ARROZ DIANA",
+     "qty": 1,
+     "unit": "und",
+     "total": 4000,
+     "packQty": 900,
+     "packUnit": "g"
+    }
+   ]
+  }
+ },
+ "conflict": {
+  "cart": [
+   {
+    "id": "s16",
+    "name": "leche entera",
+    "qty": 1,
+    "unit": "und",
+    "amount": 4000,
+    "category": "otros",
+    "createdAt": "2026-12-29T20:00:00Z"
+   }
+  ],
+  "receipt": {
+   "total": 4500,
+   "lines": [
+    {
+     "name": "LECHE DESLACTOSADA",
+     "qty": 1,
+     "unit": "und",
+     "total": 4500
+    }
+   ]
+  }
+ },
+ "bulk": {
+  "cart": [
+   {
+    "id": "s17",
+    "name": "pechuga",
+    "qty": 2,
+    "unit": "kg",
+    "amount": 36000,
+    "category": "otros",
+    "createdAt": "2026-12-29T20:00:00Z"
+   }
+  ],
+  "receipt": {
+   "total": 36000,
+   "lines": [
+    {
+     "name": "PECHUGA",
+     "qty": 1.1,
+     "unit": "kg",
+     "total": 19800,
+     "unitPrice": 18000
+    },
+    {
+     "name": "PECHUGA",
+     "qty": 0.9,
+     "unit": "kg",
+     "total": 16200,
+     "unitPrice": 18000
+    }
+   ]
+  },
+  "separateCart": [
+   {
+    "id": "s18",
+    "name": "pechuga",
+    "qty": 1.1,
+    "unit": "kg",
+    "amount": 19800,
+    "category": "otros",
+    "createdAt": "2026-12-29T20:00:00Z"
+   },
+   {
+    "id": "s19",
+    "name": "pechuga",
+    "qty": 0.9,
+    "unit": "kg",
+    "amount": 16200,
+    "category": "otros",
+    "createdAt": "2026-12-29T20:00:00Z"
+   }
+  ]
+ },
+ "presentation": {
+  "cart": [
+   {
+    "id": "s20",
+    "name": "cafe",
+    "qty": 2,
+    "unit": "und",
+    "amount": 40000,
+    "category": "otros",
+    "createdAt": "2026-12-29T20:00:00Z",
+    "packQty": 500,
+    "packUnit": "g"
+   }
+  ],
+  "receipt": {
+   "total": 45000,
+   "lines": [
+    {
+     "name": "CAFE",
+     "qty": 3,
+     "unit": "und",
+     "total": 45000,
+     "packQty": 425,
+     "packUnit": "g"
+    }
+   ]
+  }
+ },
+ "invalid": {
+  "responses": [
+   "no es json",
+   "[]",
+   "null",
+   "{\"foo\":1}"
+  ],
+  "unreadable": [
+   {
+    "readable": false,
+    "lines": []
+   },
+   {
+    "lines": []
+   },
+   {
+    "lines": [
+     null,
+     {
+      "name": "x",
+      "qty": -1,
+      "total": "abc"
+     }
+    ]
+   }
+  ],
+  "mixed": {
+   "total": "mucho",
+   "lines": [
+    {
+     "name": "Arroz",
+     "qty": 1,
+     "unit": "und",
+     "total": "$5.000"
+    },
+    {
+     "name": "Papa",
+     "qty": -2,
+     "unit": "und",
+     "total": 3000
+    },
+    {
+     "name": "Sal",
+     "qty": 1,
+     "unit": "parsec",
+     "total": 3000
+    },
+    {
+     "name": "Ajo",
+     "qty": 1,
+     "unit": "und",
+     "total": "gratis"
+    },
+    {
+     "name": "Yuca",
+     "qty": 1,
+     "unit": "und",
+     "total": 1000000000000000.0
+    },
+    42
+   ]
+  }
+ },
+ "offline": {
+  "ai": {
+   "cloud_enabled": true,
+   "provider": "compatible",
+   "base_url": "https://ai.invalid/v1",
+   "api_key": "fake-test-key"
+  }
+ },
+ "closing": {
+  "previous": {
+   "name": "leche entera",
+   "qty": 10,
+   "unit": "und",
+   "amount": 30000,
+   "category": "lacteos"
+  },
+  "cart": [
+   {
+    "id": "s21",
+    "name": "leche entera",
+    "qty": 21,
+    "unit": "und",
+    "amount": 105000,
+    "category": "lacteos",
+    "createdAt": "2026-12-29T20:00:00Z",
+    "expiryBatches": [
+     {
+      "id": "b1",
+      "date": "2027-02-01",
+      "qty": 12,
+      "consumedQty": 2,
+      "status": "available"
+     },
+     {
+      "id": "b2",
+      "date": "2027-03-01",
+      "qty": 9,
+      "status": "consumed"
+     }
+    ]
+   },
+   {
+    "id": "s22",
+    "name": "pechuga",
+    "qty": 2,
+    "unit": "und",
+    "amount": 40000,
+    "category": "proteina",
+    "createdAt": "2026-12-29T20:00:00Z",
+    "expiryBatches": [
+     {
+      "id": "b3",
+      "date": "2027-01-05",
+      "qty": 2,
+      "status": "available"
+     }
+    ]
+   }
+  ],
+  "receipt": {
+   "store": "Sintética",
+   "total": 78000,
+   "lines": [
+    {
+     "name": "LECHE ENTERA",
+     "qty": 10,
+     "unit": "und",
+     "total": 33000
+    },
+    {
+     "name": "PECHUGA",
+     "qty": 2.5,
+     "unit": "kg",
+     "total": 40000
+    },
+    {
+     "name": "TRIDENT",
+     "qty": 1,
+     "unit": "und",
+     "total": 5000
+    }
+   ]
+  }
+ }
+}

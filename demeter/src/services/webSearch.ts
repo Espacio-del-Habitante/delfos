@@ -158,7 +158,7 @@ async function organizeWithAi(
   const prompt = buildPriceCardsPrompt(query, compact);
 
   try {
-    const raw = await completeJson(ai, prompt);
+    const raw = await completeJson(ai, prompt, undefined, { feature: 'precios' });
     const cards = parseSearchCardsJson(stripJsonFence(raw));
     if (!cards.length) return null;
     const out: SearchHit[] = [];

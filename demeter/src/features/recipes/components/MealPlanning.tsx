@@ -1,3 +1,6 @@
+import { DateField } from '../../../shared/DateField';
+import { uxCopy } from '../../../shared/copy/ux';
+import { ProductIcon } from '../../../shared/ProductIcon';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { foldFood, parseDecimal } from '../../../domain/food';
@@ -48,6 +51,9 @@ import {
   useStoreTick,
 } from '../../../shared/planningUi';
 import { colors, space } from '../../../shared/theme';
+import { Icon } from '../../../shared/icons';
+import { formatDate } from '../../../shared/format';
+import { friendlyError } from '../../../shared/appError';
 import { Button, IconButton, SoftCard } from '../../../shared/ui';
 import { uiCopy } from '../../../shared/uiCopy';
 import {
@@ -171,7 +177,7 @@ export function MealPlanning({
     try {
       await action();
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : c.saveError);
+      setError(friendlyError(e, c.saveError));
     } finally {
       lock.current = false;
       setBusy(false);
@@ -261,19 +267,25 @@ export function MealPlanning({
           onPress={() => openDetail(base)}
           accessibilityRole="button"
           accessibilityLabel={c.viewRecipe(base.title)}
-          style={{ gap: space.xs, minHeight: 44 }}
+          style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 }, pressed && { opacity: 0.7 }]}
         >
-          <Text style={p.heading}>{base.emoji} {base.title}</Text>
-          <Text style={p.body}>{c.meta(recipe.minutes, recipe.servings)}</Text>
-          <Text style={p.amount}>{energyText(energy.perServing, 'serving')}</Text>
-          <Text style={p.muted}>{c.missingCount(missing.length)}</Text>
-          <Text style={p.muted}>
-            {[
-              mealAllowed(veganProfile, base) ? c.vegan : mealAllowed(vegetarianProfile, base) ? c.vegetarian : '',
-              savedIds.has(base.id) ? c.savedLabel : '',
-              base.source === 'ai' ? c.aiSource : '',
-            ].filter(Boolean).join(' · ')}
-          </Text>
+          <Text style={s.emoji} aria-hidden accessibilityElementsHidden importantForAccessibility="no">{base.emoji || '🍽️'}</Text>
+          <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
+            <Text style={s.itemTitle}>{base.title}</Text>
+            <Text style={p.body}>{c.meta(recipe.minutes, recipe.servings)}</Text>
+            <Text style={p.muted}>{energyText(energy.perServing, 'serving')}</Text>
+            <Text style={[p.muted, { color: missing.length ? colors.errorText : colors.primaryDark }]}>{c.missingCount(missing.length)}</Text>
+            {mealAllowed(vegetarianProfile, base) || savedIds.has(base.id) || base.source === 'ai' ? (
+              <Text style={p.muted}>
+                {[
+                  mealAllowed(veganProfile, base) ? c.vegan : mealAllowed(vegetarianProfile, base) ? c.vegetarian : '',
+                  savedIds.has(base.id) ? c.savedLabel : '',
+                  base.source === 'ai' ? c.aiSource : '',
+                ].filter(Boolean).join(' · ')}
+              </Text>
+            ) : null}
+          </View>
+          <Icon name="chevron-right" size={20} color={colors.secondary} />
         </Pressable>
       </SoftCard>
     );
@@ -305,11 +317,15 @@ export function MealPlanning({
               accessibilityRole="button"
               accessibilityLabel={c.viewRecipe(m.recipe.title)}
               onPress={() => openDetail(m.recipe, m)}
-              style={{ minHeight: 44, gap: 2 }}
+              style={({ pressed }) => [{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.md }, pressed && { opacity: 0.7 }]}
             >
-              <Text style={p.label}>{m.recipe.emoji} {m.recipe.title}</Text>
-              <Text style={p.body}>{c.servingsCount(m.recipe.servings)}</Text>
-              <Text style={p.amount}>{energyText(recipeEnergy(m.recipe).perServing, 'serving')}</Text>
+              <Text style={{ fontSize: 28 }} aria-hidden accessibilityElementsHidden importantForAccessibility="no">{m.recipe.emoji || '🍽️'}</Text>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <Text style={s.itemTitle}>{m.recipe.title}</Text>
+                <Text style={p.body}>{c.servingsCount(m.recipe.servings)}</Text>
+                <Text style={p.muted}>{energyText(recipeEnergy(m.recipe).perServing, 'serving')}</Text>
+              </View>
+              <Icon name="chevron-right" size={20} color={colors.secondary} />
             </Pressable>
           ) : (
             <Text style={p.error}>{c.incompatibleMeal}</Text>
@@ -339,9 +355,10 @@ export function MealPlanning({
         key={date}
         style={[s.card, range === 'week' && width >= 768 ? { flexBasis: '46%', flexGrow: 1, maxWidth: '100%' } : { width: '100%' }]}
       >
-        <Text style={p.heading} accessibilityRole="header">{c.dayLong(date)}</Text>
+        <Text style={s.heading} accessibilityRole="header">{c.dayLong(date)}</Text>
         {meals.length ? (
-          <View style={{ backgroundColor: colors.primarySoft, padding: space.sm, borderRadius: space.sm, gap: 2 }}>
+          <View style={{ gap: space.xs, paddingVertical: space.xs }}>
+            <Text style={[p.label, { color: colors.planDark }]}>{c.estimatedNutrition}</Text>
             <Text style={p.amount}>{energyText(energy.perServing, 'day')}</Text>
             {energy.total.known ? (
               <Text style={p.body}>{c.allPeople(energy.total.kcal, energy.total.partial)}</Text>
@@ -355,28 +372,30 @@ export function MealPlanning({
         {MEAL_SLOTS.map((slot) => {
           const rows = meals.filter((m) => m.slot === slot);
           return (
-            <View key={slot} style={p.divider}>
-              <Text style={p.heading}>{c.slots[slot]}</Text>
+            <View key={slot} style={[p.divider, { paddingTop: space.md }]}>
+              <View style={[p.between, { justifyContent: 'space-between' }]}>
+                <Text style={[s.itemTitle, { color: colors.planDark, flexShrink: 1 }]}>{c.slots[slot]}</Text>
+                {!rows.length && slot !== 'adicional' ? (
+                  <Button
+                    label={c.choose}
+                    accessibilityLabel={c.chooseLabel(c.slots[slot], date)}
+                    variant="ghost"
+                    disabled={busy}
+                    onPress={() => openPicker(date, slot)}
+                  />
+                ) : null}
+                {slot === 'adicional' ? (
+                  <Button
+                    label={c.addAdditional}
+                    accessibilityLabel={`${c.addAdditional}, ${c.dayLong(date)}`}
+                    variant="ghost"
+                    wrap
+                    disabled={busy}
+                    onPress={() => openPicker(date, slot)}
+                  />
+                ) : null}
+              </View>
               {rows.map(mealRow)}
-              {!rows.length && slot !== 'adicional' ? (
-                <Button
-                  label={c.choose}
-                  accessibilityLabel={c.chooseLabel(c.slots[slot], date)}
-                  variant="ghost"
-                  disabled={busy}
-                  onPress={() => openPicker(date, slot)}
-                />
-              ) : null}
-              {slot === 'adicional' ? (
-                <Button
-                  label={c.addAdditional}
-                  accessibilityLabel={`${c.addAdditional}, ${c.dayLong(date)}`}
-                  variant="ghost"
-                  wrap
-                  disabled={busy}
-                  onPress={() => openPicker(date, slot)}
-                />
-              ) : null}
             </View>
           );
         })}
@@ -391,8 +410,8 @@ export function MealPlanning({
     content = (
       <>
         <View style={p.row}>
-          <Choice label={c.recipes} compact selected={view === 'recipes'} onPress={() => setView('recipes')} />
-          <Choice label={c.planTitle} compact selected={view === 'plan'} onPress={() => setView('plan')} />
+          <Choice label={c.recipes} compact tone="plan" selected={view === 'recipes'} onPress={() => setView('recipes')} />
+          <Choice label={c.planTitle} compact tone="plan" selected={view === 'plan'} onPress={() => setView('plan')} />
         </View>
 
         <SoftCard style={s.card}>
@@ -401,6 +420,13 @@ export function MealPlanning({
               ? c.profile(ctx.profile.people, DIETS.find((d) => d.id === ctx.profile?.diet)?.label || '')
               : c.noProfile}
           </Text>
+          {ctx.profile?.customDiet ? <Text style={p.muted}>{c.customPreferences(ctx.profile.customDiet)}</Text> : null}
+          {ctx.profile && (ctx.profile.allergies.length || ctx.profile.intolerances.length || ctx.profile.avoids.length) ? (
+            <Text style={p.error}>
+              {c.restrictions([...new Set([...ctx.profile.allergies, ...ctx.profile.intolerances, ...ctx.profile.avoids])].join(', '))}
+            </Text>
+          ) : null}
+          {ctx.profile?.dislikes.length ? <Text style={p.muted}>{c.dislikes(ctx.profile.dislikes.join(', '))}</Text> : null}
           <ServingsControl value={servings} onChange={setServings} />
           {hiddenCount ? <Text style={p.muted}>{c.hidden(hiddenCount)}</Text> : null}
           <Button
@@ -413,10 +439,18 @@ export function MealPlanning({
             <View style={p.stack}>
               <Text style={p.muted}>{c.availabilityHint}</Text>
               {ctx.available.length ? ctx.available.map((a, index) => (
-                <Text key={index} style={p.body}>
-                  {c.ingredient(a.name, a.qty, a.unit)} · {a.source === 'cart' ? c.cartSource : c.purchaseSource}
-                  {a.expires ? ` · ${c.expires(a.expires)}` : ''}
-                </Text>
+                <View key={index} style={p.divider}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <ProductIcon name={a.name} size={22} />
+                    <Text style={[s.itemTitle, { flexShrink: 1 }]}>
+                      {a.name}: <Text style={s.quantity}>{c.quantity(a.qty, a.unit)}</Text>
+                    </Text>
+                  </View>
+                  <Text style={p.muted}>
+                    {a.source === 'cart' ? c.cartSource : c.purchaseSource}
+                    {a.expires ? <Text style={{ color: colors.expiry }}>{` · ${c.expires(formatDate(a.expires))}`}</Text> : null}
+                  </Text>
+                </View>
               )) : <Text style={p.body}>{c.noAvailable}</Text>}
             </View>
           ) : null}
@@ -436,16 +470,17 @@ export function MealPlanning({
                 ['vegan', c.vegan],
                 ['saved', c.saved],
               ] as Array<[Filter, string]>).map(([id, label]) => (
-                <Choice key={id} compact label={label} selected={filter === id} onPress={() => setFilter(id)} />
+                <Choice key={id} compact tone="plan" label={label} selected={filter === id} onPress={() => setFilter(id)} />
               ))}
             </View>
             <Button
               label={generating ? c.generating : c.generate}
+              variant="plan"
               wrap
               disabled={generating || busy}
               onPress={() => void generate()}
             />
-            {generated.length ? <Text style={p.heading}>{c.generated}</Text> : null}
+            {generated.length ? <Text style={s.heading} accessibilityRole="header">{c.generated}</Text> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               {filtered.map(recipeCard)}
             </View>
@@ -459,6 +494,7 @@ export function MealPlanning({
             <View style={p.row}>
               <Choice
                 compact
+                tone="plan"
                 label={c.daily}
                 selected={range === 'day'}
                 onPress={() => {
@@ -468,6 +504,7 @@ export function MealPlanning({
               />
               <Choice
                 compact
+                tone="plan"
                 label={c.weekly}
                 selected={range === 'week'}
                 onPress={() => {
@@ -481,32 +518,28 @@ export function MealPlanning({
                 <IconButton
                   accessibilityLabel={range === 'week' ? c.previousWeek : c.previousDay}
                   onPress={() => move(-1)}
-                >
-                  <Text style={s.stepper}>{c.previous}</Text>
-                </IconButton>
-                <Text style={[p.label, { flex: 1, textAlign: 'center' }]}>
+                  icon="chevron-left"
+                />
+                <Text style={[s.itemTitle, { flex: 1, minWidth: 0, textAlign: 'center' }]}>
                   {range === 'week' ? c.weekRange(dates[0], dates[6]) : c.dayLong(day)}
                 </Text>
                 <IconButton
                   accessibilityLabel={range === 'week' ? c.nextWeek : c.nextDay}
                   onPress={() => move(1)}
-                >
-                  <Text style={s.stepper}>{c.next}</Text>
-                </IconButton>
+                  icon="chevron-right"
+                />
               </View>
-              <Field
+              <DateField
                 label={range === 'week' ? c.startDate : c.date}
                 value={dateText}
-                placeholder={c.datePlaceholder}
-                accessibilityLabel={range === 'week' ? c.startDate : c.date}
-                onChangeText={(v) => {
+                onChange={(v) => {
                   setDateText(v);
                   if (validDateOnly(v)) {
                     setStart(v);
                     setDay(v);
                   }
                 }}
-                error={validDateOnly(dateText) ? null : c.invalidDate}
+                error={validDateOnly(dateText) ? null : uxCopy.date.required}
               />
               {range === 'week' ? (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.xs }}>
@@ -514,6 +547,7 @@ export function MealPlanning({
                     <Choice
                       key={d}
                       compact
+                      tone="plan"
                       label={c.dayShort(d)}
                       accessibilityLabel={c.dayLong(d)}
                       selected={day === d}
@@ -527,13 +561,14 @@ export function MealPlanning({
             {!periodMeals.length ? <Notice text={c.emptyPlan} /> : null}
             {setup || !periodMeals.length ? (
               <SoftCard style={s.card}>
-                <Text style={p.heading}>{c.planTitle}</Text>
+                <Text style={s.heading} accessibilityRole="header">{c.planTitle}</Text>
                 <Text style={p.label}>{c.include}</Text>
                 <View style={p.row}>
                   {MEAL_SLOTS.map((slot) => (
                     <Choice
                       key={slot}
                       compact
+                      tone="plan"
                       multiple
                       label={c.slots[slot]}
                       selected={slots.includes(slot)}
@@ -544,6 +579,7 @@ export function MealPlanning({
                 <Text style={p.muted}>{c.preservePlan}</Text>
                 <Button
                   label={busy ? c.saving : c.createPlan}
+                  variant="plan"
                   wrap
                   disabled={busy || !slots.length || !validDateOnly(dateText)}
                   onPress={() => void run(async () => {
@@ -563,7 +599,7 @@ export function MealPlanning({
                 />
               </SoftCard>
             ) : (
-              <Button label={c.planTitle} wrap onPress={() => setSetup(true)} />
+              <Button label={c.planTitle} variant="plan" wrap onPress={() => setSetup(true)} />
             )}
 
             <Text style={[p.muted, { color: colors.text }]}>{c.energyDisclaimer}</Text>
@@ -580,6 +616,7 @@ export function MealPlanning({
       footer = (
         <Button
           label={c.seeMissing(planMissing.length)}
+          variant="plan"
           wrap
           onPress={() => openShopping(planSource)}
         />
@@ -600,7 +637,8 @@ export function MealPlanning({
       const planned = detail.mealId ? ctx.planning.meals.find((m) => m.id === detail.mealId) : undefined;
       content = (
         <>
-          <SoftCard style={s.card}>
+          <MealRecipeDetail
+            servingsControl={(
             <ServingsControl
               value={detailServings}
               text={detailText}
@@ -618,8 +656,7 @@ export function MealPlanning({
                 }
               }}
             />
-          </SoftCard>
-          <MealRecipeDetail
+            )}
             recipe={recipe}
             available={ctx.available}
             date={detail.date}
@@ -648,6 +685,7 @@ export function MealPlanning({
         <>
           <Button
             label={planned ? c.savePlanChanges : c.addToPlan}
+            variant="plan"
             wrap
             disabled={busy || !inputValid}
             onPress={() => {
@@ -707,7 +745,7 @@ export function MealPlanning({
     const shown = current && !showAllAlternatives ? candidates.slice(0, 3) : candidates;
     content = (
       <>
-        <Text style={p.heading} accessibilityRole="header">
+        <Text style={s.heading} accessibilityRole="header">
           {c.alternatives} · {c.slots[screen.slot]}
         </Text>
         <Text style={p.body}>{c.dayLong(screen.date)} · {c.servingsCount(n)}</Text>
@@ -715,10 +753,16 @@ export function MealPlanning({
           const scaled = safeScale(r, n)!;
           return (
             <SoftCard key={r.id} style={s.card}>
-              <Text style={p.heading}>{r.emoji} {r.title}</Text>
-              <Text style={p.body}>{c.meta(r.minutes, n)}</Text>
-              <Text style={p.amount}>{energyText(recipeEnergy(scaled).perServing, 'serving')}</Text>
+              <View style={s.hero}>
+                <Text style={s.emoji} aria-hidden accessibilityElementsHidden importantForAccessibility="no">{r.emoji || '🍽️'}</Text>
+                <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
+                  <Text style={s.itemTitle}>{r.title}</Text>
+                  <Text style={p.body}>{c.meta(r.minutes, n)}</Text>
+                </View>
+              </View>
+              <Text style={p.muted}>{energyText(recipeEnergy(scaled).perServing, 'serving')}</Text>
               <Button
+                variant="secondary"
                 label={current ? c.confirmReplace : c.choose}
                 accessibilityLabel={`${current ? c.confirmReplace : c.choose}: ${r.title}`}
                 wrap
@@ -788,7 +832,7 @@ export function MealPlanning({
       footer={footer}
     >
       {stack.length > 1 ? (
-        <Button label={c.back} variant="ghost" onPress={back} style={{ alignSelf: 'flex-start' }} />
+        <Button label={c.back} icon="chevron-left" variant="ghost" onPress={back} style={{ alignSelf: 'flex-start' }} />
       ) : null}
       {error ? <Notice tone="error" text={error} /> : null}
       {notice ? <Notice tone={notice.tone} text={notice.text} /> : null}

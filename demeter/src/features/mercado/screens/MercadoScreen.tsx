@@ -1,3 +1,4 @@
+import { ProductIcon } from '../../../shared/ProductIcon';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getPlanning } from '../../../services/store';
 import { foodConflict } from '../../../domain/planning';
@@ -10,38 +11,43 @@ import {
   FlatList,
   ActivityIndicator,
   Animated,
-  Image,
-  Alert,
   Platform,
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { TourTarget } from '@wrack/react-native-tour-guide';
-import { colors, radius, space, card, field, type } from '../../../shared/theme';
+import { colors, fonts, layout, motion, radius, shadow, space, card, field, typography } from '../../../shared/theme';
 import {
-  BentoGrid,
-  BudgetCard,
-  BudgetIndicator,
   Button,
   EmptyState,
   ExpandableSection,
   IconButton,
   Input,
-  ProductCountCard,
+  Money,
   ProductRow,
-  SummaryCard,
+  BudgetProgress,
+  Surface,
 } from '../../../shared/ui';
 import { uiCopy } from '../../../shared/uiCopy';
+import { mercadoCopy as c } from '../../../shared/copy/mercado';
+import { useReducedMotion } from '../../../shared/modalMotion';
 import { showAlert } from '../../../shared/alerts';
+import { askConfirm } from '../../../shared/confirm';
+import { FeedbackIcon } from '../../../shared/feedback';
+import type { FeedbackName } from '../../../shared/feedbackSize';
 import { shopProfileMeta } from '../../../domain/shopProfiles';
 import { formatCop, formatQty, formatUnit } from '../../../shared/format';
 import { categoryMeta, mergeCategories } from '../../../domain/categories';
-import { parseUtterance, findItemMatches } from '../../../domain/parseUtterance';
+import { itemRef } from '../../../domain/parseUtterance';
+import { describeLine, type EntryItem } from '../../../domain/productEntry';
+import { entryCopy as e } from '../../../shared/copy/entry';
+import {
+  commitEntry, dictationVocabulary, discardPending, reinterpretWithAi, resolvePending, saveEditedItem,
+  savedPending, submitEntry, type EntryResult, type PendingEntry,
+} from '../../../services/productEntry';
 import { categoryBars, categoryBreakdown, shareBlurb } from '../../../domain/stats';
 import { budgetUsage, formatUsedPct } from '../../../domain/money';
-import { revisedLine } from '../../../domain/cartLine';
-import { lineFromSpokenUnitPrice, suggestMassCoerce } from '../../../domain/units';
 import {
   initStore,
   subscribe,
@@ -49,14 +55,11 @@ import {
   getState,
   getCustomCategories,
   startTrip,
-  addItem,
-  updateItem,
+  updateActiveTripStore,
   updateActiveTripBudget,
   removeItem,
   tripTotal,
   findCartItemByName,
-  lastPriceFor,
-  suggestFromHistory,
   recentHabitSuggestions,
   getShopProfile,
   setShopProfile,
@@ -67,6 +70,8 @@ import {
 } from '../../../services/store';
 import { profileBuySuggestions } from '../../../domain/profileSuggest';
 import { ProfilePicker } from '../../../shared/ProfilePicker';
+import { BrandLogo, Illustration } from '../../../shared/assets';
+import { Icon } from '../../../shared/icons';
 import { friendlyError } from '../../../shared/appError';
 import { textMatches } from '../../../shared/searchText';
 import {
@@ -81,7 +86,6 @@ import { ExpiryPanel, useExpiryNavigation } from '../components/ExpiryPanel';
 import { MarketProposal } from '../components/MarketProposal';
 import { CompareProducts } from '../components/CompareProducts';
 import { ScrollView } from 'react-native';
-import { navPillTop } from '../../../shared/BottomNav';
 import { CheckoutSheet } from '../components/CheckoutSheet';
 import { TripStatsSheet } from '../components/TripStatsSheet';
 import { SwipeableRow } from '../components/SwipeableRow';
@@ -91,23 +95,8 @@ import {
 } from '../../../shared/BottomNav';
 import { useKeyboardInset } from '../../../shared/keyboardInset';
 
-/** SVG en data-URI: viewBox cuadrado → centro geométrico fiable en el botón. */
-const MIC_URI =
-  'data:image/svg+xml,' +
-  encodeURIComponent(
-    // translate(0,0.5): el mic es más pesado arriba; un pelín abajo se ve centrado.
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${colors.onPrimary}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(0 0.5)"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0"/><line x1="12" y1="17" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></g></svg>`,
-  );
-
 function MicGlyph() {
-  return (
-    <Image
-      source={{ uri: MIC_URI }}
-      style={glyph.icon}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    />
-  );
+  return <Icon name="mic" size={20} color={colors.onPrimary} />;
 }
 
 function StopGlyph({ color = colors.onPrimary }: { color?: string }) {
@@ -119,35 +108,6 @@ const glyph = StyleSheet.create({
   stop: { width: 11, height: 11, borderRadius: 2 },
 });
 
-function headerSvg(paths: string, stroke: string) {
-  return (
-    'data:image/svg+xml,' +
-    encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`,
-    )
-  );
-}
-
-const SEARCH_PATH =
-  '<circle cx="11" cy="11" r="7"/><line x1="20.5" y1="20.5" x2="16.2" y2="16.2"/>';
-const GEAR_PATH =
-  '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>';
-
-function HeaderGlyph({ paths, active }: { paths: string; active?: boolean }) {
-  return (
-    <Image
-      source={{ uri: headerSvg(paths, active ? colors.primary : colors.muted) }}
-      style={headerGlyph.icon}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    />
-  );
-}
-
-const headerGlyph = StyleSheet.create({
-  icon: { width: 22, height: 22 },
-});
-
 type Props = { onOpenSettings?: () => void; onExploreRecipes?: (food: string) => void };
 
 export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
@@ -155,8 +115,9 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
   const [planningView, setPlanningView] = useState<'proposal' | 'compare' | null>(null);
   const insets = useSafeAreaInsets();
   const keyboardInset = useKeyboardInset();
-  const { height: winH } = useWindowDimensions();
-  const compact = winH < 700;
+  const { width: winW } = useWindowDimensions();
+  const small = winW < layout.smallScreen;
+  const reduced = useReducedMotion();
   const [ready, setReady] = useState(false);
   const [tick, setTick] = useState(0);
   const [draft, setDraft] = useState('');
@@ -173,33 +134,36 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
   const [swipeOpenId, setSwipeOpenId] = useState<string | null>(null);
   const [trackOpen, setTrackOpen] = useState(false);
   const [trackQuery, setTrackQuery] = useState('');
-  const [pendingAsk, setPendingAsk] = useState<string | null>(null);
-  const [pendingIntent, setPendingIntent] = useState<'add' | 'update' | 'remove' | 'repeat'>('add');
-  const [pendingItem, setPendingItem] = useState<{
-    name: string;
-    qty: number;
-    unit: string;
-    amount: number | null;
-    category: string;
-    unitPrice?: number | null;
-    packQty?: number;
-    packUnit?: string;
-  } | null>(null);
+  const [pending, setPending] = useState<PendingEntry | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [storeDraft, setStoreDraft] = useState('');
+  const [storeEdit, setStoreEdit] = useState<string | null>(null);
+  const pendingItem = pending?.kind === 'price' ? pending.item : null;
   // RN tipado de TextInput cambia por SDK; solo necesitamos .focus()
   const draftRef = useRef<any>(null);
   const trackRef = useRef<any>(null);
   const applyingRef = useRef(false);
+  const listRef = useRef<FlatList<CartItem>>(null);
+  const cartY = useRef(0);
+  const [dockHeight, setDockHeight] = useState(0);
 
-  const showToast = useCallback((msg: string, tone: 'info' | 'warn' | 'error' = 'info') => {
-    showAlert(msg, tone);
+  const showToast = useCallback((msg: string, tone: 'info' | 'warn' | 'error' = 'info', icon?: FeedbackName) => {
+    showAlert(msg, tone, icon);
   }, []);
 
-  const applyTextRef = useRef<(text: string) => Promise<void>>(async () => {});
+  const applyTextRef = useRef<(text: string, source?: 'dictado' | 'manual') => Promise<void>>(async () => {});
 
   useEffect(() => {
     void initStore()
-      .then(() => setReady(true))
-      .catch((e: unknown) => showToast(friendlyError(e, 'No pudimos leer tus datos')));
+      .then(() => {
+        const saved = savedPending();
+        if (saved) {
+          setPending(saved);
+          setDraft(saved.text);
+        }
+        setReady(true);
+      })
+      .catch((e: unknown) => showToast(friendlyError(e, c.readError)));
     return subscribe(() => setTick((n) => n + 1));
   }, []);
 
@@ -213,7 +177,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
     if (!text) return;
     setDraft(text);
     if (ev.isFinal) {
-      void applyTextRef.current(text).then(() => setDraft(''));
+      void applyTextRef.current(text, 'dictado');
     }
   });
   useSpeechRecognitionEvent('error', (ev) => {
@@ -222,10 +186,10 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
     if (code === 'aborted') return;
     showToast(
       code === 'not-allowed'
-        ? 'El micrófono está bloqueado. Activa el permiso y vuelve a intentar.'
+        ? c.micBlocked
         : code === 'no-speech'
-          ? 'No te oí. Prueba otra vez o escríbelo.'
-          : 'No se pudo dictar. Escríbelo aquí.',
+          ? c.noSpeech
+          : c.dictationError,
       'warn',
     );
   });
@@ -239,7 +203,6 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
   const budget = Number(trip?.budget) || 0;
   const usage = budgetUsage(total, budget);
   const pct = usage.usedPct;
-  const over = usage.over;
 
   const shopProfile = useMemo(() => {
     void tick;
@@ -283,244 +246,56 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
     };
   }, [tick, trip]);
 
-  async function ensureTrip(): Promise<Trip> {
-    const t = getActiveTrip();
-    if (t && t.status !== 'closed') return t;
-    return startTrip({ budget: getState().settings.budgetDefault });
-  }
-
-  async function commitAdd(
-    parsedItem: {
-      name: string;
-      qty: number;
-      unit: string;
-      amount: number | null;
-      category: string;
-      qtyExplicit?: boolean;
-      amountExplicit?: boolean;
-      unitPrice?: number | null;
-      packQty?: number;
-      packUnit?: string;
-      needsConfirm?: boolean;
-      confirmReason?: string;
-    },
-    opts?: { fromHabit?: boolean },
-  ) {
-    await ensureTrip();
-    const item = { ...parsedItem };
-    const habit = suggestFromHistory(item.name);
-    const bare = !item.qtyExplicit && !item.amountExplicit;
-
-    // Solo nombre → llena qty/unidad/precio como el mes pasado / última vez.
-    if (habit && (bare || opts?.fromHabit)) {
-      if (!item.qtyExplicit || opts?.fromHabit) {
-        item.qty = habit.qty;
-        item.unit = habit.unit;
-      }
-      if (!item.amountExplicit || opts?.fromHabit) {
-        item.amount = habit.amount;
-      }
-      if (!item.category || item.category === 'otros') item.category = habit.category;
-    } else {
-      const prev = lastPriceFor(item.name);
-      if (item.amount == null && prev) {
-        const amt = prev.amountFor(Number(item.qty) || 1);
-        if (amt != null) item.amount = amt;
-        if (!item.unit || item.unit === 'und') item.unit = prev.unit;
-      }
-    }
-
-    const qty = Number(item.qty) || 1;
-    const unit = item.unit || 'und';
-    const mass = suggestMassCoerce(qty, unit);
-    if (mass) {
-      showToast(`¿${mass.from} ${formatUnit(unit, mass.from)} eran ${mass.to} ${formatUnit(unit, mass.to)}? Ábrelo y confirma la cantidad.`);
-    }
-    const existing = findCartItemByName(item.name);
-    if (existing) {
-      const sameUnit = (existing.unit || 'und') === unit;
-      if (!sameUnit) {
-        await addItem({
-          name: item.name,
-          qty,
-          unit,
-          amount: item.amount ?? null,
-          category: item.category || existing.category || 'otros',
-          unitPrice: item.unitPrice ?? null,
-          packQty: item.packQty ?? null,
-          packUnit: item.packUnit ?? null,
-        });
-        showToast(`Agregué ${item.name}`);
-        return;
-      }
-      const nextQty = Number(existing.qty) + qty;
-      const nextAmount =
-        item.amount != null && existing.amount != null
-          ? Number(existing.amount) + Number(item.amount)
-          : item.amount ?? existing.amount;
-      await updateItem(existing.id, {
-        qty: nextQty,
-        unit: existing.unit,
-        amount: nextAmount,
-        category: existing.category || item.category,
-        packQty: item.packQty ?? existing.packQty,
-        packUnit: item.packUnit ?? existing.packUnit,
-      });
-      showToast(`Sumé otra vez ${existing.name}`);
-    } else {
-      await addItem({
-        name: item.name,
-        qty,
-        unit,
-        amount: item.amount ?? null,
-        category: item.category || 'otros',
-        unitPrice: item.unitPrice ?? null,
-        packQty: item.packQty ?? null,
-        packUnit: item.packUnit ?? null,
-      });
-      if (habit && (bare || opts?.fromHabit)) showToast(`Agregué ${item.name} · ${habit.label}`);
-      else showToast(`Agregué ${item.name}`);
-    }
-  }
-
-  async function settlePending(
-    item: {
-      name: string;
-      qty: number;
-      unit: string;
-      amount: number | null;
-      category: string;
-      unitPrice?: number | null;
-      packQty?: number;
-      packUnit?: string;
-    },
-    amount: number | null,
-    intent: 'add' | 'update' | 'remove' | 'repeat',
-    unitPrice?: number,
-  ) {
-    if (intent === 'update') {
-      const tripNow = getActiveTrip();
-      const match =
-        item.name === 'producto' && tripNow?.items.length
-          ? tripNow.items[tripNow.items.length - 1]
-          : tripNow
-            ? findItemMatches(tripNow.items, item.name)[0]
-            : null;
-      if (match) {
-        await updateItem(match.id, { qty: item.qty, unit: item.unit, amount, unitPrice: unitPrice ?? null });
-        showToast(`Actualicé ${match.name}`);
-        return;
-      }
-    }
-    await commitAdd({
-      ...item,
-      amount,
-      unitPrice: unitPrice ?? item.unitPrice ?? null,
-      qtyExplicit: true,
-      amountExplicit: true,
-    });
-  }
-
-  async function applyText(text: string) {
+  async function run(task: () => Promise<EntryResult>, text?: string) {
     if (applyingRef.current) return;
     applyingRef.current = true;
     try {
-    const parsed = parseUtterance(text);
-    if (parsed.intent === 'invalid') {
-      showToast(parsed.reason || 'Esa entrada no cuadra. No cambié el carrito.', 'warn');
-      return;
-    }
-    if (parsed.intent === 'unknown' || parsed.confidence < 0.35) {
-      showToast('No entendí ese producto. Prueba así: “papa 8 mil”', 'warn');
-      return;
-    }
-    if (parsed.item?.name && !/[a-záéíóúñü]/i.test(parsed.item.name)) {
-      showToast('No entendí ese producto. Escribe el nombre, por ejemplo “papa 8 mil”.', 'warn');
-      return;
-    }
-    if (parsed.intent === 'checkout') {
-      showToast('Cuando termines, dale a Cerrar compra');
-      return;
-    }
-    if (parsed.intent === 'sync') {
-      showToast('El envío a Delfos todavía no está disponible');
-      return;
-    }
-
-    const t = await ensureTrip();
-
-    if (parsed.intent === 'update' && /\bmarca\b/.test(text.toLowerCase()) && parsed.item?.amount == null) {
-      showToast('Dime el nombre nuevo. No cambio la marca solo.');
-      return;
-    }
-
-    if (parsed.item?.needsConfirm) {
-      setPendingAsk(parsed.item.confirmReason || 'Confirma cantidad y precio antes de sumar.');
-      setPendingItem(parsed.item);
-      setPendingIntent(parsed.intent === 'update' ? 'update' : 'add');
-      setDraft(text);
-      return;
-    }
-    setPendingAsk(null);
-    setPendingItem(null);
-
-    if (parsed.intent === 'repeat' && parsed.item) {
-      const prev = findCartItemByName(parsed.item.name) || findItemMatches(t.items, parsed.item.name)[0];
-      if (!prev) {
-        showToast('No encontré ese producto para volver a comprarlo');
-        return;
+      const result = await task();
+      setPending(result.pending || savedPending());
+      if (result.pending) setDraft(result.pending.text);
+      else if (text != null) setDraft('');
+      if (result.message) {
+        const added = /^(Agregué|Sumé otra vez) /.test(result.message);
+        showToast(result.message, result.tone, added ? 'cart-added' : undefined);
       }
-      await commitAdd({
-        name: prev.name,
-        qty: prev.qty,
-        unit: prev.unit,
-        amount: prev.amount,
-        category: prev.category,
-        qtyExplicit: true,
-        amountExplicit: prev.amount != null,
-      });
-      return;
-    }
-
-    if (parsed.intent === 'add' && parsed.item) {
-      await commitAdd(parsed.item);
-      return;
-    }
-
-    if (!parsed.item) return;
-    const sameUnit =
-      parsed.item.name === 'producto'
-        ? t.items.filter((it) => it.unit === parsed.item!.unit)
-        : [];
-    const matches =
-      parsed.item.name === 'producto' && t.items.length
-        ? [sameUnit.length ? sameUnit[sameUnit.length - 1] : t.items[t.items.length - 1]]
-        : findItemMatches(t.items, parsed.item.name);
-    if (!matches.length) {
-      if (parsed.intent === 'update') {
-        await commitAdd(parsed.item);
-        return;
-      }
-      showToast('Eso no está en el carrito todavía');
-      return;
-    }
-    const m = matches[0];
-    if (parsed.intent === 'remove') {
-      await removeItem(m.id);
-      showToast('Lo quité del carrito');
-      return;
-    }
-    const next = revisedLine(m, parsed.item);
-    await updateItem(m.id, {
-      qty: next.qty,
-      unit: parsed.item.unit && parsed.item.qtyExplicit ? parsed.item.unit : m.unit,
-      amount: next.amount,
-    });
-    showToast(`Actualicé ${m.name}`);
+    } catch (err) {
+      if (text) setDraft(text);
+      showToast(friendlyError(err, c.saveError), 'warn');
     } finally {
       applyingRef.current = false;
     }
   }
+
+  function applyText(text: string, source: 'dictado' | 'manual' = 'manual') {
+    return run(() => submitEntry(text, source), text);
+  }
+
+  function resolve(choice: 'total' | 'each' | 'accept' | 'keep') {
+    if (pending) void run(() => resolvePending(pending, choice), pending.text);
+  }
+
+  function cancelPending() {
+    void run(async () => {
+      await discardPending();
+      return { message: e.cancelled };
+    }, '');
+  }
+
+  function fixPending() {
+    if (!pending) return;
+    setDraft(pending.text);
+    setPending(null);
+    openComposer();
+  }
+
+  async function askAi() {
+    if (!pending || asking) return;
+    setAsking(true);
+    await run(() => reinterpretWithAi(pending));
+    setAsking(false);
+  }
+
+  const commitAdd = (item: EntryItem, opts?: { fromHabit?: boolean }) => run(() => commitEntry(item, opts));
 
   applyTextRef.current = applyText;
 
@@ -532,7 +307,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
   }
 
   useEffect(() => {
-    if (!listening) {
+    if (!listening || reduced) {
       micPulse.stopAnimation();
       micPulse.setValue(0);
       return;
@@ -545,7 +320,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
     );
     loop.start();
     return () => loop.stop();
-  }, [listening, micPulse]);
+  }, [listening, micPulse, reduced]);
 
   function focusDraft() {
     draftRef.current?.focus();
@@ -559,6 +334,8 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
   function closeComposer() {
     if (listening) stopListening();
     setComposerOpen(false);
+    // Un borrador que se estaba corrigiendo vuelve a la vista para poder cancelarlo.
+    setPending((p) => p || savedPending());
   }
 
   async function onMic() {
@@ -569,15 +346,15 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
     try {
       setComposerOpen(true);
       if (!speechAvailable()) {
-        showToast('El micrófono no está disponible. Escríbelo aquí.');
+        showToast(c.micUnavailable);
         setTimeout(() => focusDraft(), 80);
         return;
       }
       setDraft('');
       showToast('Te escucho…');
-      await startListening('es-CO');
+      await startListening('es-CO', dictationVocabulary());
     } catch (e: unknown) {
-      showToast(friendlyError(e, 'No pudimos usar el micrófono. Escríbelo o inténtalo otra vez.'));
+      showToast(friendlyError(e, c.micError));
       setListening(false);
     }
   }
@@ -591,30 +368,28 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
     if (!Number.isFinite(n) || n < 0) return;
     const current = Number(getActiveTrip()?.budget) || 0;
     void updateActiveTripBudget(n).then(() => {
-      if (n !== current) showToast('Presupuesto actualizado');
+      if (n !== current) showToast(c.budgetUpdated, 'info', 'budget');
     });
   }
 
   async function onStart() {
     const raw = String(startBudget).replace(/\D/g, '');
     const budget = raw ? Number(raw) : getState().settings.budgetDefault;
-    await startTrip({ budget });
-    showToast('Mercado abierto. Ya puedes agregar productos.');
+    await startTrip({ budget, storeName: storeDraft });
+    setStoreDraft('');
+    showToast(c.started);
   }
 
   function onFinish() {
     const t = getActiveTrip();
     if (!t?.items?.length) {
-      showToast('Agrega al menos un producto antes de cerrar la compra');
+      showToast(c.closeEmpty);
       return;
     }
     setCheckoutOpen(true);
   }
 
   async function quickHabit(h: HistorySuggestion) {
-    if (applyingRef.current) return;
-    applyingRef.current = true;
-    try {
     await commitAdd(
       {
         name: h.name,
@@ -627,9 +402,6 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
       },
       { fromHabit: true },
     );
-    } finally {
-      applyingRef.current = false;
-    }
   }
 
   async function quickProfileHint(h: {
@@ -639,9 +411,6 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
     amount: number | null;
     category: string;
   }) {
-    if (applyingRef.current) return;
-    applyingRef.current = true;
-    try {
     await commitAdd(
       {
         name: h.name,
@@ -654,23 +423,57 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
       },
       { fromHabit: true },
     );
-    showToast(`Agregué ${h.name}`);
-    } finally {
-      applyingRef.current = false;
-    }
   }
 
   if (!ready) {
     return (
       <View style={[styles.root, styles.center]}>
+        <FeedbackIcon name="processing" size="alert" />
         <ActivityIndicator color={colors.primary} />
       </View>
     );
   }
 
   const allItems = [...(trip?.items || [])].reverse();
+  const refOf = (it: CartItem) => itemRef(trip?.items || [], (trip?.items || []).indexOf(it));
+  const missing = allItems.filter((it) => it.amount == null).length;
+  const storeName = trip?.storeName && trip.storeName !== 'MercApp' ? trip.storeName : '';
+  const commitStore = () => {
+    if (storeEdit == null) return;
+    const value = storeEdit;
+    setStoreEdit(null);
+    void updateActiveTripStore(value);
+  };
+  const pendingHead = (
+    <View style={styles.confirmHead}>
+      <Text style={styles.dockTotalLabel}>{e.draft}</Text>
+      <Button
+        label={e.cancel}
+        accessibilityLabel={e.cancelLabel}
+        icon="close"
+        variant="ghost"
+        disabled={asking}
+        onPress={cancelPending}
+        style={{ paddingHorizontal: space.sm, gap: space.xs }}
+      />
+    </View>
+  );
+  const dockTotal = allItems.length ? (
+    <Pressable
+      onPress={onFinish}
+      accessibilityRole="button"
+      accessibilityLabel={`${e.dockTotal(allItems.length)} ${formatCop(total)}`}
+      testID="dock-total"
+      style={styles.dockTotal}
+    >
+      <Text style={styles.dockTotalLabel} numberOfLines={1}>
+        {e.dockTotal(allItems.length)}{missing ? ` · ${e.dockMissing(missing)}` : ''}
+      </Text>
+      <Text style={[styles.dockTotalValue, usage.over && { color: colors.danger }]} accessibilityLiveRegion="polite">{formatCop(total)}</Text>
+    </Pressable>
+  ) : null;
   const items = trackQuery.trim()
-    ? allItems.filter((it) => textMatches(it.name || '', trackQuery))
+    ? allItems.filter((it) => textMatches(it.name || '', trackQuery) || trackQuery.trim().replace('#', '') === String(refOf(it)))
     : allItems;
 
   const suggestionInner =
@@ -683,27 +486,28 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
             </Text>
             <View style={styles.chipsRow}>
               {habits.map((h) => {
-                const meta = categoryMeta(h.category, liveCats.catalog);
                 return (
                   <Pressable
                     key={h.name}
-                    style={({ pressed }) => [styles.habitCard, pressed && { transform: [{ scale: 0.985 }] }]}
+                    style={({ pressed }) => [styles.habitCard, pressed && (reduced ? { opacity: 0.85 } : { transform: [{ scale: motion.pressScale }] })]}
                     onPress={() => void quickHabit(h)}
+                    accessibilityRole="button"
                   >
-                    <Text style={styles.habitEmoji}>{meta.emoji}</Text>
+                    <ProductIcon name={h.name} category={h.category} size={28} />
                     <View style={styles.habitBody}>
-                      <Text style={styles.habitName} numberOfLines={1}>
+                      <Text style={styles.habitName}>
                         {h.name}
                       </Text>
-                      <Text style={styles.habitMeta} numberOfLines={1}>
+                      <Text style={styles.habitMeta}>
                         {formatQty(h.qty, h.unit)}
                       </Text>
                       {h.amount != null && (
-                        <Text style={styles.habitAmt} numberOfLines={1}>
+                        <Text style={styles.habitAmt}>
                           {formatCop(h.amount)}
                         </Text>
                       )}
                     </View>
+                    <Icon name="plus" size={18} color={colors.primary} />
                   </Pressable>
                 );
               })}
@@ -717,30 +521,30 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
             ) : null}
             <View style={styles.chipsRow}>
               {profileHints.map((h) => {
-                const meta = categoryMeta(h.category, liveCats.catalog);
                 return (
                   <Pressable
                     key={`hint-${h.name}`}
                     style={({ pressed }) => [
                       styles.habitCard,
-                      styles.hintCard,
-                      pressed && { transform: [{ scale: 0.985 }] },
+                                            pressed && (reduced ? { opacity: 0.85 } : { transform: [{ scale: motion.pressScale }] }),
                     ]}
                     onPress={() => void quickProfileHint(h)}
+                    accessibilityRole="button"
                   >
-                    <Text style={styles.habitEmoji}>{meta.emoji}</Text>
+                    <ProductIcon name={h.name} category={h.category} size={28} />
                     <View style={styles.habitBody}>
-                      <Text style={styles.habitName} numberOfLines={1}>
+                      <Text style={styles.habitName}>
                         {h.name}
                       </Text>
-                      <Text style={styles.habitMeta} numberOfLines={1}>
+                      <Text style={styles.habitMeta}>
                         {h.why}
                       </Text>
-                      <Text style={styles.habitAmt} numberOfLines={1}>
+                      <Text style={styles.habitAmt}>
                         {formatQty(h.qty, h.unit)}
                         {h.amount != null ? ` · ${formatCop(h.amount)}` : ''}
                       </Text>
                     </View>
+                    <Icon name="plus" size={18} color={colors.primary} />
                   </Pressable>
                 );
               })}
@@ -750,41 +554,73 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
       </View>
     ) : null;
 
-  const suggestionBlock = suggestionInner ? (
-    <ExpandableSection
-      title={uiCopy.ideasTitle}
-      subtitle={uiCopy.ideasProfile(shopProfileMeta(shopProfile).label)}
-    >
-      {suggestionInner}
-    </ExpandableSection>
-  ) : null;
+  const suggestionBlock = (
+    <View style={styles.recommendations}>
+      <Text style={typography.section} accessibilityRole="header">{uiCopy.ideasTitle}</Text>
+      <Text style={[typography.label, { marginTop: space.sm, marginBottom: space.sm }]}>
+        {uiCopy.planning.suggestionStyle}
+      </Text>
+      <ProfilePicker
+        compact
+        value={shopProfile}
+        onChange={(id) => {
+          void setShopProfile(id).then(() =>
+            showToast(shopProfileMeta(id).chip),
+          );
+        }}
+      />
+      {suggestionInner ? (
+        <ExpandableSection
+          title={uiCopy.ideasProfile(shopProfileMeta(shopProfile).label)}
+          style={{ marginHorizontal: 0, marginTop: space.md, marginBottom: 0 }}
+        >
+          {suggestionInner}
+        </ExpandableSection>
+      ) : (
+        <Text style={[typography.body, { color: colors.secondary, marginTop: space.sm }]}>{c.noSuggestions}</Text>
+      )}
+    </View>
+  );
 
-  const budgetMessage =
-    budget <= 0
-      ? uiCopy.budgetNone
-      : over
-        ? uiCopy.budgetOver(formatCop(usage.excess))
-        : pct >= 80
-          ? uiCopy.budgetLow(formatCop(usage.remaining))
-          : uiCopy.budgetLeft(formatCop(usage.remaining));
-  const budgetTone = budget <= 0 ? 'none' : over ? 'over' : pct >= 80 ? 'low' : 'ok';
+  const pageTitle = (
+    <View style={styles.pageTitle}>
+      <Text style={typography.title} accessibilityRole="header">{c.title}</Text>
+      <Text style={[typography.body, { color: colors.secondary }]}>
+        {trip ? c.subtitleActive : c.subtitleInactive}
+      </Text>
+    </View>
+  );
 
   const planningActions = (
-    <View style={{ paddingHorizontal: trip ? space.lg : 0, marginVertical: space.sm, gap: space.sm }}>
-      <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <Button
-          label={uiCopy.proposal.title}
-          onPress={() => setPlanningView('proposal')}
-          style={{ flex: 1, minWidth: 0, paddingHorizontal: space.sm }}
-          wrap
-        />
-        <Button
-          label={uiCopy.compare.title}
-          variant="ghost"
-          onPress={() => setPlanningView('compare')}
-          style={{ flex: 1, minWidth: 0, paddingHorizontal: space.sm }}
-          wrap
-        />
+    <View style={{ paddingHorizontal: space.lg, marginTop: space.md, gap: space.md }}>
+      <View style={styles.bentoRow}>
+        {([
+          { id: 'proposal', label: uiCopy.proposal.title, image: 'propuesta-lista', bg: colors.plan, fg: colors.onPlan },
+          { id: 'compare', label: uiCopy.compare.title, image: 'comparar-productos', bg: colors.compare, fg: colors.onCompare },
+        ] as const).map((action) => (
+          <Pressable
+            key={action.id}
+            onPress={() => setPlanningView(action.id)}
+            accessibilityRole="button"
+            accessibilityLabel={action.label}
+            style={({ pressed }) => [
+              styles.actionTile,
+              { backgroundColor: action.bg },
+              small && { padding: space.md },
+              pressed && { opacity: 0.92, transform: reduced ? [] : [{ scale: motion.pressScale }] },
+            ]}
+          >
+            <Text style={[styles.actionTitle, { color: action.fg }, small && { fontSize: 15, lineHeight: 20 }]}>
+              {action.label}
+            </Text>
+            <View style={styles.actionBottom}>
+              <View style={styles.actionArrow}>
+                <Icon name="arrow-right" size={17} color={action.id === 'proposal' ? colors.plan : colors.onCompare} />
+              </View>
+              <Illustration name={action.image} size={small ? 56 : 68} />
+            </View>
+          </Pressable>
+        ))}
       </View>
       {!trackQuery.trim() ? <ExpiryPanel navigation={expiryNavigation} onExploreRecipes={onExploreRecipes} /> : null}
     </View>
@@ -795,9 +631,9 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
       style={[
         styles.root,
         {
-          paddingTop: insets.top + (compact ? 4 : 8),
+          paddingTop: insets.top + space.sm,
           paddingBottom: trip
-            ? floatingDockBottom(insets.bottom) + keyboardInset + (composerOpen ? 128 : FAB_SIZE + 36)
+            ? floatingDockBottom(insets.bottom) + keyboardInset + (dockHeight || (composerOpen ? 128 : FAB_SIZE + 36)) + space.sm
             : 0,
         },
       ]}
@@ -806,19 +642,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
 
       <View style={styles.brandRow}>
         <TourTarget id="tour-brand" style={styles.brandTour}>
-          <View style={styles.brandLockup} accessibilityLabel={uiCopy.brand}>
-            <View style={styles.brandMarkWrap}>
-              <Image
-                source={require('../../../../assets/mercapp-mark.png')}
-                style={styles.brandMark}
-                resizeMode="contain"
-              />
-            </View>
-            <Text style={styles.brandWord}>
-              <Text style={styles.brandMerc}>Merc</Text>
-              <Text style={styles.brandApp}>App</Text>
-            </Text>
-          </View>
+          <BrandLogo width={small ? 136 : 156} />
         </TourTarget>
         <View style={{ flex: 1 }} />
         {!!trip && (
@@ -827,68 +651,80 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
               setTrackOpen((v) => {
                 const next = !v;
                 if (!next) setTrackQuery('');
-                else setTimeout(() => trackRef.current?.focus?.(), 80);
+                else setTimeout(() => {
+                  listRef.current?.scrollToOffset({ offset: cartY.current, animated: !reduced });
+                  trackRef.current?.focus?.();
+                }, 80);
                 return next;
               });
             }}
             accessibilityLabel={uiCopy.searchCart}
             selected={trackOpen}
           >
-            <HeaderGlyph paths={SEARCH_PATH} active={trackOpen} />
+            <Icon name="search" size={22} color={trackOpen ? colors.primary : colors.secondary} />
           </IconButton>
         )}
         {onOpenSettings && (
           <IconButton onPress={onOpenSettings} accessibilityLabel={uiCopy.settings}>
-            <HeaderGlyph paths={GEAR_PATH} />
+            <Icon name="sliders-horizontal" size={22} />
           </IconButton>
         )}
-      </View>
-
-      <View style={styles.profileHome}>
-        <ProfilePicker
-          compact
-          value={shopProfile}
-          onChange={(id) => {
-            void setShopProfile(id).then(() =>
-              showToast(shopProfileMeta(id).chip),
-            );
-          }}
-        />
       </View>
 
       {!trip ? (
         <ScrollView
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: navPillTop(insets.bottom) + space.lg }}
+          contentContainerStyle={{ paddingBottom: space.lg }}
         >
-        <EmptyState
-          icon="🛒"
-          title={uiCopy.startTitle}
-          text={uiCopy.startText}
-          action={
-            <View style={styles.startBudget}>
-              <Text style={styles.startBudgetLabel}>{uiCopy.startBudget}</Text>
-              <Input
-                value={startBudget ? Number(startBudget).toLocaleString('es-CO') : ''}
-                onChangeText={(t) => setStartBudget(t.replace(/[^\d]/g, ''))}
-                keyboardType="number-pad"
-                placeholder="200.000"
-                accessibilityLabel={uiCopy.startBudget}
-                returnKeyType="done"
-                onSubmitEditing={() => void onStart()}
-              />
-              <Text style={styles.startBudgetHint}>{uiCopy.startBudgetHint}</Text>
-              <TourTarget id="tour-start">
-                <Button label={uiCopy.startCta} onPress={() => void onStart()} />
-              </TourTarget>
+        {pageTitle}
+        <Surface tone="brand" style={[styles.hero, small && { padding: space.lg }]}>
+          <View style={{ gap: space.xs }}>
+            <View style={styles.heroMain}>
+              <Text style={[typography.section, styles.flex, { color: colors.onPrimary }, small && { fontSize: 18, lineHeight: 23 }]} accessibilityRole="header">{uiCopy.startTitle}</Text>
+              <Illustration name="presupuesto" size={small ? 56 : 80} />
             </View>
-          }
-        />
+            <Text style={styles.heroText}>{uiCopy.startText}</Text>
+          </View>
+          <View style={styles.startBudget}>
+            <Text style={styles.startBudgetLabel}>{uiCopy.startBudget}</Text>
+            <Input
+              value={startBudget ? Number(startBudget).toLocaleString('es-CO') : ''}
+              onChangeText={(t) => setStartBudget(t.replace(/[^\d]/g, ''))}
+              keyboardType="number-pad"
+              placeholder={c.budgetPlaceholder}
+              accessibilityLabel={uiCopy.startBudget}
+              returnKeyType="done"
+              onSubmitEditing={() => void onStart()}
+            />
+            <Text style={[typography.caption, { color: colors.onPrimary }]}>{uiCopy.startBudgetHint}</Text>
+            <Text style={styles.startBudgetLabel}>{e.store}</Text>
+            <Input
+              value={storeDraft}
+              onChangeText={setStoreDraft}
+              placeholder={e.storePlaceholder}
+              accessibilityLabel={e.store}
+              maxLength={80}
+              returnKeyType="done"
+              onSubmitEditing={() => void onStart()}
+            />
+            <TourTarget id="tour-start">
+              <Button
+                label={uiCopy.startCta}
+                variant="secondary"
+                icon="arrow-right"
+                onPress={() => void onStart()}
+                style={{ minHeight: layout.primaryButtonHeight, borderColor: colors.surface }}
+              />
+            </TourTarget>
+          </View>
+        </Surface>
         {planningActions}
+        {suggestionBlock}
         </ScrollView>
       ) : (
         <FlatList
+          ref={listRef}
           style={styles.listFlex}
           data={items}
           keyExtractor={(it) => it.id}
@@ -897,15 +733,40 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
             <View>
-              <BentoGrid>
-                <SummaryCard label={uiCopy.totalLabel} amount={formatCop(total)} />
-                <View style={styles.bentoRow}>
-                  <BudgetCard
-                    label={uiCopy.budgetLabel}
-                    amount={
-                      budgetEdit == null ? (
-                        formatCop(budget)
-                      ) : (
+              {pageTitle}
+              <Surface tone="brand" style={[styles.hero, small && { padding: space.lg }]}>
+                <View style={styles.heroMain}>
+                  <View style={styles.flex}>
+                    <Text style={[typography.label, { color: colors.onPrimary }]}>{uiCopy.totalLabel}</Text>
+                    <Money
+                      value={total}
+                      size="hero"
+                      tone="brand"
+                      style={[
+                        { marginVertical: space.xs },
+                        (small || formatCop(total).length > 9) && { fontSize: 28, lineHeight: 34 },
+                      ]}
+                    />
+                    {budgetEdit == null ? (
+                      <Pressable
+                        onPress={() => {
+                          const next = String(budget || '');
+                          budgetEditRef.current = next;
+                          setBudgetEdit(next);
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel={uiCopy.editBudget}
+                        accessibilityHint={budget > 0 ? uiCopy.common.budget(formatCop(budget)) : uiCopy.budgetNone}
+                        style={({ pressed }) => [styles.budgetHit, pressed && { opacity: 0.8 }]}
+                      >
+                        <Text style={styles.heroBudget}>
+                          {budget > 0 ? uiCopy.common.budget(formatCop(budget)) : c.setBudget}
+                        </Text>
+                        <Icon name="chevron-right" size={16} color={colors.onPrimary} />
+                      </Pressable>
+                    ) : (
+                      <View style={{ gap: space.xs, marginVertical: space.xs }}>
+                        <Text style={[typography.label, { color: colors.onPrimary }]}>{uiCopy.budgetLabel}</Text>
                         <TextInput
                           value={budgetEdit}
                           onChangeText={(t) => {
@@ -915,81 +776,132 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
                           keyboardType="number-pad"
                           selectTextOnFocus
                           autoFocus
+                          returnKeyType="done"
+                          accessibilityLabel={uiCopy.editBudget}
                           onSubmitEditing={commitTripBudget}
                           onBlur={commitTripBudget}
                           style={styles.budgetInput}
                         />
-                      )
-                    }
-                    usedLabel={budget > 0 ? uiCopy.budgetUsed(formatUsedPct(pct)) : uiCopy.budgetNone}
-                    pct={budget > 0 ? pct : 0}
-                    over={over}
-                    onPress={() => {
-                      const next = String(budget || '');
-                      budgetEditRef.current = next;
-                      setBudgetEdit(next);
-                    }}
-                    editing={budgetEdit != null}
-                  />
-                  <ProductCountCard
-                    label={uiCopy.productsLabel}
-                    count={trip.items.length}
-                    hint={uiCopy.productsInCart}
-                  />
+                      </View>
+                    )}
+                  </View>
+                  {budgetEdit == null ? (
+                    <Illustration name="proponer-mercado" size={small ? 72 : formatCop(total).length > 9 ? 72 : 104} />
+                  ) : null}
                 </View>
-              </BentoGrid>
-              <BudgetIndicator text={budgetMessage} tone={budgetTone} />
+                {budget > 0 ? (
+                  <View style={{ gap: space.xs }}>
+                    <BudgetProgress spent={total} budget={budget} />
+                    <Text style={[typography.caption, { color: colors.onPrimary, textAlign: 'right', fontVariant: ['tabular-nums'] }]}>
+                      {uiCopy.budgetUsed(formatUsedPct(pct))}
+                    </Text>
+                  </View>
+                ) : null}
+                {storeEdit == null ? (
+                  <Pressable
+                    onPress={() => setStoreEdit(storeName)}
+                    accessibilityRole="button"
+                    accessibilityLabel={storeName ? `${e.editStore}: ${storeName}` : e.addStore}
+                    style={({ pressed }) => [styles.budgetHit, pressed && { opacity: 0.8 }]}
+                  >
+                    <Text style={styles.heroBudget} numberOfLines={1}>{storeName || e.addStore}</Text>
+                    <Icon name="chevron-right" size={16} color={colors.onPrimary} />
+                  </Pressable>
+                ) : (
+                  <TextInput
+                    value={storeEdit}
+                    onChangeText={setStoreEdit}
+                    placeholder={e.storePlaceholder}
+                    placeholderTextColor={colors.muted}
+                    autoFocus
+                    maxLength={80}
+                    returnKeyType="done"
+                    accessibilityLabel={e.editStore}
+                    onSubmitEditing={commitStore}
+                    onBlur={commitStore}
+                    style={[styles.budgetInput, { fontSize: 16 }]}
+                  />
+                )}
+              </Surface>
               {planningActions}
 
-              {liveCats.bars.length > 0 && !compact && (
+              <View style={styles.cartHeader} onLayout={(e) => { cartY.current = e.nativeEvent.layout.y; }}>
+                <Text style={[typography.section, styles.flex]} accessibilityRole="header">
+                  {trackQuery.trim()
+                    ? uiCopy.cartSearchCount(items.length, allItems.length)
+                    : <>{c.cart}<Text style={styles.cartCount}>{c.cartCount(allItems.length)}</Text></>}
+                </Text>
+                <Button
+                  label={uiCopy.addProduct}
+                  icon="plus"
+                  variant="ghost"
+                  onPress={openComposer}
+                  accessibilityLabel={c.addToCart}
+                  style={{ paddingHorizontal: space.sm, gap: space.xs }}
+                />
+              </View>
+
+              {trackOpen && (
+                <View style={styles.trackRow}>
+                  <Input
+                    inputRef={trackRef}
+                    style={styles.trackInput}
+                    value={trackQuery}
+                    onChangeText={setTrackQuery}
+                    placeholder={uiCopy.searchPlaceholder}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    clearButtonMode="while-editing"
+                    accessibilityLabel={uiCopy.searchPlaceholder}
+                  />
+                  <IconButton
+                    icon="close"
+                    accessibilityLabel={c.clearSearch}
+                    onPress={() => {
+                      setTrackQuery('');
+                      setTrackOpen(false);
+                    }}
+                  />
+                </View>
+              )}
+            </View>
+          }
+          ListFooterComponent={
+            <View>
+              {liveCats.bars.length > 0 && (
                 <View style={styles.statsBtnRow}>
                   <Pressable
                     onPress={() => setTripStatsOpen(true)}
                     style={({ pressed }) => [styles.statsBtn, pressed && { opacity: 0.75 }]}
                     accessibilityRole="button"
-                    accessibilityLabel="Ver cómo va esta compra"
+                    accessibilityLabel={c.stats}
                   >
+                    <Icon name="chart-no-axes-combined" size={20} color={colors.secondary} />
                     <Text style={styles.statsBtnTxt}>{uiCopy.tripStats}</Text>
+                    <Icon name="chevron-right" size={18} color={colors.secondary} />
                   </Pressable>
                 </View>
               )}
-
-              {trackOpen && (
-                <Input
-                  inputRef={trackRef}
-                  style={styles.trackInput}
-                  value={trackQuery}
-                  onChangeText={setTrackQuery}
-                  placeholder={uiCopy.searchPlaceholder}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  clearButtonMode="while-editing"
-                  accessibilityLabel={uiCopy.searchPlaceholder}
-                />
-              )}
-              {allItems.length > 0 ? (
-                <Text style={styles.listTitle}>
-                  {trackQuery.trim()
-                    ? uiCopy.cartSearchCount(items.length, allItems.length)
-                    : uiCopy.cartTitle}
-                </Text>
-              ) : null}
+              {!trackQuery.trim() ? suggestionBlock : null}
             </View>
           }
-          ListFooterComponent={suggestionBlock ?? undefined}
           ListEmptyComponent={
-            <EmptyState
-              icon="🧺"
-              title={trackQuery.trim() ? uiCopy.emptySearchTitle : uiCopy.emptyCartTitle}
-              text={trackQuery.trim() ? uiCopy.emptySearchText : uiCopy.emptyCartText}
-            />
+            <View style={styles.cartEmpty}>
+              {trackQuery.trim() ? <FeedbackIcon name="empty-search" size="empty" /> : null}
+              <Text style={typography.section}>{trackQuery.trim() ? uiCopy.emptySearchTitle : uiCopy.emptyCartTitle}</Text>
+              <Text style={[typography.body, { color: colors.secondary }]}>
+                {trackQuery.trim() ? uiCopy.emptySearchText : uiCopy.emptyCartText}
+              </Text>
+            </View>
           }
           renderItem={({ item, index }) => {
             const meta = categoryMeta(item.category, liveCats.catalog);
             const edge =
               items.length === 1 ? 'only' : index === 0 ? 'first' : index === items.length - 1 ? 'last' : 'middle';
-            const pack = item.packQty ? ` · ${item.packQty} ${item.packUnit || 'unidad'} cada uno` : '';
+            const pack = item.packQty ? c.pack(String(item.packQty).replace('.', ','), formatUnit(item.packUnit || c.unit, item.packQty)) : '';
             const review = item.needsReview ? ` · ${uiCopy.reviewQty}` : '';
+            const detail = describeLine(item);
+            const brand = item.brand && !item.name.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').includes(item.brand.toLowerCase()) ? ` · ${item.brand}` : '';
             return (
               <View style={styles.cartRow}>
                 <SwipeableRow
@@ -1002,23 +914,28 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
                     const go = () => {
                       void removeItem(item.id).then(() => {
                         setSwipeOpenId(null);
-                        showToast(`Quité ${item.name}`);
+                        showToast(c.removed(item.name), 'info', 'delete');
                       });
                     };
-                    if (Platform.OS === 'web') {
-                      if (typeof window === 'undefined' || window.confirm(`¿Quitar ${item.name} del carrito?`)) go();
-                      return;
-                    }
-                    Alert.alert('Quitar producto', `¿Quitar ${item.name} del carrito?`, [
-                      { text: 'Mejor no', style: 'cancel', onPress: () => setSwipeOpenId(null) },
-                      { text: 'Quitar', style: 'destructive', onPress: go },
-                    ]);
+                    void askConfirm({
+                      title: c.removeProduct,
+                      message: c.removeQuestion(item.name),
+                      confirmLabel: c.remove,
+                      cancelLabel: c.cancelRemove,
+                      destructive: true,
+                      icon: 'delete',
+                    }).then((ok) => {
+                      if (ok) go();
+                      else setSwipeOpenId(null);
+                    });
                   }}
                 >
                   <ProductRow
                     icon={meta.emoji}
+                    category={item.category}
+                    photo={item.photoDataUrl}
                     name={item.name}
-                    meta={`${formatQty(item.qty, item.unit)}${review}${pack}${item.brand ? ` · ${item.brand}` : ''}${item.amount == null && item.estimatedAmount ? ` · ${uiCopy.planning.estimated(formatCop(item.estimatedAmount))}` : ''}`}
+                    meta={`#${refOf(item)} · ${formatQty(item.qty, item.unit)} · ${meta.label}${review}${pack}${detail ? ` · ${detail}` : ''}${brand}${item.amount == null && item.estimatedAmount ? ` · ${uiCopy.planning.estimated(formatCop(item.estimatedAmount))}` : ''}`}
                     amount={item.amount == null ? (item.estimatedAmount ? uiCopy.planning.pending : uiCopy.noPrice) : formatCop(item.amount)}
                     missing={item.amount == null}
                     edge={edge}
@@ -1033,117 +950,113 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
       {trip && (
         <View
           pointerEvents="box-none"
+          onLayout={(e) => setDockHeight(Math.ceil(e.nativeEvent.layout.height))}
           style={[
             styles.dock,
             {
               bottom: floatingDockBottom(insets.bottom) + keyboardInset,
-              left: Math.max(space.lg, insets.left),
-              right: Math.max(space.lg, insets.right),
+              left: composerOpen && winW < 360 ? space.sm : space.lg,
+              right: composerOpen && winW < 360 ? space.sm : space.lg,
             },
           ]}
         >
-          {pendingAsk && pendingItem ? (
+          {pending && pending.kind !== 'price' ? (
+            <View style={styles.confirmCard} testID="entry-review">
+              {pendingHead}
+              <Text style={styles.confirmAsk} accessibilityLiveRegion="polite">{pending.ask}</Text>
+              <View style={[styles.confirmRow, { flexWrap: 'wrap' }]}>
+                <Button
+                  label={pending.suggestion ? e.useBrand(pending.suggestion.word) : e.accept}
+                  variant="plan" wrap disabled={asking} onPress={() => resolve('accept')} style={styles.reviewBtn}
+                />
+                {pending.suggestion ? (
+                  <Button label={e.keepHeard(pending.suggestion.heard)} variant="secondary" wrap onPress={() => resolve('keep')} style={styles.reviewBtn} />
+                ) : (
+                  <Button label={e.fix} variant="secondary" wrap disabled={asking} onPress={fixPending} style={styles.reviewBtn} />
+                )}
+              </View>
+              {pending.canUseAi ? <Button label={asking ? e.thinking : e.useAi} variant="ghost" disabled={asking} onPress={() => void askAi()} /> : null}
+            </View>
+          ) : null}
+          {pending && pendingItem ? (
             <View style={styles.confirmCard}>
-              <Text style={styles.confirmAsk}>{pendingAsk}</Text>
+              {pendingHead}
+              <Text style={styles.confirmAsk}>{pending.ask}</Text>
               <View style={styles.confirmRow}>
                 <Pressable
-                  onPress={() => {
-                    if (applyingRef.current) return;
-                    const item = pendingItem;
-                    setPendingAsk(null);
-                    setPendingItem(null);
-                    setDraft('');
-                    const low = item.amount != null && item.amount > 0 && item.amount < 100;
-                    const amount = low ? Number(item.amount) * 1000 : item.amount;
-                    applyingRef.current = true;
-                    void settlePending(item, amount, pendingIntent).finally(() => {
-                      applyingRef.current = false;
-                    });
-                  }}
+                  onPress={() => resolve('total')}
                   style={({ pressed }) => [styles.confirmBtn, pressed && { opacity: 0.85 }]}
                   accessibilityRole="button"
-                  accessibilityLabel="El precio era el total"
+                  accessibilityLabel={c.totalPrice}
                 >
                   <Text style={styles.confirmBtnTxt}>
                     {pendingItem.amount != null && pendingItem.amount < 100
-                      ? `${pendingItem.amount} mil en total`
-                      : 'Era el total'}
+                      ? c.thousandsTotal(pendingItem.amount)
+                      : c.wasTotal}
                   </Text>
                 </Pressable>
                 <Pressable
-                  onPress={() => {
-                    if (applyingRef.current) return;
-                    const item = pendingItem;
-                    const raw = Number(item.amount) || 0;
-                    const unitPrice = raw > 0 && raw < 100 ? raw * 1000 : raw;
-                    setPendingAsk(null);
-                    setPendingItem(null);
-                    setDraft('');
-                    applyingRef.current = true;
-                    void settlePending(
-                      item,
-                      lineFromSpokenUnitPrice(Number(item.qty) || 1, item.unit, unitPrice),
-                      pendingIntent,
-                      unitPrice,
-                    ).finally(() => {
-                      applyingRef.current = false;
-                    });
-                  }}
+                  onPress={() => resolve('each')}
                   style={({ pressed }) => [styles.confirmBtn, pressed && { opacity: 0.85 }]}
                   accessibilityRole="button"
-                  accessibilityLabel="El precio era de cada uno"
+                  accessibilityLabel={c.unitPrice}
                 >
                   <Text style={styles.confirmBtnTxt}>
                     {pendingItem.unit === 'lb'
-                      ? 'Era la libra'
+                      ? c.wasPound
                       : pendingItem.unit === 'kg' || pendingItem.unit === 'g'
-                        ? 'Era el kilo'
+                        ? c.wasKilo
                         : pendingItem.unit === 'lt' || pendingItem.unit === 'ml'
-                          ? 'Era el litro'
+                          ? c.wasLiter
                           : pendingItem.amount != null && pendingItem.amount < 100
-                            ? `${pendingItem.amount} mil cada uno`
-                            : 'Era cada uno'}
+                            ? c.thousandsEach(pendingItem.amount)
+                            : c.wasEach}
                   </Text>
                 </Pressable>
               </View>
             </View>
           ) : null}
           {composerOpen ? (
-            <View style={styles.composer}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.xs }}>
+            <View style={[styles.composer, winW < 360 && { paddingHorizontal: space.xs }]}>
+              {dockTotal}
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: winW < 360 ? 0 : space.xs, marginBottom: space.xs }}>
                 <Button
                   label={uiCopy.closeTrip}
-                  variant="ghost"
+                  variant="secondary"
                   onPress={onFinish}
                   disabled={!trip?.items?.length}
+                  style={{ flexShrink: 1, paddingHorizontal: winW < 360 ? space.xs + 2 : space.sm }}
                 />
                 <Button
                   label={uiCopy.expiry.composer}
                   accessibilityLabel={uiCopy.expiry.composerLabel}
                   variant="ghost"
+                  style={{ flexShrink: 1, marginLeft: 'auto', paddingHorizontal: winW < 360 ? 2 : space.xs }}
                   disabled={listening}
                   onPress={() => setExpiryDraft(draft)}
                 />
-              </View>
-              <View style={styles.composerRow}>
                 <Pressable
                   onPress={closeComposer}
                   style={({ pressed }) => [styles.composerClose, pressed && { opacity: 0.75 }]}
                   accessibilityRole="button"
-                  accessibilityLabel="Cerrar barra de escritura"
+                  accessibilityLabel={c.closeComposer}
                 >
-                  <Text style={styles.composerCloseTxt}>✕</Text>
+                  <Icon name="close" size={20} color={colors.secondary} />
                 </Pressable>
+              </View>
+              <View style={styles.composerRow}>
                 <TextInput
                   ref={draftRef}
                   style={styles.composerInput}
                   value={draft}
                   onChangeText={setDraft}
-                  placeholder={listening ? 'Te escucho…' : 'Ej: papa 8 mil'}
+                  placeholder={listening ? c.listening : c.composerPlaceholder}
                   placeholderTextColor={colors.muted}
                   returnKeyType="done"
                   onSubmitEditing={() => void submitDraft()}
                   editable={!listening}
+                  accessibilityLabel={c.composerLabel}
+                  submitBehavior="submit"
                 />
                 <View style={styles.micWrap}>
                   {listening && (
@@ -1172,35 +1085,51 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
                     style={({ pressed }) => [
                       styles.mic,
                       listening && styles.micOn,
-                      pressed && { transform: [{ scale: 0.96 }] },
+                      pressed && (reduced ? { opacity: 0.85 } : { transform: [{ scale: motion.pressScale }] }),
                     ]}
                     onPress={() => void onMic()}
                     accessibilityRole="button"
-                    accessibilityLabel={listening ? 'Detener dictado' : 'Dictar con la voz'}
+                    accessibilityLabel={listening ? c.stopListening : c.dictate}
                     accessibilityState={{ selected: listening }}
                   >
                     {listening ? <StopGlyph /> : <MicGlyph />}
                   </Pressable>
                 </View>
+                {!!draft.trim() && !listening ? (
+                  <Pressable
+                    style={({ pressed }) => [styles.composerSubmit, pressed && { opacity: 0.85 }]}
+                    onPress={() => void submitDraft()}
+                    accessibilityRole="button"
+                    accessibilityLabel={c.submit}
+                  >
+                    <Icon name="arrow-up" size={22} color={colors.onPrimary} />
+                  </Pressable>
+                ) : null}
               </View>
-              {listening && <Text style={styles.listenHint}>Te escucho · toca para cortar</Text>}
+              {listening && <Text style={styles.listenHint}>{c.listeningHint}</Text>}
             </View>
           ) : (
+            <View style={[styles.fabBox, dockTotal && { borderRadius: radius.lg }]}>
+            {dockTotal}
             <View style={styles.fabRow}>
               <Button
                 label={uiCopy.closeTrip}
-                variant="ghost"
+                variant="secondary"
                 onPress={onFinish}
                 disabled={!trip?.items?.length}
+                style={{ flex: 1, minWidth: 0, minHeight: layout.primaryButtonHeight, paddingHorizontal: space.sm }}
+                wrap
               />
               <View style={styles.addGrow}>
                 <Button
-                  label={`+  ${uiCopy.addProduct}`}
+                  label={uiCopy.addProduct}
+                  icon="plus"
                   onPress={openComposer}
                   accessibilityLabel={uiCopy.addProductA11y}
-                  style={{ alignSelf: 'stretch' }}
+                  style={{ alignSelf: 'stretch', paddingHorizontal: space.sm, gap: space.xs }}
                 />
               </View>
+            </View>
             </View>
           )}
         </View>
@@ -1229,17 +1158,17 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
         onClose={() => setEditItem(null)}
         onSave={(patch) => {
           if (!editItem) return;
-          void updateItem(editItem.id, patch).then(() => {
+          void saveEditedItem(editItem, patch).then((learned) => {
             setEditItem(null);
-            showToast('Quedó guardado');
+            showToast(learned ? e.learned(learned.word) : c.saved);
           }).catch((err) => {
-            showToast(err instanceof Error ? err.message : 'Ese cambio no cuadra. Dejé el producto como estaba.', 'warn');
+            showToast(friendlyError(err, c.saveError), 'warn');
           });
         }}
         onRemove={(id) => {
           void removeItem(id).then(() => {
             setEditItem(null);
-            showToast('Lo quité del carrito');
+            showToast(c.removedGeneric, 'info', 'delete');
           });
         }}
       />
@@ -1249,7 +1178,7 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
           visible={checkoutOpen}
           trip={trip}
           onClose={() => setCheckoutOpen(false)}
-          onDone={(msg) => showToast(msg)}
+          onDone={(msg) => showToast(msg, 'info', 'purchase-saved')}
         />
       )}
 
@@ -1265,145 +1194,93 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  center: { alignItems: 'center', justifyContent: 'center' },
+  root: { flex: 1, backgroundColor: colors.bg, width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' },
+  center: { alignItems: 'center', justifyContent: 'center', gap: 8 },
+  flex: { flex: 1, minWidth: 0 },
   listFlex: { flex: 1 },
-  listTitle: {
-    paddingHorizontal: space.lg,
-    marginBottom: 8,
-    marginTop: 2,
-    fontSize: 13,
-    fontFamily: 'Inter_600SemiBold',
-    color: colors.muted,
-    letterSpacing: 0.2,
-  },
-  brandTour: { borderRadius: 16, alignSelf: 'flex-start' },
-  brandLockup: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  brandMarkWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    overflow: 'hidden',
-    backgroundColor: colors.bg,
-  },
-  brandMark: { width: 36, height: 36 },
-  brandWord: { fontFamily: 'Inter_800ExtraBold', fontSize: 22, letterSpacing: -0.4 },
-  brandMerc: { color: colors.primaryDark, fontFamily: 'Inter_800ExtraBold' },
-  brandApp: { color: colors.brandSecondary, fontFamily: 'Inter_800ExtraBold' },
+  brandTour: { borderRadius: radius.md, alignSelf: 'flex-start' },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: space.sm,
     paddingHorizontal: space.lg,
     marginBottom: space.sm,
   },
-  bentoRow: { flexDirection: 'row', gap: 10 },
-  budgetInput: {
-    color: colors.text,
-    fontFamily: 'Inter_700Bold',
-    fontSize: 20,
-    marginTop: 4,
-    padding: 0,
-  },
-  profileHome: {
-    paddingHorizontal: space.lg,
-    marginBottom: space.sm,
-  },
-  hintCard: {
-    borderColor: colors.primaryLine,
-    borderWidth: 1,
-  },
-  trackInput: {
-    marginHorizontal: space.lg,
-    marginBottom: space.sm,
-  },
-  headerBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  headerBtnOn: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primary,
-  },
+  pageTitle: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.lg, gap: 2 },
+  bentoRow: { flexDirection: 'row', gap: space.md },
   hero: {
     marginHorizontal: space.lg,
-    marginBottom: space.md,
+    padding: space.xl,
+    gap: space.md,
+  },
+  heroMain: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  heroText: { ...typography.body, color: colors.onPrimary },
+  heroBudget: { ...typography.body, color: colors.onPrimary, flexShrink: 1 },
+  budgetHit: { minHeight: 44, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.xs },
+  budgetInput: {
+    ...field(),
+    color: colors.text,
+    fontFamily: fonts.bold,
+    fontSize: 18,
+    minHeight: 44,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  actionTile: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 128,
+    borderRadius: radius.lg,
     padding: space.lg,
-    borderRadius: radius.md,
-    backgroundColor: colors.heroFrom,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 16 },
-    shadowOpacity: 0.28,
-    shadowRadius: 28,
-    elevation: 8,
-  },
-  heroLabel: {
-    color: colors.onPrimaryMuted,
-    fontSize: 12,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    fontFamily: 'Inter_600SemiBold',
-  },
-  heroAmount: {
-    color: colors.surface,
-    fontSize: 34,
-    fontWeight: '800',
-    letterSpacing: -1,
-    marginTop: 4,
-    fontFamily: 'Inter_800ExtraBold',
-  },
-  heroStats: { flexDirection: 'row', gap: 28, marginTop: 14 },
-  budgetHit: { minHeight: 44, justifyContent: 'center', paddingRight: 8 },
-  heroStatLabel: { color: colors.onPrimaryMuted, fontSize: 11, fontWeight: '600' },
-  heroStatValue: { color: colors.surface, fontWeight: '700', marginTop: 2, fontFamily: 'Inter_700Bold' },
-  heroFooter: {
-    flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: 8,
-    marginTop: 14,
+    gap: space.xs,
+    ...shadow.card,
   },
-  heroStatus: { color: colors.onPrimaryMuted, fontSize: 13, flex: 1, lineHeight: 18 },
-  pill: {
-    backgroundColor: colors.primarySoft,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+  actionTitle: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },
+  actionBottom: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 2 },
+  actionArrow: {
+    width: 32,
+    height: 32,
     borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
   },
-  pillTxt: { color: colors.surface, fontSize: 12, fontWeight: '600' },
-  budgetBar: {
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.primarySoft,
-    marginTop: 14,
-    overflow: 'hidden',
-  },
-  budgetFill: { height: '100%', backgroundColor: colors.soft },
-  budgetOver: { backgroundColor: colors.errorBg },
-  statsBtnRow: {
+  cartHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.sm,
     paddingHorizontal: space.lg,
-    marginTop: 2,
+    marginTop: space.lg,
     marginBottom: space.sm,
   },
+  cartCount: { fontFamily: fonts.medium, color: colors.secondary, fontVariant: ['tabular-nums'] },
+  cartEmpty: { ...card(), marginHorizontal: space.lg, padding: space.lg, gap: space.xs, alignItems: 'center' },
+  trackRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginHorizontal: space.lg, marginBottom: space.md },
+  trackInput: { flex: 1, minWidth: 0 },
+  statsBtnRow: { paddingHorizontal: space.lg, marginTop: space.sm },
+  statsBtn: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.xs,
+  },
+  statsBtnTxt: { flex: 1, color: colors.text, fontFamily: fonts.semibold, fontSize: 14 },
+  recommendations: { marginHorizontal: space.lg, marginTop: space.xxl },
   confirmCard: {
     ...card(),
     padding: space.md,
-    gap: 10,
-    marginBottom: 8,
+    gap: space.md,
+    marginBottom: space.sm,
     backgroundColor: colors.surface,
   },
-  confirmAsk: {
-    color: colors.text,
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 14,
-  },
-  confirmRow: { flexDirection: 'row', gap: 8 },
+  confirmAsk: { color: colors.text, fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20 },
+  confirmHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginVertical: -space.sm },
+  confirmRow: { flexDirection: 'row', gap: space.sm },
   confirmBtn: {
     flex: 1,
     minHeight: 44,
@@ -1412,256 +1289,89 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 10,
+    paddingVertical: space.sm,
   },
-  confirmBtnTxt: {
-    color: colors.surface,
-    fontFamily: 'Inter_700Bold',
-    fontSize: 14,
-  },
-  statsBtn: {
-    alignSelf: 'flex-start',
-    paddingVertical: 4,
-    paddingHorizontal: 2,
-  },
-  statsBtnTxt: {
-    color: colors.primary,
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 13,
-  },
-  chipsBlock: { marginBottom: space.sm },
-  chipsLabel: {
-    fontSize: 12,
-    color: colors.muted,
-    letterSpacing: 0.2,
-    marginBottom: 10,
-    fontFamily: 'Inter_600SemiBold',
-  },
-  chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  confirmBtnTxt: { color: colors.onPrimary, fontFamily: fonts.bold, fontSize: 14, textAlign: 'center' },
+  chipsLabel: { ...typography.label, marginBottom: space.sm },
+  chipsRow: { flexDirection: 'column' },
   habitCard: {
-    ...card(),
-    borderColor: colors.border,
-    borderWidth: 1,
-    shadowOpacity: 0.1,
-    shadowRadius: 18,
-    elevation: 5,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
-    minWidth: '47%',
-    flexGrow: 1,
-    maxWidth: '100%',
+    gap: space.md,
+    paddingVertical: space.md,
+    minHeight: 64,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
-  habitEmoji: { fontSize: 22 },
+  habitEmoji: { fontSize: 24 },
   habitBody: { flex: 1, minWidth: 0 },
-  habitName: {
-    color: colors.text,
-    fontSize: 15,
-    fontFamily: 'Inter_700Bold',
-    fontWeight: '700',
-  },
-  habitMeta: {
-    color: colors.muted,
-    fontSize: 12,
-    marginTop: 2,
-    fontFamily: 'Inter_400Regular',
-  },
-  habitAmt: {
-    color: colors.text,
-    fontSize: 13,
-    marginTop: 3,
-    fontFamily: 'Inter_700Bold',
-    fontWeight: '700',
-  },
+  habitName: { color: colors.text, fontSize: 15, fontFamily: fonts.bold },
+  habitMeta: { color: colors.muted, fontSize: 12, lineHeight: 17, marginTop: 2, fontFamily: fonts.regular },
+  habitAmt: { color: colors.text, fontSize: 13, marginTop: 3, fontFamily: fonts.semibold, fontVariant: ['tabular-nums'] },
   list: { gap: 0 },
   cartRow: { marginHorizontal: space.lg },
-  card: {
-    ...card(),
-  },
-  emptyIcon: { fontSize: 36, marginBottom: 8 },
-  emptyTitle: { ...type.title, fontSize: 18 },
-  emptyText: {
-    color: colors.muted,
-    textAlign: 'center',
-    marginTop: 4,
-    marginBottom: 14,
-    fontFamily: 'Inter_400Regular',
-  },
-  primaryBtn: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: 22,
-    paddingVertical: 12,
-    borderRadius: radius.pill,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.28,
-    shadowRadius: 16,
-    elevation: 4,
-  },
-  primaryBtnTxt: { color: colors.surface, fontWeight: '700', fontFamily: 'Inter_700Bold' },
-  item: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    ...card(),
-    padding: space.md,
-  },
-  itemEmoji: { fontSize: 22 },
-  itemName: {
-    fontWeight: '700',
-    color: colors.text,
-    fontSize: 16,
-    fontFamily: 'Inter_700Bold',
-  },
-  itemMeta: { color: colors.muted, fontSize: 13, marginTop: 2 },
-  itemAmt: { fontWeight: '700', color: colors.text, fontFamily: 'Inter_700Bold' },
-  itemAmtMissing: { color: colors.primary, fontWeight: '600', fontSize: 13 },
-  dock: {
-    position: 'absolute',
-    zIndex: 40,
-    width: undefined,
-  },
-  addGrow: { flex: 1 },
-  fabRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
+  dock: { position: 'absolute', zIndex: 40 },
+  addGrow: { flex: 1, minWidth: 0 },
+  fabRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, maxWidth: '100%' },
+  dockTotal: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, minHeight: 32, paddingHorizontal: space.sm },
+  dockTotalLabel: { ...typography.caption, color: colors.secondary, flexShrink: 1 },
+  dockTotalValue: { color: colors.text, fontFamily: fonts.bold, fontSize: 16, fontVariant: ['tabular-nums'] },
+  reviewBtn: { flexGrow: 1, flexBasis: 120 },
+  fabBox: {
     maxWidth: '100%',
     backgroundColor: colors.surface,
-    borderRadius: radius.xl,
+    borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  closeFab: {
-    height: FAB_SIZE,
-    paddingHorizontal: 18,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 1,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.28,
-    shadowRadius: 16,
-    elevation: 5,
-  },
-  closeFabTxt: { color: colors.surface, fontFamily: 'Inter_700Bold', fontSize: 14 },
-  closeFabDisabled: { opacity: 0.4 },
-  addFab: {
-    width: FAB_SIZE,
-    height: FAB_SIZE,
-    borderRadius: FAB_SIZE / 2,
-    backgroundColor: colors.primaryDark,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-    shadowColor: colors.shadow,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.22,
-    shadowRadius: 16,
-    elevation: 6,
-  },
-  addFabTxt: {
-    color: colors.surface,
-    fontSize: 28,
-    lineHeight: 30,
-    fontFamily: 'Inter_700Bold',
-    marginTop: -2,
+    padding: 6,
+    ...shadow.card,
   },
   composer: {
     ...card(),
-    backgroundColor: colors.surfaceSoft,
-    padding: 8,
-    width: '100%',
-    maxWidth: '100%',
-    overflow: 'hidden',
-  },
-  composerRow: {
-    flexDirection: 'row',
-    gap: 6,
-    alignItems: 'center',
+    ...shadow.floatingNav,
+    backgroundColor: colors.surface,
+    padding: space.sm,
     width: '100%',
     maxWidth: '100%',
   },
+  composerRow: { flexDirection: 'row', gap: 6, alignItems: 'center', width: '100%', maxWidth: '100%' },
   composerClose: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.bg,
     flexShrink: 0,
   },
-  composerCloseTxt: { fontSize: 14, color: colors.muted, fontFamily: 'Inter_600SemiBold' },
   composerInput: {
     flex: 1,
     flexShrink: 1,
     minWidth: 0,
+    minHeight: 48,
     ...field(),
     backgroundColor: colors.surface,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     fontSize: 16,
     color: colors.text,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: fonts.regular,
   },
-  micWrap: {
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-    overflow: 'hidden',
-  },
-  micPulse: {
-    position: 'absolute',
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.micListen,
-  },
-  mic: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+  composerSubmit: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.28,
-    shadowRadius: 12,
-    elevation: 4,
+    flexShrink: 0,
   },
-  micOn: {
-    backgroundColor: colors.micListen,
-    shadowColor: colors.micListen,
-    shadowOpacity: 0.4,
-  },
-  listenHint: {
-    marginTop: 8,
-    color: colors.danger,
-    fontWeight: '600',
-    fontSize: 12,
-    fontFamily: 'Inter_600SemiBold',
-  },
-  startBudget: { alignSelf: 'stretch', width: '100%', gap: 8, marginTop: 4 },
-  startBudgetLabel: {
-    color: colors.text,
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 13,
-    textAlign: 'center',
-  },
-  startBudgetHint: {
-    color: colors.muted,
-    fontFamily: 'Inter_400Regular',
-    fontSize: 12,
-    textAlign: 'center',
-    marginBottom: 4,
-  },
+  micWrap: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden', borderRadius: radius.pill },
+  micPulse: { position: 'absolute', width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.micListen },
+  mic: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  micOn: { backgroundColor: colors.micListen },
+  listenHint: { marginTop: space.sm, color: colors.danger, fontFamily: fonts.semibold, fontSize: 12 },
+  startBudget: { alignSelf: 'stretch', width: '100%', gap: space.sm },
+  startBudgetLabel: { ...typography.label, color: colors.onPrimary },
 });

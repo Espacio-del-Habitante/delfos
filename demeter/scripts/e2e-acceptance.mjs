@@ -3,6 +3,7 @@
  * Cada contexto de Playwright usa almacenamiento vacío: no toca datos reales.
  */
 import { chromium } from 'playwright-core';
+import { acceptAppConfirm, confirmAppDialog } from './accept-confirm.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -63,7 +64,7 @@ async function openApp(browser, { width = 390, height = 844, clock } = {}) {
     timezoneId: 'America/Bogota',
   });
   const page = await context.newPage();
-  page.on('dialog', (d) => d.accept());
+  await acceptAppConfirm(page);
   await page.addInitScript((initialClock) => {
     localStorage.setItem('@tour_guide:mercapp-welcome-v3', 'completed');
     if (initialClock && !sessionStorage.getItem('e2e-clock')) {
@@ -131,7 +132,8 @@ async function visibleHas(page, text) {
 
 async function go(page, label) {
   const tab = page.getByRole('tab', { name: label });
-  if (await tab.count()) await tab.first().click();
+  if (['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Ajustes'].includes(label)) await tab.first().click();
+  else if (await tab.count()) await tab.first().click();
   else {
     const btn = page.getByRole('button', { name: label });
     if (await btn.count()) await btn.first().click();
@@ -205,18 +207,18 @@ try {
       lineTotal(trip) === 391700 &&
       trip.budget === 400000 &&
       text.includes('$8.300');
-    const pctOk = pctShown === '97,925' || pctShown === '97.925';
+    const pctOk = pctShown === '97,93' || pctShown === '97.93';
     const ev = await shot(page, 'e2e-01-carrito');
     record({
       id: 'E2E-01',
       scenario: 'Crear y registrar un mercado real',
-      expected: '6 productos, total $391.700, disponible $8.300, 97,925% usado. Cada acumulado visible.',
+      expected: '6 productos, total $391.700, disponible $8.300, 97,93% usado. Cada acumulado visible.',
       obtained: `${acc.join(' | ')}. productos=${trip?.items?.length} total=${lineTotal(trip)} pct=${pctShown || 'no visible'} texto disponible=${text.includes('$8.300')}`,
       status: moneyOk && ok && pctOk ? 'PASS' : 'FAIL',
       evidence: ev,
     });
     if (moneyOk && !pctOk) {
-      bug('media', 'El porcentaje de presupuesto se redondea', `La tarjeta muestra ${pctShown || 'nada'}% y el criterio pide 97,925%.`);
+      bug('media', 'El porcentaje de presupuesto se redondea', `La tarjeta muestra ${pctShown || 'nada'}% y el criterio pide 97,93%.`);
     }
     if (!moneyOk || !ok) {
       bug('crítica', 'El mercado de $391.700 no quedó registrado como se pidió', acc.join('; '));
@@ -231,12 +233,12 @@ try {
       overTrip.items.length === 7 &&
       lineTotal(overTrip) === 414100 &&
       overText.includes('Te pasaste por $14.100') &&
-      (overPct === '103,525' || overPct === '103.525');
+      (overPct === '103,53' || overPct === '103.53');
     const ev2 = await shot(page, 'e2e-02-exceso');
     record({
       id: 'E2E-02',
       scenario: 'Superar el presupuesto',
-      expected: '7 productos, total $414.100, exceso $14.100, 103,525%, mensaje con el exceso.',
+      expected: '7 productos, total $414.100, exceso $14.100, 103,53%, mensaje con el exceso.',
       obtained: `productos=${overTrip.items.length} total=${lineTotal(overTrip)} pct=${overPct} mensaje=${overText.includes('Te pasaste por $14.100')}`,
       status: overOk ? 'PASS' : 'FAIL',
       evidence: ev2,
@@ -249,6 +251,7 @@ try {
     // Quitar café desde la ficha.
     await page.getByText('cafe', { exact: true }).first().click();
     await page.getByRole('button', { name: 'Quitar cafe' }).click();
+    await confirmAppDialog(page);
     await page.waitForTimeout(400);
     let mid = activeTrip(await stored(page));
     const afterRemove = lineTotal(mid) === 391700 && mid.items.length === 6 && (await visibleHas(page, '$8.300'));
@@ -256,7 +259,7 @@ try {
     await page.getByText(/huevos/).first().click();
     const qty = page.getByLabel('Cantidad (admite decimales)');
     await qty.fill('3');
-    await page.getByText('Listo', { exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Listo', exact: true }).click();
     await page.waitForTimeout(400);
     mid = activeTrip(await stored(page));
     const eggs = mid.items.find((it) => /huevo/.test(it.name));
@@ -264,7 +267,7 @@ try {
 
     await page.getByText(/huevos/).first().click();
     await page.getByLabel('Cantidad (admite decimales)').fill('2');
-    await page.getByText('Listo', { exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Listo', exact: true }).click();
     await page.waitForTimeout(400);
     mid = activeTrip(await stored(page));
     const names = mid.items.map((it) => it.name);
@@ -566,7 +569,7 @@ try {
   record({
     id: 'E2E-12',
     scenario: 'Validación del resumen mensual',
-    expected: 'Al elegir cada mes: diciembre 1 compra $107.676 disponible $42.324 71,784%; enero 2 compras $133.100 disponible $16.900 88,733%; febrero 1 compra $106.000 disponible $44.000 70,667%. Acumulado $346.776.',
+    expected: 'Al elegir cada mes: diciembre 1 compra $107.676 disponible $42.324 71,78%; enero 2 compras $133.100 disponible $16.900 88,73%; febrero 1 compra $106.000 disponible $44.000 70,67%. Acumulado $346.776.',
     obtained: `selector de meses visible=${selector > 0}. Texto: ${statsText.replace(/\s+/g, ' ').slice(0, 700)}`,
     status: 'FAIL',
     evidence: await shot(monthPage, 'e2e-12-resumen'),
@@ -791,6 +794,7 @@ try {
     await go(page, 'Historial');
     await page.getByLabel(/Ver compras de/).first().click();
     await page.getByRole('button', { name: 'Anular compra' }).click();
+    await confirmAppDialog(page);
     await page.getByLabel('Volver al historial').click();
 
     await setClock(page, '2027-03-05T17:00:00.000Z');
@@ -821,6 +825,7 @@ try {
       const detail = await bodyText(page);
       if (detail.includes(cop(40400))) {
         await page.getByRole('button', { name: 'Anular compra' }).click();
+    await confirmAppDialog(page);
         voided = true;
         await page.getByLabel('Volver al historial').click();
         break;
@@ -919,12 +924,12 @@ try {
       const budgetVisible = addText.includes('Te quedan') || addText.includes('Presupuesto');
       await page.getByText('papa').first().click();
       await page.getByLabel('Cantidad (admite decimales)').fill('3');
-      await page.getByText('Listo', { exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Listo', exact: true }).click();
       const edited = activeTrip(await stored(page)).items[0]?.qty === 3;
       const navs = ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Ajustes'];
       for (const n of navs) {
         await go(page, n);
-        const box = await page.getByRole('button', { name: n }).boundingBox();
+        const box = await page.getByRole('tab', { name: n, exact: true }).boundingBox();
         if (!box || box.height < 44 || box.width < 44) {
           ok = false;
           notes.push(`${width}: ${n} mide ${box ? `${Math.round(box.width)}x${Math.round(box.height)}` : 'sin caja'}`);
@@ -967,6 +972,7 @@ try {
     const seen = await visibleHas(page, 'producto 50');
     await page.getByText('producto 50').first().click();
     await page.getByRole('button', { name: 'Quitar producto 50' }).click();
+    await confirmAppDialog(page);
     await page.waitForTimeout(300);
     const after = activeTrip(await stored(page));
     const ok = trip.items.length === 50 && seen && after.items.length === 49;
@@ -1131,6 +1137,7 @@ try {
     await go(page, 'Ajustes');
     await page.getByPlaceholder('Pega aquí el texto de la copia').fill('{esto no es un respaldo');
     await page.getByRole('button', { name: 'Recuperar copia pegada' }).click();
+    await confirmAppDialog(page);
     await page.waitForTimeout(600);
     const trip = activeTrip(await stored(page));
     const text = await bodyText(page);
@@ -1152,7 +1159,7 @@ try {
     await addPhrase(page, 'papa por 8000');
     await page.getByText('papa').first().click();
     await page.getByLabel('Cantidad (admite decimales)').fill('-3');
-    await page.getByText('Listo', { exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Listo', exact: true }).click();
     await page.waitForTimeout(400);
     const trip = activeTrip(await stored(page));
     const qty = trip.items[0]?.qty;

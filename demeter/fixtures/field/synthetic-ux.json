@@ -1,0 +1,188 @@
+{
+  "origin": "synthetic",
+  "description": "Huevos por cubeta con y sin contenido, lotes antiguos anotados en huevos y cambios de unidad.",
+  "clock": "2027-01-10T10:00:00-05:00",
+  "state": {
+    "settings": {
+      "budgetDefault": 200000,
+      "monthlyBudget": 450000,
+      "currency": "COP",
+      "ai": {
+        "cloud_enabled": false,
+        "provider": "local",
+        "text_model": "llama3.2",
+        "vision_model": "llava",
+        "base_url": "http://127.0.0.1:11434",
+        "api_key": ""
+      },
+      "statsWidgets": [
+        "donut",
+        "trend",
+        "ideal",
+        "prices"
+      ],
+      "customCategories": [],
+      "shopProfile": "divertido"
+    },
+    "activeTripId": "trip_ux",
+    "trips": [
+      {
+        "id": "trip_ux",
+        "createdAt": "2026-12-29T15:00:00.000Z",
+        "closedAt": null,
+        "storeName": "MercApp",
+        "budget": 200000,
+        "status": "open",
+        "receipt": null,
+        "sync": null,
+        "items": [
+          {
+            "id": "eggs",
+            "name": "huevos",
+            "qty": 2,
+            "unit": "cubeta",
+            "amount": 36000,
+            "category": "proteina",
+            "createdAt": "2026-12-29T15:00:00.000Z",
+            "unitPrice": 18000,
+            "needsReview": false,
+            "packQty": 30,
+            "packUnit": "und",
+            "expiryBatches": [
+              {
+                "id": "e1",
+                "date": "2027-01-12",
+                "qty": 1,
+                "status": "available"
+              }
+            ]
+          },
+          {
+            "id": "plain",
+            "name": "huevos criollos",
+            "qty": 2,
+            "unit": "cubeta",
+            "amount": 40000,
+            "category": "proteina",
+            "createdAt": "2026-12-29T15:00:00.000Z",
+            "unitPrice": 20000,
+            "needsReview": false,
+            "packQty": null,
+            "packUnit": null
+          },
+          {
+            "id": "rice",
+            "name": "arroz",
+            "qty": 2,
+            "unit": "kg",
+            "amount": 9600,
+            "category": "granos",
+            "createdAt": "2026-12-29T15:00:00.000Z",
+            "unitPrice": 4800,
+            "needsReview": false,
+            "expiryBatches": [
+              {
+                "id": "r1",
+                "date": "2027-06-01",
+                "qty": 1.5,
+                "status": "available"
+              }
+            ]
+          },
+          {
+            "id": "cheese",
+            "name": "queso",
+            "qty": 2,
+            "unit": "paq",
+            "amount": 18000,
+            "category": "lacteos",
+            "createdAt": "2026-12-29T15:00:00.000Z",
+            "unitPrice": 9000,
+            "needsReview": false,
+            "expiryBatches": [
+              {
+                "id": "q1",
+                "date": "2027-01-15",
+                "qty": 1,
+                "status": "available"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "trip_old",
+        "createdAt": "2026-12-28T15:00:00.000Z",
+        "closedAt": "2026-12-28T15:30:00.000Z",
+        "storeName": "Tienda de prueba",
+        "budget": 100000,
+        "status": "closed",
+        "receipt": null,
+        "sync": null,
+        "items": [
+          {
+            "id": "old_eggs",
+            "name": "huevos rojos",
+            "qty": 2,
+            "unit": "cubeta",
+            "amount": 34000,
+            "category": "proteina",
+            "createdAt": "2026-12-29T15:00:00.000Z",
+            "unitPrice": 17000,
+            "needsReview": false,
+            "packQty": 30,
+            "packUnit": "und",
+            "expiryBatches": [
+              {
+                "id": "o1",
+                "date": "2027-01-20",
+                "qty": 30,
+                "status": "available"
+              },
+              {
+                "id": "o2",
+                "date": "2027-01-25",
+                "qty": 30,
+                "status": "available"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "products": {},
+    "planning": {
+      "version": 1,
+      "profile": null,
+      "proposal": null,
+      "savedRecipes": [
+        {
+          "id": "r_pericos",
+          "title": "Huevos pericos",
+          "servings": 2,
+          "minutes": 15,
+          "ingredients": [
+            {
+              "name": "huevo",
+              "qty": 4,
+              "unit": "und",
+              "state": "crudo"
+            }
+          ],
+          "steps": [
+            "Revolver los huevos."
+          ],
+          "slots": [
+            "desayuno"
+          ],
+          "source": "local"
+        }
+      ],
+      "meals": [],
+      "reminders": {
+        "enabled": false,
+        "daysBefore": 3
+      }
+    }
+  }
+}

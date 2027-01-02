@@ -3,6 +3,7 @@
  * UI chaos: limpia storage (usuario nuevo) y ejecuta acciones aleatorias / bordes.
  */
 import { chromium } from 'playwright-core';
+import { acceptAppConfirm, confirmAppDialog } from './accept-confirm.mjs';
 import { writeFileSync } from 'node:fs';
 
 const SEED = Number(process.env.CHAOS_SEED) || (Date.now() % 1e9);
@@ -155,18 +156,25 @@ async function main() {
     }
 
     // Ajustes: backup basura
+    for (let i = 0; i < 3 && await page.getByRole('dialog').count(); i++) {
+      await page.getByRole('dialog').last().getByRole('button', { name: 'Cerrar', exact: true }).click();
+      await page.waitForTimeout(400);
+    }
     await page.getByRole('tab', { name: 'Ajustes' }).click({ force: true });
     await page.waitForTimeout(500);
     await page.getByText(/Pegar copia|Pegar JSON/i).scrollIntoViewIfNeeded().catch(() => {});
-    const paste = page.getByPlaceholder(/version/i);
+    const paste = page.getByPlaceholder('Pega aquí el texto de la copia');
     if (await paste.count()) {
+      await acceptAppConfirm(page);
       await paste.fill('{not json');
       await page.getByText(/Recuperar desde el texto/i).click({ force: true });
+      await confirmAppDialog(page);
       await page.waitForTimeout(500);
       const t = await page.evaluate(() => document.body.innerText);
-      step('backup JSON inválido controlado', /inválido|No se pudo|JSON/i.test(t) && !/Failed to fetch/i.test(t));
+      step('backup JSON inválido controlado', /inválido|No se pudo|JSON|no se entiende/i.test(t) && !/Failed to fetch/i.test(t));
       await paste.fill(JSON.stringify({ app: 'other', state: {} }));
       await page.getByText(/Recuperar desde el texto/i).click({ force: true });
+      await confirmAppDialog(page);
       await page.waitForTimeout(500);
       const t2 = await page.evaluate(() => document.body.innerText);
       step('backup app≠mercapp rechazado', /MercApp|No se pudo|backup/i.test(t2));

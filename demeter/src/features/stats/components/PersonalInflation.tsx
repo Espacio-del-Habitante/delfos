@@ -1,14 +1,16 @@
+import { ProductIcon } from '../../../shared/ProductIcon';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { personalInflation, statsHistoryName, type InflationProduct } from '../../../domain/personalInflation';
 import { priceChangeRows } from '../../../domain/stats';
 import { getProducts, initStore, listStatsTrips, subscribe } from '../../../services/store';
-import { formatCop, formatQty, formatUnit } from '../../../shared/format';
+import { formatStoreName, formatCop, formatDate, formatMonth, formatQty, formatUnit } from '../../../shared/format';
 import { Choice, FeaturePage, Loading, Notice, planningStyles, useStoreTick } from '../../../shared/planningUi';
-import { colors, radius, shadow, space, type } from '../../../shared/theme';
-import { Button, ExpandableSection, SoftCard } from '../../../shared/ui';
+import { colors, fonts, radius, space, typography } from '../../../shared/theme';
+import { Button, SoftCard } from '../../../shared/ui';
 import { uiCopy } from '../../../shared/uiCopy';
-import { InflationChart } from './ChartGadgets';
+import { dataCopy } from '../../../shared/copy/data';
+import { Disclosure, InflationChart, PriceHistoryChart } from './ChartGadgets';
 
 const copy = uiCopy.inflation;
 type Range = 1 | 3 | 6 | 'all';
@@ -37,18 +39,10 @@ function monthPart(key: string, part: 'long' | 'year') {
   });
 }
 
-function monthName(key: string) {
-  return `${monthPart(key, 'long')} de ${monthPart(key, 'year')}`;
-}
+const monthName = (key: string) => formatMonth(key);
 
 function dateName(iso: string) {
-  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00-05:00` : iso);
-  return date.toLocaleDateString('es-CO', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'America/Bogota',
-  });
+  return formatDate(iso, { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 type HistoryTarget = {
@@ -66,6 +60,7 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
   const [range, setRange] = useState<Range>('all');
   const [chartMonth, setChartMonth] = useState<string | null>(null);
   const [historyTarget, setHistoryTarget] = useState<HistoryTarget | null>(null);
+  const [historyPoint, setHistoryPoint] = useState<number | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -111,7 +106,10 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
   function openProduct(product: HistoryTarget) {
     const existing = existingHistory(product);
     if (existing && onOpenProduct) onOpenProduct(existing);
-    else setHistoryTarget(product);
+    else {
+      setHistoryPoint(null);
+      setHistoryTarget(product);
+    }
   }
 
   const selected = data.selected;
@@ -132,8 +130,11 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
         style={({ pressed }) => [styles.product, pressed && styles.pressed]}
       >
         <View style={styles.between}>
+          <ProductIcon name={name} size={24} />
           <Text style={[styles.name, styles.flex]}>{name}</Text>
-          <Text style={styles.amount}>{signedMoney(product.difference)}</Text>
+          <Text style={[styles.amount, { color: product.difference > 0 ? colors.priceUp : product.difference < 0 ? colors.priceDown : colors.secondary }]}>
+            {signedMoney(product.difference)} · {percent(product.pct, true)}
+          </Text>
         </View>
         <Text style={styles.meta}>
           {copy.productPrices(
@@ -143,7 +144,6 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
             formatUnit(product.unit),
           )}
         </Text>
-        <Text style={styles.meta}>{percent(product.pct, true)}</Text>
       </Pressable>
     );
   }
@@ -273,16 +273,13 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
         </View>
       )}
 
-      {selected?.incomplete || (!selected && data.baseIncomplete) ? <Notice text={copy.provisional} /> : null}
+      {selected?.status === 'ready' && selected.incomplete ? <Notice text={copy.provisional} /> : null}
 
       {selected ? (
         <View style={{ gap: 2 }}>
           <Text style={styles.meta}>
             {copy.coverage(selected.comparedCount, selected.totalCount, percent(selected.coveragePct))}
           </Text>
-          {selected.baseCoveragePct != null ? (
-            <Text style={styles.meta}>{copy.moneyCoverage(percent(selected.baseCoveragePct))}</Text>
-          ) : null}
           {selected.status === 'ready' && (selected.excluded.length > 0 || selected.invalidLines > 0) ? (
             <Text style={styles.meta}>{copy.limited}</Text>
           ) : null}
@@ -297,7 +294,6 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
           <Text accessibilityRole="header" style={styles.name}>
             {copy.evolution}
           </Text>
-          <Text style={styles.meta}>{copy.chartHint}</Text>
           <InflationChart points={chartPoints} selectedKey={activePoint?.month || null} onSelect={setChartMonth} />
           {activeChart && activePoint && (chartMonth != null || activePoint.month !== selected?.month) ? (
             <View style={styles.chartDetail} accessibilityLiveRegion="polite">
@@ -316,9 +312,6 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
               ) : null}
             </View>
           ) : null}
-          {new Set(data.series.filter((p) => p.status === 'ready').map((p) => p.products.map((x) => x.key).sort().join('|'))).size > 1 ? (
-            <Text style={styles.meta}>{copy.changingCoverage}</Text>
-          ) : null}
         </View>
       ) : null}
 
@@ -328,18 +321,16 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
             <Text accessibilityRole="header" style={styles.name}>
               {copy.contributors}
             </Text>
-            <Text style={styles.meta}>{increases.length ? copy.contributorsHint : copy.noIncreases}</Text>
-            {increases.map(productRow)}
-            <Text style={styles.meta}>{copy.productHint}</Text>
+            {increases.length ? increases.map(productRow) : <Text style={styles.meta}>{copy.noIncreases}</Text>}
           </View>
-          <ExpandableSection title={copy.allProducts(selected.products.length)} style={styles.expand}>
+          <Disclosure title={copy.allProducts(selected.products.length)}>
             {selected.products.map(productRow)}
-          </ExpandableSection>
+          </Disclosure>
         </>
       ) : null}
 
       {selected && selected.excluded.length > 0 ? (
-        <ExpandableSection title={copy.excluded(selected.excluded.length)} style={styles.expand}>
+        <Disclosure title={copy.excluded(selected.excluded.length)}>
           <Text style={styles.meta}>{copy.excludedHint}</Text>
           {selected.excluded.map((product) => (
             <Pressable
@@ -349,24 +340,36 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
               accessibilityLabel={`${copy.openProduct(product.name || copy.unknownProduct)}, ${formatUnit(product.unit)}`}
               style={({ pressed }) => [styles.product, pressed && styles.pressed]}
             >
-              <Text style={styles.name}>
-                {product.name || copy.unknownProduct} · {formatUnit(product.unit)}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <ProductIcon name={product.name || copy.unknownProduct} size={24} />
+                <Text style={[styles.name, { flexShrink: 1 }]}>
+                  {product.name || copy.unknownProduct} · {formatUnit(product.unit)}
+                </Text>
+              </View>
               <Text style={styles.meta}>{copy.excludedReason[product.reason]}</Text>
             </Pressable>
           ))}
-        </ExpandableSection>
+        </Disclosure>
       ) : null}
 
       {selected && selected.invalidLines > 0 ? (
         <Text style={styles.meta}>{copy.invalidLines(selected.invalidLines)}</Text>
       ) : null}
 
-      <ExpandableSection title={copy.how} style={styles.expand}>
+      <Disclosure title={copy.how}>
         <Text style={styles.body}>{copy.howBody}</Text>
         <Text style={styles.body}>{copy.howGrouping}</Text>
-      </ExpandableSection>
-      <Text style={styles.meta}>{copy.disclaimer}</Text>
+        {selected?.baseCoveragePct != null ? (
+          <Text style={styles.body}>{copy.moneyCoverage(percent(selected.baseCoveragePct))}</Text>
+        ) : null}
+        {increases.length > 0 ? <Text style={styles.body}>{copy.contributorsHint}</Text> : null}
+        {hasChart ? <Text style={styles.body}>{copy.chartHint}</Text> : null}
+        {new Set(data.series.filter((p) => p.status === 'ready').map((p) => p.products.map((x) => x.key).sort().join('|'))).size > 1 ? (
+          <Text style={styles.body}>{copy.changingCoverage}</Text>
+        ) : null}
+        <Text style={styles.body}>{dataCopy.stats.spendingMeaning}</Text>
+        <Text style={styles.body}>{copy.disclaimer}</Text>
+      </Disclosure>
 
       <FeaturePage
         visible={historyTarget != null}
@@ -381,14 +384,24 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
             <Text style={styles.body}>{copy.historyUnit(formatUnit(historyTarget.unit))}</Text>
             {history.length ? (
               <SoftCard style={styles.card}>
+                <PriceHistoryChart
+                  history={history.map((point) => ({ unitPrice: point.price, date: point.date }))}
+                  selected={historyPoint}
+                  onSelect={setHistoryPoint}
+                  unit={historyTarget.unit}
+                />
                 {[...history].reverse().map((point, index, rows) => {
                   const previous = rows[index + 1];
                   const change = previous ? ((point.price - previous.price) / previous.price) * 100 : null;
                   const date = dateName(point.date);
+                  const chronological = history.length - 1 - index;
                   return (
-                    <View
+                    <Pressable
                       key={`${point.date}-${index}`}
-                      style={styles.product}
+                      onPress={() => setHistoryPoint(chronological)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: (historyPoint ?? history.length - 1) === chronological }}
+                      style={[styles.product, (historyPoint ?? history.length - 1) === chronological && { backgroundColor: colors.planSoft }]}
                     >
                       <View style={styles.between}>
                         <Text style={[styles.name, styles.flex]}>{date}</Text>
@@ -397,9 +410,9 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
                       <Text style={styles.meta}>
                         {copy.historyPurchase(formatQty(point.qty, point.unit), formatCop(point.amount))}
                       </Text>
-                      {point.storeName ? <Text style={styles.meta}>{point.storeName}</Text> : null}
+                      {point.storeName ? <Text style={styles.meta}>{formatStoreName(point.storeName)}</Text> : null}
                       {change != null ? <Text style={styles.meta}>{percent(change, true)}</Text> : null}
-                    </View>
+                    </Pressable>
                   );
                 })}
               </SoftCard>
@@ -414,29 +427,20 @@ export function PersonalInflation({ onOpenProduct }: { onOpenProduct?: (name: st
 }
 
 const styles = StyleSheet.create({
-  card: { padding: space.md, gap: space.sm, width: '100%', maxWidth: 960, alignSelf: 'center', ...shadow.card },
-  title: { ...type.title, fontSize: 18, lineHeight: 24 },
-  body: { ...type.body, fontSize: 14, lineHeight: 20 },
-  name: { ...type.body, fontFamily: 'Inter_600SemiBold', fontWeight: '600', fontSize: 14, lineHeight: 20 },
-  meta: { ...type.body, fontSize: 12, lineHeight: 17, color: colors.text },
+  card: { padding: space.lg, gap: space.md, width: '100%', maxWidth: 960, alignSelf: 'center' },
+  title: { ...typography.section },
+  body: { ...typography.body, fontSize: 14, lineHeight: 20, color: colors.secondary },
+  name: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 21, color: colors.text },
+  meta: { ...typography.caption, fontVariant: ['tabular-nums'] },
   ranges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
-  bento: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
-  tile: {
-    flexGrow: 1,
-    flexBasis: 110,
-    minWidth: 0,
-    backgroundColor: colors.primarySoft,
-    borderRadius: radius.md,
-    padding: space.sm,
-    gap: 2,
-  },
-  hero: { ...type.title, fontSize: 24, lineHeight: 30, color: colors.primaryDark },
-  money: { ...type.title, fontSize: 18, lineHeight: 24, color: colors.primaryDark },
+  bento: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, alignItems: 'center' },
+  tile: { flexGrow: 1, flexBasis: 130, minWidth: 0, gap: 2 },
+  hero: { ...typography.heroAmount, fontSize: 28, lineHeight: 34, color: colors.text },
+  money: { ...typography.amount, color: colors.text },
   between: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space.xs },
   flex: { flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 0 },
-  amount: { ...type.body, fontFamily: 'Inter_700Bold', fontWeight: '700', fontSize: 14, color: colors.primaryDark },
-  product: { minHeight: 44, paddingVertical: space.xs, paddingHorizontal: space.xs, gap: 2, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, borderRadius: radius.sm },
-  pressed: { backgroundColor: colors.primarySoft, transform: [{ scale: 0.98 }] },
-  chartDetail: { backgroundColor: colors.bg, borderRadius: radius.md, padding: space.sm, gap: 2 },
-  expand: { marginHorizontal: 0, marginVertical: 0 },
+  amount: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, color: colors.text, fontVariant: ['tabular-nums'] },
+  product: { minHeight: 48, paddingVertical: space.sm, paddingHorizontal: space.xs, gap: 2, borderBottomWidth: 1, borderBottomColor: colors.border, borderRadius: radius.sm },
+  pressed: { opacity: 0.7 },
+  chartDetail: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.sm, gap: 2 },
 });

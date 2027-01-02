@@ -1,0 +1,94 @@
+{
+  "origin": "synthetic",
+  "description": "Respuestas simuladas de proveedores de IA con conteo de tokens.",
+  "gemini": {
+    "model": "gemini-2.5-flash-lite",
+    "usageMetadata": {
+      "promptTokenCount": 3115,
+      "candidatesTokenCount": 2470,
+      "totalTokenCount": 5585
+    },
+    "expectedCop": 4.44
+  },
+  "compatible": {
+    "model": "proveedor/modelo-sin-tarifa",
+    "usage": {
+      "prompt_tokens": 500,
+      "completion_tokens": 200
+    }
+  },
+  "local": {
+    "model": "llama3.2",
+    "prompt_eval_count": 120,
+    "eval_count": 80
+  },
+  "recipes": {
+    "recipes": [
+      {
+        "title": "Pollo con arroz de prueba",
+        "servings": 2,
+        "minutes": 30,
+        "ingredients": [
+          {
+            "name": "pechuga de pollo",
+            "qty": 300,
+            "unit": "g",
+            "state": "crudo"
+          },
+          {
+            "name": "arroz",
+            "qty": 200,
+            "unit": "g",
+            "state": "crudo"
+          },
+          {
+            "name": "verduras",
+            "qty": 100,
+            "unit": "g",
+            "state": "crudo"
+          }
+        ],
+        "steps": [
+          "Cocina el arroz.",
+          "Cocina el pollo y las verduras.",
+          "Sirve todo junto."
+        ],
+        "slots": [
+          "almuerzo",
+          "cena"
+        ],
+        "description": "Plato sencillo.",
+        "emoji": "🍚"
+      },
+      {
+        "title": "Arroz con lentejas de prueba",
+        "servings": 2,
+        "minutes": 35,
+        "ingredients": [
+          {
+            "name": "arroz",
+            "qty": 300,
+            "unit": "g",
+            "state": "crudo"
+          },
+          {
+            "name": "lentejas",
+            "qty": 150,
+            "unit": "g",
+            "state": "crudo"
+          }
+        ],
+        "steps": [
+          "Cocina las lentejas.",
+          "Cocina el arroz y mezcla."
+        ],
+        "slots": [
+          "almuerzo",
+          "cena"
+        ],
+        "description": "Plato de granos.",
+        "emoji": "🍲"
+      }
+    ]
+  }
+}

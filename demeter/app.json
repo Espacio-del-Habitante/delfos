@@ -22,19 +22,21 @@
       "package": "app.delfos.demeter",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#1C754C",
+        "backgroundColor": "#087646",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "permissions": [
         "RECORD_AUDIO",
-        "CAMERA"
+        "CAMERA",
+        "POST_NOTIFICATIONS"
       ],
+      "softwareKeyboardLayoutMode": "resize",
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/brand/mercapp-icon-192.png"
     },
     "plugins": [
       "expo-font",
@@ -51,13 +53,13 @@
         {
           "cameraPermission": "MercApp usa la cámara para leer productos y comparar sus precios.",
           "photosPermission": "MercApp usa las imágenes que eliges para comparar productos.",
-          "microphonePermission": false
+          "microphonePermission": "MercApp usa el micrófono para dictar productos."
         }
       ],
       [
         "expo-notifications",
         {
-          "color": "#1C754C"
+          "color": "#087646"
         }
       ]
     ]

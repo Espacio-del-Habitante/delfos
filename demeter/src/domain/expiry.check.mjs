@@ -82,4 +82,65 @@ for (const daysBefore of [1, 3, 7]) {
   assert.equal(reminders[1].at, morningAt(`2027-01-${String(20 - daysBefore).padStart(2, '0')}`, tz));
 }
 
+
+// Selección explícita de día, mes y año.
+import {
+  consumeExpiryBatch,
+  expiryBatchAmounts,
+  expiryDateFromParts,
+  expiryDateParts,
+  formatExpiryDate,
+  validateExpiryPurchase,
+  withExpiryStatus,
+} from './expiry.ts';
+import { availableFoods } from './meals.ts';
+
+assert.equal(expiryDateFromParts(['13', '01', '2027']), '2027-01-13');
+assert.equal(formatExpiryDate(expiryDateFromParts(['13', '01', '2027'])), '13/01/2027');
+assert.deepEqual(expiryDateParts('2027-01-13'), ['13', '01', '2027']);
+assert.equal(expiryDateFromParts(['', '', '']), '');
+assert.equal(parseExpiryDate(expiryDateFromParts(['13', '01', ''])), null);
+assert.deepEqual(expiryDateParts(expiryDateFromParts(['13', '', ''])), ['13', '', '']);
+assert.equal(expiryDateFromParts(['29', '02', '2028']), '2028-02-29');
+for (const invalid of [['29', '02', '2027'], ['31', '04', '2027'], ['31', '02', '2028']]) {
+  const value = expiryDateFromParts(invalid);
+  assert.equal(parseExpiryDate(value), null);
+  assert.throws(() => normalizeExpiryBatches([{ id: 'x', date: value, status: 'available' }]));
+}
+assert.equal(normalizeExpiryBatches([{ id: 'past', date: '2020-01-01', status: 'available' }])[0].date, '2020-01-01');
+
+const eggs = { name: 'Huevos', qty: 2, unit: 'cubeta', packQty: 30, packUnit: 'und' };
+const eggBatches = [
+  { id: 'e1', date: '2027-01-13', qty: 1, status: 'available' },
+  { id: 'e2', date: '2027-01-20', qty: 1, status: 'available' },
+];
+validateExpiryPurchase(eggs, eggBatches);
+assert.throws(() => validateExpiryPurchase(eggs, [{ ...eggBatches[0], qty: 30 }]), /30 cubetas/);
+assert.throws(() => validateExpiryPurchase(eggs, [eggBatches[0], { ...eggBatches[1], qty: 1.5 }]));
+assert.throws(() => validateExpiryPurchase(eggs, [{ ...eggBatches[0], status: 'consumed', qty: 2 }, eggBatches[1]]));
+validateExpiryPurchase({ qty: 0.3, unit: 'kg' }, [{ ...eggBatches[0], qty: 0.1 }, { ...eggBatches[1], qty: 0.2 }]);
+
+const half = consumeExpiryBatch(eggs, eggBatches, 'e1', 0.5);
+assert.deepEqual(expiryBatchAmounts(half[0], eggs, half), { original: 1, consumed: 0.5, available: 0.5, remaining: 0.5 });
+for (const amount of [0, -1, 0.6, NaN, Infinity]) {
+  assert.throws(() => consumeExpiryBatch(eggs, half, 'e1', amount));
+}
+const full = consumeExpiryBatch(eggs, half, 'e1', 0.5);
+assert.equal(full[0].status, 'consumed');
+assert.equal(expiryBatchAmounts(full[0], eggs, full).available, 0);
+assert.throws(() => consumeExpiryBatch(eggs, full, 'e1', 0.1));
+assert.equal(expiryBatchAmounts(withExpiryStatus(full[0], 'available'), eggs).available, 1);
+assert.equal(consumeExpiryBatch(eggs, half, 'e2')[1].status, 'consumed');
+
+const unspecified = [{ id: 'u', date: '2027-01-13', qty: null, status: 'available' }];
+const inferred = consumeExpiryBatch(eggs, unspecified, 'u', 0.5);
+assert.equal(inferred[0].qty, 2);
+assert.equal(inferred[0].consumedQty, 0.5);
+
+const mealTrips = [{
+  id: 'meal', status: 'closed', createdAt: '2027-01-10T12:00:00Z', closedAt: '2027-01-10T12:00:00Z',
+  items: [{ ...eggs, id: 'eggs', expiryBatches: half }],
+}];
+assert.equal(availableFoods(mealTrips, null, '2027-01-10').reduce((n, f) => n + f.qty, 0), 45);
+
 console.log('expiry domain: ok');
