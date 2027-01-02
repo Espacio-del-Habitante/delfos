@@ -35,6 +35,19 @@ Al entrar o crear la cuenta, la app llama `mercapp.bootstrap_account`. Si el pro
 
 El archivo local se renombró a `demeter/supabase/migrations/20270102163501_mercapp_identity_households.sql` para coincidir con la versión remota. El SQL no se volvió a aplicar.
 
+## Certificación del 2 de enero de 2027
+
+Hora de Colombia. Proyecto `edh`. No se reaplicó la migración `20270102163501`.
+
+- `anon` sobre `mercapp`: `401 permission denied for schema mercapp`, tanto en `profiles` como en `bootstrap_account`.
+- Un JWT `authenticated` sí lee su perfil y su hogar, ejecuta `bootstrap_account` de forma idempotente y no ve el perfil de otra cuenta.
+- El login antes de confirmar el correo responde `email_not_confirmed`. Después de confirmar, el login entra y `bootstrap_account` crea perfil y hogar.
+- La edición de nombre y hogar quedó comprobada por API y en Ajustes.
+- El cambio de clave invalidó la clave anterior.
+- El registro por `signUp` y el envío de recuperación quedaron bloqueados por el mailer del plan gratuito: `over_email_send_rate_limit`. La pantalla de recuperación sí está en la app. No se pidieron credenciales nuevas ni se activó SMTP de pago.
+- En el navegador, el invitado, la cuenta A y la cuenta B conservaron carritos distintos al entrar y salir.
+- `npm run check`, las pruebas locales de identidad y `e2e:evolution` (29 PASS) terminaron bien.
+
 ## Qué no hace esta fase
 
 - No sincroniza mercados.
