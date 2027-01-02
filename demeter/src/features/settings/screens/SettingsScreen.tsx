@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FoodProfileSettings } from '../components/FoodProfileSettings';
+import { AccountSettings } from '../components/AccountSettings';
 import { VocabularySettings } from '../components/VocabularySettings';
 import { AiUsageSummary } from '../components/AiUsageSummary';
 import { settingsCopy as t } from '../../../shared/copy/settings';
@@ -254,6 +255,8 @@ export function SettingsScreen({ onBack, onReplayTour, onReset }: Props) {
         contentContainerStyle={[styles.body, { paddingHorizontal: inset, paddingBottom: space.xxl }]}
         keyboardShouldPersistTaps="handled"
       >
+        <AccountSettings />
+
         <Text style={[styles.section, { marginTop: 0 }]} accessibilityRole="header">{t.tour}</Text>
         <View style={styles.card}>
           <Text style={styles.hint}>{t.tourHint}</Text>

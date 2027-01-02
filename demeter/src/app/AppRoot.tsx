@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { startExpiryReminderSync } from '../services/expiryReminders';
+import { startAuthSession } from '../services/authSession';
 import { View, StyleSheet } from 'react-native';
 import { MercadoScreen } from '../features/mercado/screens/MercadoScreen';
 import { RecipesScreen } from '../features/recipes/screens/RecipesScreen';
@@ -29,6 +30,7 @@ export function AppRoot() {
   const [, setStoreTick] = useState(0);
 
   useEffect(() => startExpiryReminderSync(), []);
+  useEffect(() => startAuthSession(), []);
   useEffect(() => subscribe(() => setStoreTick((n) => n + 1)), []);
 
   const nav = navPillTop(insets.bottom);

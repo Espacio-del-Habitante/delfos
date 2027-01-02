@@ -37,7 +37,15 @@ import { categorizeProduct } from '../domain/categories';
 import type { ReconciliationRecord } from '../domain/receiptReconciliation';
 import { consumeExpiryBatch, rebaseExpiryBatches, validateExpiryPurchase } from '../domain/expiry';
 
-const KEY = 'demeter_mercado_v1';
+const BASE_KEY = 'demeter_mercado_v1';
+let KEY = BASE_KEY;
+let switchChain: Promise<void> = Promise.resolve();
+
+/** Clave local del invitado o de una cuenta. El invitado conserva `demeter_mercado_v1`. */
+export function localStoreKey(userId?: string | null) {
+  const id = String(userId || '').trim();
+  return id ? `${BASE_KEY}:user:${id}` : BASE_KEY;
+}
 
 export type CartItem = {
   id: string;
@@ -180,19 +188,20 @@ async function persist() {
     throw new Error('No pudimos leer tus datos guardados · no los reemplazamos');
   }
   const run = persistChain.then(async () => {
+    const key = KEY;
     // Nunca persistir api_key en AsyncStorage / backups JSON.
     const safe = {
       ...cache,
       settings: stripAiKeyFromSettings(cache.settings),
     };
-    await AsyncStorage.setItem(KEY, JSON.stringify(safe));
-    emit();
+    await AsyncStorage.setItem(key, JSON.stringify(safe));
+    if (key === KEY) emit();
   });
   persistChain = run.catch(() => {});
   await run;
 }
 
-export async function initStore() {
+async function hydrateFromDisk() {
   if (hydrated) return cache;
   try {
     const raw = await AsyncStorage.getItem(KEY);
@@ -242,6 +251,37 @@ export async function initStore() {
   hydrated = true;
   emit();
   return cache;
+}
+
+export async function initStore() {
+  await switchChain;
+  return hydrateFromDisk();
+}
+
+/** Cambia el almacén local al de la cuenta, o al del invitado si no hay sesión. */
+export async function switchLocalAccount(userId: string | null) {
+  const next = localStoreKey(userId);
+  const run = switchChain.then(async () => {
+    if (next === KEY) {
+      if (!hydrated) await hydrateFromDisk();
+      return cache;
+    }
+    await persistChain;
+    if (hydrated && !hydrateFailed) {
+      await persist();
+      await persistChain;
+    }
+    KEY = next;
+    hydrated = false;
+    hydrateFailed = false;
+    cache = structuredClone(DEFAULT);
+    return hydrateFromDisk();
+  });
+  switchChain = run.then(
+    () => {},
+    () => {},
+  );
+  return run;
 }
 
 export function getState() {
