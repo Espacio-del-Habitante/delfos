@@ -139,7 +139,8 @@ for (const width of [320, 390]) {
     await a.page.getByRole('textbox', { name: 'Cambiar supermercado' }).fill('Mercamío');
     await a.page.keyboard.press('Enter');
     await until(async () => (await a.trip()).storeName === 'Mercamío', 'supermercado no cambió');
-    await a.page.getByRole('tab', { name: 'Ajustes' }).click();
+    await a.page.getByRole('tab', { name: 'Cuenta' }).click();
+    await a.page.getByRole('button', { name: 'Ajustes', exact: true }).click();
     await a.page.getByLabel('Cómo se escribe').fill('Zenú Ranchera');
     await a.page.getByLabel('Cómo lo entendió mal (opcional)').fill('se nu');
     await a.page.getByRole('button', { name: 'Guardar palabra' }).click();

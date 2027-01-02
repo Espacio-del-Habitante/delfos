@@ -417,7 +417,8 @@ test('E01', 'Onboarding personalizado para dos personas y una semana', async (t)
 
   t.current = a;
   await reload(a);
-  await tab(a, 'Ajustes');
+  await tab(a, 'Cuenta');
+  await click(a, 'Ajustes');
   await see(a, '2 personas · 7 días · Vegetariana');
 });
 
@@ -549,7 +550,8 @@ test('E05', 'Recuperar y modificar preferencias', async (t) => {
   assert.equal(p.budget, 200000);
   assert.deepEqual(p.allergies, ['Maní']);
   await reload(a);
-  await tab(a, 'Ajustes');
+  await tab(a, 'Cuenta');
+  await click(a, 'Ajustes');
   await click(a, 'Ver o cambiar mi perfil de mercado');
   await see(a, '3 personas', dialog(a));
   await see(a, '$200.000', dialog(a));
@@ -1180,7 +1182,8 @@ test('E25', 'Persistencia tras recargar y cerrar inesperadamente', async (t) => 
     const s = await stored(a);
     assert.deepEqual(s.planning, before.planning);
     assert.deepEqual(s.trips, before.trips);
-    await tab(a, 'Ajustes');
+    await tab(a, 'Cuenta');
+  await click(a, 'Ajustes');
     await see(a, '2 personas · 7 días');
     await tab(a, 'Mercado');
     await see(a, /arroz/i);

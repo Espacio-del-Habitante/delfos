@@ -71,7 +71,7 @@ export const uiCopy = {
     recetas: 'Recetas',
     historial: 'Historial',
     stats: 'Estadísticas',
-    ajustes: 'Ajustes',
+    cuenta: 'Cuenta',
   },
   stats: {
     title: 'Estadísticas',

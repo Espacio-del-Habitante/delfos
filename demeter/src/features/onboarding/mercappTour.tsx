@@ -117,14 +117,14 @@ export function buildMercappTourSteps(go: (tab: BottomNavId) => void): TourStep[
       tooltipPosition: 'bottom',
     },
     {
-      id: 'nav-ajustes',
-      targetId: 'tour-nav-ajustes',
-      title: onboardingCopy.steps['nav-ajustes'].title,
-      description: onboardingCopy.steps['nav-ajustes'].description,
+      id: 'nav-cuenta',
+      targetId: 'tour-nav-cuenta',
+      title: onboardingCopy.steps['nav-cuenta'].title,
+      description: onboardingCopy.steps['nav-cuenta'].description,
       targetStyle: { borderRadius: 22 },
       tooltipPosition: 'top',
       before: async () => {
-        go('ajustes');
+        go('cuenta');
         await wait(360);
       },
     },

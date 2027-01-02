@@ -232,7 +232,7 @@ try {
         const box = await page.getByRole('button', { name }).boundingBox();
         sizes[name] = box ? { w: Math.round(box.width), h: Math.round(box.height) } : null;
       }
-      for (const label of ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Ajustes']) {
+      for (const label of ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Cuenta']) {
         const box = await page.getByRole('tab', { name: label }).boundingBox();
         sizes[label] = box ? { w: Math.round(box.width), h: Math.round(box.height) } : null;
       }
@@ -428,7 +428,8 @@ try {
     await startTrip(page, 200000);
     await addPhrase(page, 'papa por 8000');
     await closeComposer(page);
-    await go(page, 'Ajustes');
+    await go(page, 'Cuenta');
+    await page.getByRole('button', { name: 'Ajustes', exact: true }).click();
     await page.getByPlaceholder('Pega aquí el texto de la copia').fill('{esto no es un respaldo');
     await page.getByRole('button', { name: 'Recuperar copia pegada' }).click();
     await confirmAppDialog(page);

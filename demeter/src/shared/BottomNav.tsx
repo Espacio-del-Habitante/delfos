@@ -7,7 +7,7 @@ import { useKeyboardOpen } from './keyboardInset';
 import { Icon } from './icons';
 import { useReducedMotion } from './modalMotion';
 
-export type BottomNavId = 'mercado' | 'recetas' | 'historial' | 'stats' | 'ajustes';
+export type BottomNavId = 'mercado' | 'recetas' | 'historial' | 'stats' | 'cuenta';
 
 /** Padding bajo la píldora respecto al home indicator (mínimo visual). */
 export const NAV_EDGE_PAD = layout.navGapAboveSafeArea;
@@ -45,7 +45,7 @@ const TABS: { id: BottomNavId; label: string }[] = [
   { id: 'recetas', label: uiCopy.nav.recetas },
   { id: 'historial', label: uiCopy.nav.historial },
   { id: 'stats', label: uiCopy.nav.stats },
-  { id: 'ajustes', label: uiCopy.nav.ajustes },
+  { id: 'cuenta', label: uiCopy.nav.cuenta },
 ];
 
 type Props = {

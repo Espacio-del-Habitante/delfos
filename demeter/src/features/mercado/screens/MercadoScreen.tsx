@@ -665,8 +665,8 @@ export function MercadoScreen({ onOpenSettings, onExploreRecipes }: Props) {
           </IconButton>
         )}
         {onOpenSettings && (
-          <IconButton onPress={onOpenSettings} accessibilityLabel={uiCopy.settings}>
-            <Icon name="sliders-horizontal" size={22} />
+          <IconButton onPress={onOpenSettings} accessibilityLabel={uiCopy.nav.cuenta}>
+            <Icon name="user" size={22} />
           </IconButton>
         )}
       </View>

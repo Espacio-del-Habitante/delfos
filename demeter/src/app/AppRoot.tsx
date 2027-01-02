@@ -6,7 +6,7 @@ import { MercadoScreen } from '../features/mercado/screens/MercadoScreen';
 import { RecipesScreen } from '../features/recipes/screens/RecipesScreen';
 import { HistoryScreen } from '../features/history/screens/HistoryScreen';
 import { StatsScreen } from '../features/stats/screens/StatsScreen';
-import { SettingsScreen } from '../features/settings/screens/SettingsScreen';
+import { AccountScreen } from '../features/account/screens/AccountScreen';
 import { BottomNav, navPillTop, type BottomNavId } from '../shared/BottomNav';
 import { TourBootstrap } from '../features/onboarding/TourBootstrap';
 import { colors } from '../shared/theme';
@@ -55,7 +55,7 @@ export function AppRoot() {
       >
         {tab === 'mercado' && (
           <MercadoScreen
-            onOpenSettings={() => setTab('ajustes')}
+            onOpenSettings={() => setTab('cuenta')}
             onExploreRecipes={(food) => {
               setFocusFood(food);
               setTab('recetas');
@@ -65,8 +65,8 @@ export function AppRoot() {
         {tab === 'recetas' && <RecipesScreen initialFocusFood={focusFood} />}
         {tab === 'historial' && <HistoryScreen onNewTrip={() => setTab('mercado')} />}
         {tab === 'stats' && <StatsScreen />}
-        {tab === 'ajustes' && (
-          <SettingsScreen
+        {tab === 'cuenta' && (
+          <AccountScreen
             onReplayTour={() => setTourForce((n) => n + 1)}
             onReset={() => {
               setFocusFood(null);

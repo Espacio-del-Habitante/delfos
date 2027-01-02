@@ -5,7 +5,9 @@ const example = fs.readFileSync(new URL('../../.env.example', import.meta.url), 
 const client = fs.readFileSync(new URL('./supabaseClient.ts', import.meta.url), 'utf8');
 const auth = fs.readFileSync(new URL('./authSession.ts', import.meta.url), 'utf8');
 const store = fs.readFileSync(new URL('./store.ts', import.meta.url), 'utf8');
-const ui = fs.readFileSync(new URL('../features/settings/components/AccountSettings.tsx', import.meta.url), 'utf8');
+const ui = fs.readFileSync(new URL('../features/account/screens/AccountScreen.tsx', import.meta.url), 'utf8');
+const nav = fs.readFileSync(new URL('../shared/BottomNav.tsx', import.meta.url), 'utf8');
+const settings = fs.readFileSync(new URL('../features/settings/screens/SettingsScreen.tsx', import.meta.url), 'utf8');
 const migration = fs.readFileSync(
   new URL('../../supabase/migrations/20270102163501_mercapp_identity_households.sql', import.meta.url),
   'utf8',
@@ -31,8 +33,17 @@ assert.match(auth, /switchLocalAccount/);
 assert.match(auth, /isCurrent\(ticket\)/);
 assert.match(store, /\$\{BASE_KEY\}:user:/);
 assert.match(store, /export async function switchLocalAccount/);
-assert.match(ui, /Olvidé mi clave/);
-assert.match(ui, /Guardar perfil/);
+const copy = fs.readFileSync(new URL('../shared/copy/account.ts', import.meta.url), 'utf8');
+assert.match(copy, /Olvidé mi clave/);
+assert.match(copy, /Información personal/);
+assert.match(ui, /accountCopy\.forgot/);
+assert.match(ui, /updateDisplayName/);
+assert.match(ui, /updateHouseholdName/);
+assert.match(ui, /accountInitials/);
+assert.doesNotMatch(ui, /Guardar perfil/);
+assert.match(nav, /'cuenta'/);
+assert.doesNotMatch(nav, /id: 'ajustes'/);
+assert.doesNotMatch(settings, /AccountSettings/);
 assert.match(migration, /bootstrap_account/);
 assert.doesNotMatch(migration, /on\s+auth\.users/i);
 

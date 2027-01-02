@@ -15,7 +15,7 @@ const fixture = JSON.parse(fs.readFileSync(new URL('../fixtures/field/synthetic-
 const aiFixture = JSON.parse(fs.readFileSync(new URL('../fixtures/field/synthetic-ux-ai.json', import.meta.url), 'utf8'));
 const AI_HOST = 'https://llm.example.test';
 const SIZES = [[320, 568, 240], [390, 844, 320]];
-const TABS = ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Ajustes'];
+const TABS = ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Cuenta'];
 fs.mkdirSync(OUT, { recursive: true });
 
 const tests = [];
@@ -375,13 +375,14 @@ test('teclado', async (t) => {
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
 
-  await btn(page, 'Ajustes', 'tab').click();
+  await btn(page, 'Cuenta', 'tab').click();
+  await btn(page, 'Ajustes').click();
   const service = field(page, 'Dirección del servicio');
   await service.focus();
   await keyboard(t, t.kb);
   await reachable(service, 0, limit, 'ajustes');
   await keyboard(t, 0);
-  await btn(page, 'Ajustes', 'tab').waitFor();
+  await btn(page, 'Cuenta', 'tab').waitFor();
 });
 
 test('uso-ia', async (t) => {
@@ -390,7 +391,8 @@ test('uso-ia', async (t) => {
     s.settings.ai = { cloud_enabled: true, provider: 'gemini', base_url: AI_HOST, api_key: '', text_model: aiFixture.gemini.model, vision_model: aiFixture.gemini.model };
   });
   const usage = () => page.evaluate(() => localStorage.getItem('demeter_ai_usage_v1'));
-  await btn(page, 'Ajustes', 'tab').click();
+  await btn(page, 'Cuenta', 'tab').click();
+  await btn(page, 'Ajustes').click();
   await see(page, 'Todavía no hay consultas de IA registradas.');
   await btn(page, 'Recetas', 'tab').click();
   await btn(page, 'Recetas por porciones').click();
@@ -409,7 +411,8 @@ test('uso-ia', async (t) => {
   assert.ok(!raw.includes('clave-e2e-falsa') && !raw.includes('Eres chef'));
 
   await page.reload();
-  await btn(page, 'Ajustes', 'tab').click();
+  await btn(page, 'Cuenta', 'tab').click();
+  await btn(page, 'Ajustes').click();
   for (const text of ['3 solicitudes · 1 error · 1 reintento', 'Tokens: 3.115 de entrada y 2.470 de salida', 'Costo estimado: $4,4', 'En esta compra: 3 solicitudes', 'Por función']) {
     await see(page, text);
   }

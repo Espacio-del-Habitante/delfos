@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FoodProfileSettings } from '../components/FoodProfileSettings';
-import { AccountSettings } from '../components/AccountSettings';
 import { VocabularySettings } from '../components/VocabularySettings';
 import { AiUsageSummary } from '../components/AiUsageSummary';
 import { settingsCopy as t } from '../../../shared/copy/settings';
@@ -70,10 +69,12 @@ type Props = {
   onBack?: () => void;
   onReplayTour?: () => void;
   onReset?: () => void;
+  focus?: 'ai';
 };
 
-export function SettingsScreen({ onBack, onReplayTour, onReset }: Props) {
+export function SettingsScreen({ onBack, onReplayTour, onReset, focus }: Props) {
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<{ scrollTo?: (opts: { y: number; animated?: boolean }) => void } | null>(null);
   const [budget, setBudget] = useState(String(getState().settings.budgetDefault || 200000));
   const [monthlyBudget, setMonthlyBudget] = useState(String(getState().settings.monthlyBudget || ''));
   const [delfosUrl, setDelfosUrl] = useState(getState().settings.delfosApiBase || '');
@@ -252,11 +253,10 @@ export function SettingsScreen({ onBack, onReplayTour, onReset }: Props) {
       </View>
 
       <ScrollView
+        ref={scrollRef as never}
         contentContainerStyle={[styles.body, { paddingHorizontal: inset, paddingBottom: space.xxl }]}
         keyboardShouldPersistTaps="handled"
       >
-        <AccountSettings />
-
         <Text style={[styles.section, { marginTop: 0 }]} accessibilityRole="header">{t.tour}</Text>
         <View style={styles.card}>
           <Text style={styles.hint}>{t.tourHint}</Text>
@@ -522,7 +522,15 @@ export function SettingsScreen({ onBack, onReplayTour, onReset }: Props) {
           )}
         </View>
 
-        <Text style={styles.section} accessibilityRole="header">{t.ai}</Text>
+        <Text
+          style={styles.section}
+          accessibilityRole="header"
+          onLayout={(event) => {
+            if (focus === 'ai') scrollRef.current?.scrollTo?.({ y: Math.max(0, event.nativeEvent.layout.y - 8), animated: false });
+          }}
+        >
+          {t.ai}
+        </Text>
         <View style={styles.card}>
           <Text style={styles.hint}>{t.aiHint}</Text>
           <Pressable

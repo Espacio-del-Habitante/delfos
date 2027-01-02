@@ -34,7 +34,7 @@ const TOUR_ILLUSTRATIONS: Record<string, IllustrationName> = {
   Historial: 'historial',
   Estadísticas: 'inflacion-personal',
   Personalizar: 'preferencias',
-  Ajustes: 'presupuesto',
+  Cuenta: 'presupuesto',
   Listo: 'propuesta-lista',
 };
 

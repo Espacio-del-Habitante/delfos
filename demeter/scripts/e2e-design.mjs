@@ -639,7 +639,7 @@ test('MOVIL', 'Respetar áreas seguras y teclado en pantallas pequeñas', async 
       assert(r.hit && r.x >= 11 && r.right <= width - 11 && r.y >= 43 && r.bottom <= bottom + 1,
         `${width}px: ${locator} ${JSON.stringify(r)}`);
     };
-    for (const name of ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Ajustes']) {
+    for (const name of ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Cuenta']) {
       await tab(a, name);
       await accessible(control(a, name, 'tab'), height - 34);
       assert(await a.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${width}px ${name}`);
@@ -965,7 +965,8 @@ test('B15', 'Editar sin conexión, cerrar dos veces y restaurar un respaldo', as
   await start(a, 100000);
   await add(a, 'leche por 4000 en total');
   await closeComposer(a);
-  await tab(a, 'Ajustes');
+  await tab(a, 'Cuenta');
+  await click(a, 'Ajustes');
   const paste = a.page.getByPlaceholder('Pega aquí el texto de la copia');
   const before = await stored(a);
   for (const invalid of ['{esto no es un respaldo', JSON.stringify({ app: 'mercapp', version: 1, state: { trips: 'inválido' } })]) {
@@ -1032,7 +1033,7 @@ async function hit(locator) {
 
 test('F02', 'Navegación flotante, teclado y final de listas en cuatro anchos', async (t) => {
   const issues = [];
-  const labels = ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Ajustes'];
+  const labels = ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Cuenta'];
   for (const width of WIDTHS) {
     const s = trendFixture();
     const active = b01();
@@ -1378,7 +1379,8 @@ test('F08', 'Editar porciones y consultar preferencias desde recetas y ajustes',
   await click(a, 'Guardar receta');
   await until(async () => (await stored(a)).planning?.savedRecipes?.[0]?.servings === 3);
   await reload(a);
-  await tab(a, 'Ajustes');
+  await tab(a, 'Cuenta');
+  await click(a, 'Ajustes');
   await click(a, 'Ver o cambiar mi perfil de mercado');
   await seeAll(a, ['2 personas', 'Vegetariana', 'Alergias declaradas: Maní'], dialog(a));
   await audit(a, 'perfil');
@@ -1393,7 +1395,7 @@ test('F09', 'Revisar textos, imágenes y diseño de todas las secciones en cuatr
     s.trips.push(active);
     s.activeTripId = active.id;
     const a = await open(t, { state: s, width });
-    for (const [label, name] of [['Mercado', 'mercado'], ['Recetas', 'recetas'], ['Historial', 'historial'], ['Estadísticas', 'estadisticas'], ['Ajustes', 'ajustes']]) {
+    for (const [label, name] of [['Mercado', 'mercado'], ['Recetas', 'recetas'], ['Historial', 'historial'], ['Estadísticas', 'estadisticas'], ['Cuenta', 'cuenta']]) {
       await tab(a, label);
       await audit(a, name);
     }
@@ -1437,7 +1439,8 @@ test('F09', 'Revisar textos, imágenes y diseño de todas las secciones en cuatr
     await empty.page.waitForTimeout(1200);
     assert.equal(await empty.page.getByText('Te mostramos cómo registrar tus compras').isVisible().catch(() => false), false);
     await audit(empty, 'usuario-nuevo');
-    await tab(empty, 'Ajustes');
+    await tab(empty, 'Cuenta');
+    await click(empty, 'Ajustes');
     await click(empty, 'Ver el recorrido de MercApp otra vez');
     await see(empty, 'Te mostramos cómo registrar tus compras');
     await click(empty, 'Omitir');

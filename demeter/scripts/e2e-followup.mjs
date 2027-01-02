@@ -98,7 +98,8 @@ try {
   // Precios y canasta, con scroll hasta los bloques de abajo.
   {
     const { context, page } = await openApp(browser, { clock: '2026-12-10T17:00:00.000Z' });
-    await go(page, 'Ajustes');
+    await go(page, 'Cuenta');
+    await page.getByRole('button', { name: 'Ajustes', exact: true }).click();
     await page.getByText('Presupuesto del mes').locator('xpath=following::input[1]').fill('150000');
     await page.getByText('Guardar', { exact: true }).click();
     await go(page, 'Mercado');
@@ -344,7 +345,7 @@ try {
     const editMs = Date.now() - t1;
     const edited = activeTrip(await stored(page)).items[0]?.qty === 3;
     const sizes = [];
-    for (const label of ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Ajustes']) {
+    for (const label of ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Cuenta']) {
       const box = await page.getByRole('tab', { name: label }).boundingBox();
       sizes.push({ label, w: box && Math.round(box.width), h: box && Math.round(box.height) });
       await go(page, label);
@@ -460,7 +461,8 @@ try {
     const { context, page } = await openApp(browser);
     await startTrip(page, 200000);
     await addPhrase(page, 'papa por 8000');
-    await go(page, 'Ajustes');
+    await go(page, 'Cuenta');
+    await page.getByRole('button', { name: 'Ajustes', exact: true }).click();
     await page.getByPlaceholder('Pega aquí el texto de la copia').fill('{esto no es un respaldo');
     await page.getByRole('button', { name: 'Recuperar copia pegada' }).click();
     await confirmAppDialog(page);

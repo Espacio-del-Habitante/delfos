@@ -127,7 +127,7 @@ async function main() {
     step('hints de perfil visibles (si aplica)', true, hints ? 'sí' : 'aún no / filtrados');
 
     // Tabs random spam
-    const tabs = ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Ajustes'];
+    const tabs = ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Cuenta'];
     for (let i = 0; i < 12; i++) {
       const tab = pick(tabs);
       await page.getByRole('tab', { name: tab }).click({ force: true }).catch(() => {});
@@ -160,7 +160,8 @@ async function main() {
       await page.getByRole('dialog').last().getByRole('button', { name: 'Cerrar', exact: true }).click();
       await page.waitForTimeout(400);
     }
-    await page.getByRole('tab', { name: 'Ajustes' }).click({ force: true });
+    await page.getByRole('tab', { name: 'Cuenta' }).click({ force: true });
+    await page.getByRole('button', { name: 'Ajustes', exact: true }).click();
     await page.waitForTimeout(500);
     await page.getByText(/Pegar copia|Pegar JSON/i).scrollIntoViewIfNeeded().catch(() => {});
     const paste = page.getByPlaceholder('Pega aquí el texto de la copia');

@@ -168,7 +168,8 @@ async function closeTrip(page, ticket) {
   await page.waitForTimeout(350);
 }
 async function setMonthlyBudget(page, amount) {
-  await go(page, 'Ajustes');
+  await go(page, 'Cuenta');
+    await page.getByRole('button', { name: 'Ajustes', exact: true }).click();
   const month = page.getByText('Presupuesto del mes').locator('xpath=following::input[1]');
   await month.fill(String(amount));
   await page.getByText('Guardar', { exact: true }).click();
@@ -867,7 +868,7 @@ try {
       await page.getByLabel('Cantidad (admite decimales)').fill('3');
       await saveSheet(page);
       const edited = activeTrip(await stored(page)).items[0]?.qty === 3;
-      for (const label of ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Ajustes']) {
+      for (const label of ['Mercado', 'Recetas', 'Historial', 'Estadísticas', 'Cuenta']) {
         const box = await page.getByRole('tab', { name: label }).boundingBox();
         if (!box || box.height < 44 || box.width < 44) ok = false;
       }
@@ -1044,7 +1045,8 @@ try {
     const { context, page } = await openApp(browser);
     await startTrip(page, 200000);
     await addPhrase(page, 'papa por 8000');
-    await go(page, 'Ajustes');
+    await go(page, 'Cuenta');
+    await page.getByRole('button', { name: 'Ajustes', exact: true }).click();
     await page.getByPlaceholder('Pega aquí el texto de la copia').fill('{esto no es un respaldo');
     await page.getByRole('button', { name: 'Recuperar copia pegada' }).click();
     await confirmAppDialog(page);

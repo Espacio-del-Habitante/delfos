@@ -122,7 +122,7 @@ try {
         await page.reload();
         await page.getByRole('tab', { name: 'Mercado', exact: true }).waitFor();
         await page.waitForTimeout(800);
-        for (const [label, name] of [['Recetas', 'recetas'], ['Historial', 'historial'], ['Estadísticas', 'estadisticas'], ['Ajustes', 'ajustes']]) {
+        for (const [label, name] of [['Recetas', 'recetas'], ['Historial', 'historial'], ['Estadísticas', 'estadisticas'], ['Cuenta', 'cuenta']]) {
           await run(name, () => tab(label));
         }
       }
